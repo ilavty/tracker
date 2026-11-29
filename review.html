@@ -618,6 +618,7 @@ function route(){
 function render(){
   applyWx();
   const h=location.hash||'#/';
+  if(h.startsWith('#/c/')||h.startsWith('#/r/'))zst.z=1;
   if(h.startsWith('#/c/'))return pageCat(h.slice(4));
   if(h.startsWith('#/r/'))return pageReview(h.slice(4));
   return pageHome();
@@ -632,7 +633,7 @@ const ASP=1.25; // stamp cell height / width
 let htok=0;
 async function pageHome(){
   const htk=++htok;
-  const keepZ=(zst.board&&zst.board.isConnected&&zst.z<.5)?zst.z:1;
+  const keepZ=zst.z<.5?zst.z:1;
   document.body.className=(document.body.classList.contains('panel-open')?'panel-open ':'')+'home';
   app.textContent='';
   norm();
