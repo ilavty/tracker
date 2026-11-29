@@ -118,6 +118,16 @@ body.home{background:var(--stage);color:#f2f2f2}
 .alli .cs{position:absolute;margin:0;--pt:7px;--pb:7px;--pl:7px;--pr:7px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .alli .cs .ci{height:100%;aspect-ratio:auto;padding:6px;font-size:15px}
 .alli .cs:hover{transform:rotate(var(--rot)) scale(1.08) translateY(-4px);z-index:5}
+.deco{position:absolute;pointer-events:none;line-height:0}
+.deco svg{width:100%;height:100%;display:block;overflow:visible}
+.collage .deco.sp.s0,.collage .deco.dt.s0{color:var(--sky-d)}
+.collage .deco.sp.s1,.collage .deco.dt.s1{color:var(--brown)}
+.collage .deco.sp.s2{color:var(--sky)}
+.collage .deco.pm{color:var(--brown);opacity:.75}
+.alli .deco.sp.s0,.alli .deco.dt.s0{color:var(--cream)}
+.alli .deco.sp.s1,.alli .deco.dt.s1{color:var(--sky)}
+.alli .deco.sp.s2{color:#e9c97a}
+.alli .deco.pm{color:#b9c8e0;opacity:.7}
 .page.rv{position:relative}
 .rvhead.hc{padding-right:150px;min-height:170px}
 .page.rv .rvcover{position:absolute;right:22px;top:76px;width:120px;margin:0;--rot:0deg}
@@ -707,6 +717,7 @@ async function buildAll(board){
   const sz=el('div',{class:'allsz'}),inner=el('div',{class:'alli'});
   inner.style.width=BWA+'px';inner.style.height=H+'px';
   sz.append(inner);
+  decorate(inner,its.map(i=>({x:i.x,y:i.y,w:i.w,h:i.h})),BWA,H,list);
   for(const it of its){
     const r=it.r,url=await resolveImg(r.cover);
     const ci=el('div',{class:'ci'+(url?'':' txt'+(r.id.charCodeAt(0)%2?' b':''))});
@@ -967,6 +978,49 @@ function newReview(catId){
 
 
 const folder=page=>page;
+/* small decorations scattered in the gaps of a collage: sparkles, dots, postmarks with wavy cancel lines */
+let decoId=0;
+function decorate(host,rects,W,H,reviews){
+  let seed=reviews.length*131+7;reviews.forEach(r=>{for(const ch of r.id)seed=(seed*31+ch.charCodeAt(0))|0});
+  const rng=mulberry32(seed),rr=(a,b)=>a+rng()*(b-a);
+  const placed=rects.map(r=>({x:r.x-6,y:r.y-6,w:r.w+12,h:r.h+12}));
+  const free=(x,y,w,h)=>x>6&&y>6&&x+w<W-6&&y+h<H-6&&!placed.some(p=>x<p.x+p.w&&p.x<x+w&&y<p.y+p.h&&p.y<y+h);
+  const spot=(w,h,tries=160)=>{for(let t=0;t<tries;t++){const x=rr(8,W-8-w),y=rr(8,H-8-h);if(free(x,y,w,h)){placed.push({x:x-4,y:y-4,w:w+8,h:h+8});return{x,y}}}return null};
+  const svgNS='http://www.w3.org/2000/svg';
+  const put=(html,x,y,w,h,cls,rot)=>{
+    const d=document.createElement('div');d.className='deco '+cls;d.innerHTML=html;
+    d.style.left=(x/W*100)+'%';d.style.top=(y/H*100)+'%';d.style.width=(w/W*100)+'%';d.style.aspectRatio=`${w} / ${h}`;
+    if(rot)d.style.transform=`rotate(${rot}deg)`;
+    host.append(d);
+  };
+  const spark='<svg viewBox="0 0 24 24"><path d="M12 0C12.7 7 17 11.3 24 12 17 12.7 12.7 17 12 24 11.3 17 7 12.7 0 12 7 11.3 11.3 7 12 0Z" fill="currentColor"/></svg>';
+  const dot='<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>';
+  const n=Math.max(1,reviews.length);
+  const place=reviews.map(r=>r.place&&r.place.name).filter(Boolean);
+  const names=place.length?place:['REVIEW BOOK'];
+  const dates=reviews.map(r=>r.date).filter(Boolean);
+  /* postmarks (+ cancel waves) */
+  const pms=Math.min(5,1+Math.floor(n/4));
+  for(let i=0;i<pms;i++){
+    const w=rr(150,190),h=w*.62,p=spot(w,h);if(!p)continue;
+    const label=(names[i%names.length]+' · ').toUpperCase().repeat(3).slice(0,26);
+    const dd=(dates.length?dates[Math.floor(rng()*dates.length)]:'').slice(5).replace('-','.');
+    const id='pm'+(decoId++);
+    let waves='';for(let k=0;k<4;k++){const y=20+k*20;waves+=`<path d="M104 ${y} q7 -6 14 0 t14 0 t14 0 t14 0" fill="none" stroke="currentColor" stroke-width="1.4"/>`}
+    put(`<svg viewBox="0 0 170 100"><defs><path id="${id}" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1 -66 0"/></defs><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="50" cy="50" r="23" fill="none" stroke="currentColor" stroke-width="1"/><text font-size="8.2" letter-spacing="1.6" fill="currentColor" font-family="monospace"><textPath href="#${id}">${label}</textPath></text><text x="50" y="54" text-anchor="middle" font-size="11" fill="currentColor" font-family="monospace">${dd||'★'}</text>${waves}</svg>`,p.x,p.y,w,h,'pm',rr(-12,12));
+  }
+  /* sparkles + dots */
+  const sp=Math.min(28,3+Math.round(n*1.3));
+  for(let i=0;i<sp;i++){
+    const w=rr(11,26),p=spot(w,w);if(!p)continue;
+    put(spark,p.x,p.y,w,w,'sp s'+(i%3),0);
+  }
+  for(let i=0;i<sp;i++){
+    const w=rr(3,6),p=spot(w,w,60);if(!p)continue;
+    put(dot,p.x,p.y,w,w,'dt s'+(i%2),0);
+  }
+}
+
 let rtok=0;
 async function pageCat(id){
   const tok=++rtok;
@@ -1055,6 +1109,7 @@ async function pageCat(id){
     if(placeCollage(items))items.forEach(r=>save('rev:'+r.id));
     const H=Math.max(500,items.reduce((m,r)=>Math.max(m,r.cy+Math.round(r.sz*r.ar)),0)+40);
     box.style.aspectRatio=`${BW} / ${H}`;
+    decorate(box,items.map(r=>({x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar)})),BW,H,items);
     for(const r of items){
       const url=await resolveImg(r.cover);
       const ci=el('div',{class:'ci'+(url?'':' txt'+(r.id.charCodeAt(0)%2?' b':''))});
