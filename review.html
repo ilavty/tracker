@@ -1169,13 +1169,14 @@ function reflow(L,a,prev,W,gap){
   relax(L,W,a,gap);
 }
 function pull(L,A,st,gap){
-  const dw=st.w-A.w,dh=st.h-A.h;
-  if(dw<=0&&dh<=0)return;
+  /* soft field: neighbours to the right / below follow the size change, strongest right next to the item, fading with distance */
+  const dw=A.w-st.w,dh=A.h-st.h,R=420;
+  if(!dw&&!dh)return;
   L.forEach(q=>{
     if(q===A)return;
-    const nearX=q.y<st.y+st.h+gap&&q.y+q.h>st.y-gap,nearY=q.x<st.x+st.w+gap&&q.x+q.w>st.x-gap;
-    if(dw>0&&nearX&&q.x>=st.x+st.w-2&&q.x<st.x+st.w+gap*3)q.x-=dw;
-    if(dh>0&&nearY&&q.y>=st.y+st.h-2&&q.y<st.y+st.h+gap*3)q.y-=dh;
+    const nearX=q.y<st.y+st.h+gap*2&&q.y+q.h>st.y-gap*2,nearY=q.x<st.x+st.w+gap*2&&q.x+q.w>st.x-gap*2;
+    if(nearX&&q.x>=st.x+st.w-gap){const f=Math.max(0,1-(q.x-st.x-st.w)/R);q.x+=dw*f}
+    if(nearY&&q.y>=st.y+st.h-gap){const f=Math.max(0,1-(q.y-st.y-st.h)/R);q.y+=dh*f}
   });
 }
 /* spring physics: neighbours chase a target layout recomputed from the drag-start layout, so they move continuously while you drag/resize */
