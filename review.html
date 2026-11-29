@@ -148,6 +148,9 @@ body.home{background:var(--stage);color:#f2f2f2}
 .collage.ed .cs .rz,.alli.ed .cs .rz{display:block}
 .collage.ed .cs,.alli.ed .cs{cursor:move;touch-action:none}
 .collage.ed .cs:hover,.alli.ed .cs:hover{transform:rotate(var(--rot))}
+.collage.ed .cs:not(.dragging),.alli.ed .cs:not(.dragging){transition:left .32s cubic-bezier(.3,.7,.2,1),top .32s cubic-bezier(.3,.7,.2,1),width .32s cubic-bezier(.3,.7,.2,1)}
+.collage.ed .cs.dragging,.alli.ed .cs.dragging{transition:none}
+.cs{cursor:pointer}
 .collage .cs.dragging,.alli .cs.dragging{z-index:8;transition:none;cursor:grabbing}
 .cs .ci{max-height:100%}
 .collage .cs{--rot:0deg!important;position:absolute;margin:0;--pt:7px;--pb:7px;--pl:7px;--pr:7px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
@@ -773,6 +776,7 @@ async function buildAll(board){
   });
   let H=Math.max(500,done.reduce((m,d)=>Math.max(m,d.y+d.h),0)+40);
   let curS=1;
+  const putIt=q=>{if(!q.st)return;q.st.style.left=q.x+'px';q.st.style.top=q.y+'px';q.st.style.width=q.w+'px'};
   const sz=el('div',{class:'allsz'}),inner=el('div',{class:'alli'+(allEd?' ed':'')});
   inner.style.width=BWA+'px';inner.style.height=H+'px';
   sz.append(inner);
@@ -781,13 +785,14 @@ async function buildAll(board){
     const r=it.r,url=await resolveImg(r.cover);
     const ci=el('div',{class:'ci'});fillCi(ci,r,url);
     const rz=el('div',{class:'rz'});
-    const st=el('button',{class:'cs '+r.shape,title:r.title||'',onclick:()=>{if(inner.classList.contains('ed'))return;location.hash='#/r/'+r.id}},ci,rz);
+    const st=el('div',{class:'cs '+r.shape,role:'button',title:r.title||'',onclick:()=>{if(inner.classList.contains('ed'))return;location.hash='#/r/'+r.id}},ci,rz);
     bindDrag(st,rz,{
       isEd:()=>inner.classList.contains('ed'),k:()=>1/curS,W:BWA,ar:()=>r.ar,
       get:()=>({x:it.x,y:it.y,w:it.w}),
-      set:(x,y,w)=>{it.x=x;it.y=y;it.w=w;it.h=Math.round(w*r.ar);st.style.left=x+'px';st.style.top=y+'px';st.style.width=w+'px'},
+      set:(x,y,w)=>{const prev={x:it.x,y:it.y,w:it.w,h:it.h};it.x=x;it.y=y;it.w=w;it.h=Math.round(w*r.ar);reflow(its,it,prev,BWA,24);its.forEach(putIt)},
       done:()=>{its.forEach(i=>{i.r.ax=i.x;i.r.ay=i.y;i.r.asz=i.w;save('rev:'+i.r.id)});H=Math.max(H,its.reduce((m,i)=>Math.max(m,i.y+i.h),0)+40);inner.style.height=H+'px';fit()}
     });
+    it.st=st;
     st.style.left=it.x+'px';st.style.top=it.y+'px';st.style.width=it.w+'px';st.style.aspectRatio=`1 / ${r.ar}`;
     st.style.setProperty('--rot',r.rot+'deg');
     st.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openMenu(e.clientX,e.clientY,itemMenu(r,ci,url,()=>buildAll(board)))});
@@ -1121,6 +1126,38 @@ function fillCi(ci,r,url){
   }
   if(sty!=='dymo'&&sty!=='typed'&&r.sfont&&SFONT[r.sfont])ci.style.fontFamily=SFONT[r.sfont];
 }
+function relax(L,W,a,gap){
+  for(let it=0;it<150;it++){
+    let mv=false;
+    for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+      const p=L[i],q=L[j];
+      const ox=Math.min(p.x+p.w+gap-q.x,q.x+q.w+gap-p.x),oy=Math.min(p.y+p.h+gap-q.y,q.y+q.h+gap-p.y);
+      if(ox<=0||oy<=0)continue;
+      mv=true;
+      const hor=ox<oy&&Math.min(p.x,q.x)>=0;
+      const share=(m,d)=>{ /* d = amount along axis, m = key */
+        if(p===a){q[m]+=(q[m]>=p[m]?d:-d)}
+        else if(q===a){p[m]+=(p[m]>=q[m]?d:-d)}
+        else{const sg=(p[m]>=q[m]?1:-1);p[m]+=sg*d/2;q[m]-=sg*d/2}
+      };
+      if(hor)share('x',ox);else share('y',oy);
+    }
+    L.forEach(q=>{q.x=Math.round(Math.max(0,Math.min(W-8-q.w,q.x)));q.y=Math.round(Math.max(0,q.y))});
+    if(!mv)break;
+  }
+}
+function reflow(L,a,prev,W,gap){
+  const dw=prev.w-a.w,dh=prev.h-a.h;
+  if(dw>0||dh>0){
+    L.forEach(q=>{
+      if(q===a)return;
+      const nearX=q.y<prev.y+prev.h+gap&&q.y+q.h>prev.y-gap,nearY=q.x<prev.x+prev.w+gap&&q.x+q.w>prev.x-gap;
+      if(dw>0&&nearX&&q.x>=prev.x+prev.w-2&&q.x<prev.x+prev.w+gap*3)q.x-=dw;
+      if(dh>0&&nearY&&q.y>=prev.y+prev.h-2&&q.y<prev.y+prev.h+gap*3)q.y-=dh;
+    });
+  }
+  relax(L,W,a,gap);
+}
 function bindDrag(s,rz,o){
   s.addEventListener('pointerdown',e=>{
     if(e.button!==0||!o.isEd())return;
@@ -1296,17 +1333,20 @@ async function pageCat(id){
     box.style.aspectRatio=`${BW} / ${H}`;
     decorate(box,items.map(r=>({x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar)})),BW,H,items);
     const rebuild=()=>pageCat(id);
+    const recs=[];
+    const putRec=q=>{q.r.cx=q.x;q.r.cy=q.y;q.r.sz=q.w;q.s.style.left=(q.x/BW*100)+'%';q.s.style.top=(q.y/H*100)+'%';q.s.style.width=(q.w/BW*100)+'%'};
     for(const r of items){
       const url=await resolveImg(r.cover);
       const ci=el('div',{class:'ci'});fillCi(ci,r,url);
       const rz=el('div',{class:'rz'});
-      const s=el('button',{class:'cs '+r.shape,title:r.title||'',onclick:()=>{if(box.classList.contains('ed'))return;location.hash='#/r/'+r.id}},ci,rz);
+      const s=el('div',{class:'cs '+r.shape,role:'button',title:r.title||'',onclick:()=>{if(box.classList.contains('ed'))return;location.hash='#/r/'+r.id}},ci,rz);
       s.style.left=(r.cx/BW*100)+'%';s.style.top=(r.cy/H*100)+'%';s.style.width=(r.sz/BW*100)+'%';
+      const rec={r,s,x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar)};recs.push(rec);
       bindDrag(s,rz,{
         isEd:()=>box.classList.contains('ed'),k:()=>BW/box.getBoundingClientRect().width,W:BW,ar:()=>r.ar,
-        get:()=>({x:r.cx,y:r.cy,w:r.sz}),
-        set:(x,y,w)=>{r.cx=x;r.cy=y;r.sz=w;s.style.left=(x/BW*100)+'%';s.style.top=(y/H*100)+'%';s.style.width=(w/BW*100)+'%'},
-        done:()=>{save('rev:'+r.id);if(r.cy+Math.round(r.sz*r.ar)>H-20)rebuild()}
+        get:()=>({x:rec.x,y:rec.y,w:rec.w}),
+        set:(x,y,w)=>{const prev={x:rec.x,y:rec.y,w:rec.w,h:rec.h};rec.x=x;rec.y=y;rec.w=w;rec.h=Math.round(w*r.ar);reflow(recs,rec,prev,BW,16);recs.forEach(putRec)},
+        done:()=>{let low=0;recs.forEach(q=>{putRec(q);save('rev:'+q.r.id);low=Math.max(low,q.y+q.h)});if(low>H-20)rebuild()}
       });
       s.style.aspectRatio=`1 / ${r.ar}`;
       s.style.setProperty('--rot',r.rot+'deg');
