@@ -150,8 +150,6 @@ body.home{background:var(--stage);color:#f2f2f2}
 .collage.ed .cs .rz,.alli.ed .cs .rz{display:block}
 .collage.ed .cs,.alli.ed .cs{cursor:move;touch-action:none}
 .collage.ed .cs:hover,.alli.ed .cs:hover{transform:rotate(var(--rot))}
-.collage.ed .cs:not(.dragging),.alli.ed .cs:not(.dragging){transition:left .32s cubic-bezier(.3,.7,.2,1),top .32s cubic-bezier(.3,.7,.2,1),width .32s cubic-bezier(.3,.7,.2,1)}
-.collage.ed .cs.dragging,.alli.ed .cs.dragging{transition:none}
 .cs{cursor:pointer}
 .collage .cs.dragging,.alli .cs.dragging{z-index:8;transition:none;cursor:grabbing}
 .cs .ci{max-height:100%}
@@ -778,6 +776,7 @@ async function buildAll(board){
   });
   let H=Math.max(500,done.reduce((m,d)=>Math.max(m,d.y+d.h),0)+40);
   let curS=1;
+  const sim=makeSim(its,q=>putIt(q),BWA,24);
   const putIt=q=>{if(!q.st)return;q.st.style.left=q.x+'px';q.st.style.top=q.y+'px';q.st.style.width=q.w+'px'};
   const sz=el('div',{class:'allsz'}),inner=el('div',{class:'alli'+(allEd?' ed':'')});
   inner.style.width=BWA+'px';inner.style.height=H+'px';
@@ -791,10 +790,11 @@ async function buildAll(board){
     bindDrag(st,rz,{
       isEd:()=>inner.classList.contains('ed'),k:()=>1/curS,W:BWA,ar:()=>r.ar,
       get:()=>({x:it.x,y:it.y,w:it.w}),
-      set:(x,y,w)=>{const prev={x:it.x,y:it.y,w:it.w,h:it.h};it.x=x;it.y=y;it.w=w;it.h=Math.round(w*r.ar);reflow(its,it,prev,BWA,24);its.forEach(putIt)},
-      done:()=>{its.forEach(i=>{i.r.ax=i.x;i.r.ay=i.y;i.r.asz=i.w;save('rev:'+i.r.id)});H=Math.max(H,its.reduce((m,i)=>Math.max(m,i.y+i.h),0)+40);inner.style.height=H+'px';fit()}
+      start:()=>sim.start(it),end:()=>sim.end(),
+      set:(x,y,w)=>sim.move(it,x,y,w),
+      done:()=>{its.forEach(i=>{i.r.ax=Math.round(i.tx);i.r.ay=Math.round(i.ty);i.r.asz=i.w;save('rev:'+i.r.id)});H=Math.max(H,its.reduce((m,i)=>Math.max(m,i.ty+i.h),0)+40);inner.style.height=H+'px';fit()}
     });
-    it.st=st;
+    it.st=st;it.tx=it.x;it.ty=it.y;it.vx=0;it.vy=0;it.ar=()=>r.ar;
     st.style.left=it.x+'px';st.style.top=it.y+'px';st.style.width=it.w+'px';st.style.aspectRatio=`1 / ${r.ar}`;
     st.style.setProperty('--rot',r.rot+'deg');
     st.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openMenu(e.clientX,e.clientY,itemMenu(r,ci,url,()=>buildAll(board)))});
@@ -1147,6 +1147,13 @@ function relax(L,W,a,gap){
     L.forEach(q=>{q.x=Math.round(Math.max(0,Math.min(W-8-q.w,q.x)));q.y=Math.round(Math.max(0,q.y))});
     if(!mv)break;
   }
+  /* fallback: anything still touching drops below what it overlaps */
+  const hit=(p,q)=>p.x<q.x+q.w+gap&&q.x<p.x+p.w+gap&&p.y<q.y+q.h+gap&&q.y<p.y+p.h+gap;
+  const ord=L.slice().sort((p,q)=>p.y-q.y);
+  for(let i=0;i<ord.length;i++){
+    const q=ord[i];if(q===a)continue;
+    for(let n=0;n<30;n++){const o=ord.slice(0,i).concat(a&&ord.indexOf(a)>i?[a]:[]).find(p=>hit(p,q));if(!o)break;q.y=o.y+o.h+gap}
+  }
 }
 function reflow(L,a,prev,W,gap){
   const dw=prev.w-a.w,dh=prev.h-a.h;
@@ -1160,21 +1167,64 @@ function reflow(L,a,prev,W,gap){
   }
   relax(L,W,a,gap);
 }
+function pull(L,A,st,gap){
+  const dw=st.w-A.w,dh=st.h-A.h;
+  if(dw<=0&&dh<=0)return;
+  L.forEach(q=>{
+    if(q===A)return;
+    const nearX=q.y<st.y+st.h+gap&&q.y+q.h>st.y-gap,nearY=q.x<st.x+st.w+gap&&q.x+q.w>st.x-gap;
+    if(dw>0&&nearX&&q.x>=st.x+st.w-2&&q.x<st.x+st.w+gap*3)q.x-=dw;
+    if(dh>0&&nearY&&q.y>=st.y+st.h-2&&q.y<st.y+st.h+gap*3)q.y-=dh;
+  });
+}
+/* spring physics: neighbours chase a target layout recomputed from the drag-start layout, so they move continuously while you drag/resize */
+function makeSim(recs,apply,W,gap){
+  let base=null,a0=null,raf=0,last=0,drag=null;
+  const tick=t=>{
+    const dt=Math.min(.033,((t-last)/1000)||.016);last=t;let busy=false;
+    recs.forEach(q=>{
+      if(q===drag)return;
+      const ex=q.tx-q.x,ey=q.ty-q.y;
+      q.vx+=(ex*240-q.vx*16)*dt;q.vy+=(ey*240-q.vy*16)*dt;
+      q.x+=q.vx*dt;q.y+=q.vy*dt;
+      if(Math.abs(ex)>.3||Math.abs(ey)>.3||Math.abs(q.vx)>.5||Math.abs(q.vy)>.5)busy=true;
+      else{q.x=q.tx;q.y=q.ty;q.vx=q.vy=0}
+      apply(q);
+    });
+    raf=(busy||drag)?requestAnimationFrame(tick):0;
+  };
+  const kick=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}};
+  return{
+    start(a){drag=a;base=recs.map(q=>({x:q.tx,y:q.ty,w:q.w,h:q.h}));a0={x:a.tx,y:a.ty,w:a.w,h:a.h};kick()},
+    move(a,x,y,w){
+      if(!base)this.start(a);
+      const L=base.map(b=>Object.assign({},b)),i=recs.indexOf(a),A=L[i];
+      A.x=x;A.y=y;A.w=w;A.h=Math.round(w*a.ar());
+      pull(L,A,a0,gap);relax(L,W,A,gap);
+      recs.forEach((q,j)=>{
+        if(q===a){q.x=q.tx=A.x;q.y=q.ty=A.y;q.w=A.w;q.h=A.h;q.vx=q.vy=0;apply(q)}
+        else{q.tx=L[j].x;q.ty=L[j].y}
+      });
+      kick();
+    },
+    end(){drag=null;base=null;kick()}
+  };
+}
 function bindDrag(s,rz,o){
   s.addEventListener('pointerdown',e=>{
     if(e.button!==0||!o.isEd())return;
     e.preventDefault();e.stopPropagation();
-    const resize=e.target===rz,k=o.k(),x0=e.clientX,y0=e.clientY,g=o.get();let moved=false;
+    const resize=e.target===rz,k=o.k(),x0=e.clientX,y0=e.clientY,g=o.get();let moved=false,started=false;
     s.setPointerCapture(e.pointerId);
     const mv=ev=>{
       const px=ev.clientX-x0,py=ev.clientY-y0;
       if(!moved&&Math.hypot(px,py)<3)return;
-      moved=true;s.classList.add('dragging');
+      moved=true;s.classList.add('dragging');if(!started){started=true;o.start&&o.start()}
       const dx=px*k,dy=py*k;
       if(resize)o.set(g.x,g.y,Math.round(Math.max(70,Math.min(o.W-8-g.x,520,g.w+Math.max(dx,dy/o.ar())))));
       else o.set(Math.round(Math.max(0,Math.min(o.W-g.w,g.x+dx))),Math.round(Math.max(0,g.y+dy)),g.w);
     };
-    const up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up);s.classList.remove('dragging');if(moved)o.done()};
+    const up=()=>{s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up);s.classList.remove('dragging');if(moved){o.end&&o.end();o.done()}};
     s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
   });
 }
@@ -1336,19 +1386,21 @@ async function pageCat(id){
     decorate(box,items.map(r=>({x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar)})),BW,H,items);
     const rebuild=()=>pageCat(id);
     const recs=[];
-    const putRec=q=>{q.r.cx=q.x;q.r.cy=q.y;q.r.sz=q.w;q.s.style.left=(q.x/BW*100)+'%';q.s.style.top=(q.y/H*100)+'%';q.s.style.width=(q.w/BW*100)+'%'};
+    const putRec=q=>{q.s.style.left=(q.x/BW*100)+'%';q.s.style.top=(q.y/H*100)+'%';q.s.style.width=(q.w/BW*100)+'%'};
+    const sim=makeSim(recs,putRec,BW,16);
     for(const r of items){
       const url=await resolveImg(r.cover);
       const ci=el('div',{class:'ci'});fillCi(ci,r,url);
       const rz=el('div',{class:'rz'});
       const s=el('div',{class:'cs '+r.shape,role:'button',title:r.title||'',onclick:()=>{if(box.classList.contains('ed'))return;location.hash='#/r/'+r.id}},ci,rz);
       s.style.left=(r.cx/BW*100)+'%';s.style.top=(r.cy/H*100)+'%';s.style.width=(r.sz/BW*100)+'%';
-      const rec={r,s,x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar)};recs.push(rec);
+      const rec={r,s,x:r.cx,y:r.cy,w:r.sz,h:Math.round(r.sz*r.ar),tx:r.cx,ty:r.cy,vx:0,vy:0,ar:()=>r.ar};recs.push(rec);
       bindDrag(s,rz,{
         isEd:()=>box.classList.contains('ed'),k:()=>BW/box.getBoundingClientRect().width,W:BW,ar:()=>r.ar,
         get:()=>({x:rec.x,y:rec.y,w:rec.w}),
-        set:(x,y,w)=>{const prev={x:rec.x,y:rec.y,w:rec.w,h:rec.h};rec.x=x;rec.y=y;rec.w=w;rec.h=Math.round(w*r.ar);reflow(recs,rec,prev,BW,16);recs.forEach(putRec)},
-        done:()=>{let low=0;recs.forEach(q=>{putRec(q);save('rev:'+q.r.id);low=Math.max(low,q.y+q.h)});if(low>H-20)rebuild()}
+        start:()=>sim.start(rec),end:()=>sim.end(),
+        set:(x,y,w)=>sim.move(rec,x,y,w),
+        done:()=>{let low=0;recs.forEach(q=>{q.r.cx=Math.round(q.tx);q.r.cy=Math.round(q.ty);q.r.sz=q.w;low=Math.max(low,q.ty+q.h);save('rev:'+q.r.id)});if(low>H-20)setTimeout(rebuild,800)}
       });
       s.style.aspectRatio=`1 / ${r.ar}`;
       s.style.setProperty('--rot',r.rot+'deg');
