@@ -141,6 +141,10 @@ body.home{background:var(--stage);color:#f2f2f2}
 .vq .cur{margin-left:2px}
 .vbody{white-space:pre-wrap;line-height:1.95;font-size:16px;margin-top:30px;word-break:keep-all;overflow-wrap:anywhere}
 .collage{position:relative;width:100%;background:#fff;border:1px solid #e4e4e4;border-radius:3px;margin-bottom:40px}
+.collage .cs,.alli .cs{min-height:0}
+.rz{position:absolute;right:-6px;bottom:-6px;width:15px;height:15px;background:#fff;border:1.5px solid #111;border-radius:2px;cursor:nwse-resize;display:none;z-index:7;padding:0}
+.collage .cs:hover .rz{display:block}
+.collage .cs.dragging{z-index:8;transition:none;cursor:grabbing}
 .collage .cs{--rot:0deg!important;position:absolute;margin:0;--pt:7px;--pb:7px;--pl:7px;--pr:7px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .collage .cs .ci{height:100%;aspect-ratio:auto;padding:6px;font-size:clamp(9px,1.4vw,14px)}
 .collage .cs:hover{transform:rotate(var(--rot)) scale(1.07) translateY(-4px);z-index:5}
@@ -731,7 +735,7 @@ function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 async function buildAll(board){
   const list=S.reviews.slice().sort((a,b)=>(a.created||0)-(b.created||0));
   list.forEach(r=>{if(ensureLook(r))save('rev:'+r.id)});
-  const BWA=1600,gap=14,rng=mulberry32(list.length*7919+13);
+  const BWA=1600,gap=24,rng=mulberry32(list.length*7919+13);
   const rr=(a,b)=>a+rng()*(b-a);
   const its=list.map(r=>({r,w:Math.round(r.sz*1.15),h:Math.round(r.sz*1.15*r.ar),x:0,y:0})).sort((a,b)=>b.w-a.w);
   const done=[];
@@ -1245,8 +1249,29 @@ async function pageCat(id){
     for(const r of items){
       const url=await resolveImg(r.cover);
       const ci=el('div',{class:'ci'});fillCi(ci,r,url);
-      const s=el('button',{class:'cs '+r.shape,title:r.title||'',onclick:()=>{location.hash='#/r/'+r.id}},ci);
+      const rz=el('div',{class:'rz'});
+      const s=el('button',{class:'cs '+r.shape,title:r.title||'',onclick:()=>{if(s._mv){s._mv=false;return}location.hash='#/r/'+r.id}},ci,rz);
       s.style.left=(r.cx/BW*100)+'%';s.style.top=(r.cy/H*100)+'%';s.style.width=(r.sz/BW*100)+'%';
+      const drag=(e,resize)=>{
+        if(e.button!==0)return;e.stopPropagation();
+        const rc=box.getBoundingClientRect(),k=BW/rc.width,x0=e.clientX,y0=e.clientY,cx0=r.cx,cy0=r.cy,sz0=r.sz;let moved=false;
+        s.setPointerCapture(e.pointerId);
+        const mv=ev=>{
+          const dx=(ev.clientX-x0)*k,dy=(ev.clientY-y0)*k;
+          if(!moved&&Math.hypot(dx,dy)<4/k*k)return;
+          if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;
+          moved=true;s._mv=true;s.classList.add('dragging');
+          if(resize){r.sz=Math.round(Math.max(70,Math.min(520,sz0+Math.max(dx,dy/r.ar))));s.style.width=(r.sz/BW*100)+'%'}
+          else{r.cx=Math.round(Math.max(0,Math.min(BW-r.sz,cx0+dx)));r.cy=Math.round(Math.max(0,cy0+dy));s.style.left=(r.cx/BW*100)+'%';s.style.top=(r.cy/H*100)+'%'}
+        };
+        const up=()=>{
+          s.removeEventListener('pointermove',mv);s.removeEventListener('pointerup',up);s.removeEventListener('pointercancel',up);
+          s.classList.remove('dragging');
+          if(moved){save('rev:'+r.id);if(r.cy+Math.round(r.sz*r.ar)>H-20)rebuild();setTimeout(()=>{s._mv=false},0)}
+        };
+        s.addEventListener('pointermove',mv);s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+      };
+      s.addEventListener('pointerdown',e=>{if(e.target===rz)drag(e,true);else drag(e,false)});
       s.style.aspectRatio=`1 / ${r.ar}`;
       s.style.setProperty('--rot',r.rot+'deg');
       s.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openMenu(e.clientX,e.clientY,itemMenu(r,ci,url,rebuild))});
