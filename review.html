@@ -97,7 +97,7 @@ body.home{background:var(--stage);color:#f2f2f2}
 .mzg{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;margin:6px 0 26px}
 .mz{position:relative;display:block;text-align:left;padding:16px 16px 12px;overflow:hidden;background:#fff;min-width:0;font:inherit;color:inherit}
 .mz svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mz .mt{font-weight:600;font-size:14px;line-height:1.35;margin-right:44px;position:relative}
+.mz .mt{font-family:var(--mono);font-weight:400;font-size:13px;line-height:1.4;letter-spacing:.02em;margin-right:44px;position:relative;border-bottom:1px solid #111;display:inline-block;padding-bottom:2px}
 .mz .mm{position:absolute;right:14px;top:12px;font-family:var(--mono);font-size:12px;color:var(--brown)}
 .mz .ms{font-family:var(--mono);font-size:11px;color:var(--brown);margin:3px 0 7px;letter-spacing:.05em;position:relative}
 .mz .mb{font-size:12px;line-height:1.62;color:#222;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;position:relative;height:calc(100% - 52px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
@@ -889,7 +889,7 @@ async function pageCat(id){
         const mo=(r.date||'').slice(5,7).replace(/^0/,'');
         const sub=[r.line,r.place&&r.place.name?'@ '+r.place.name:'',r.rating?stars(r.rating):''].filter(Boolean).join('  ');
         const d=el('button',{class:'mz',onclick:()=>{location.hash='#/r/'+r.id}},
-          el('div',{class:'mt',text:'<'+(r.title||'—')+'>'}),
+          el('div',{class:'mt',text:r.title||'—'}),
           mo?el('div',{class:'mm',text:mo+'月'}):null,
           sub?el('div',{class:'ms',text:sub}):null,
           body?el('div',{class:'mb',text:body}):null);
