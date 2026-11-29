@@ -338,8 +338,10 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clean=o=>JSON.parse(JSON.stringify(o));
 
+const CN={book:['책','Books'],media:['미디어','Media'],place:['장소','Places']};
+const isN=(c,k)=>!!c&&CN[k].includes(c.name);
 function defaults(){
-  const cats=['책','영화','미디어','장소','여행','음식'].map(n=>({id:uid(),name:n,img:'',type:'text',view:'list'}));
+  const cats=['Books','Movies','Media','Places','Travel','Food'].map(n=>({id:uid(),name:n,img:'',type:'text',view:'list'}));
   cats[0].view='collage';
   cats[4].type='scrap';
   return {layout:{cols:3,rows:2,mode:'split',img:DEFAULT_IMG},cats,reviews:[]};
@@ -444,6 +446,11 @@ function flush(){
 /* one-time: bring the Notion book reviews in (merged by id, never overwrites) */
 async function seedBooks(){
   try{
+    if(!localStorage.getItem('rb_en_names1')&&S.cats.length){
+      const EN={'책':'Books','영화':'Movies','미디어':'Media','장소':'Places','여행':'Travel','음식':'Food'};
+      S.cats.forEach(c=>{if(EN[c.name]){c.name=EN[c.name];save('cat:'+c.id)}});
+      localStorage.setItem('rb_en_names1','1');
+    }
     if(!localStorage.getItem('rb_view_list1')&&S.cats.length){
       S.cats.forEach(c=>{if(c.view!=='list'){c.view='list';save('cat:'+c.id)}});
       localStorage.setItem('rb_view_list1','1');
@@ -455,7 +462,7 @@ async function seedBooks(){
       if(S.reviews.some(x=>x.id.startsWith('nb_')))localStorage.setItem('rb_fix_rating1','1');
     }
     if(localStorage.getItem('rb_seed_books1'))return;
-    const cat=S.cats.find(c=>c.name==='책');if(!cat)return;
+    const cat=S.cats.find(c=>isN(c,'book'));if(!cat)return;
     const r=await fetch('review_seed_books.json');if(!r.ok)return;
     const list=await r.json();let n=0;
     list.forEach(b=>{
@@ -885,11 +892,11 @@ function packAll(cols,sizes){
   norm();save('layout',...S.cats.map(z=>'cat:'+z.id));refreshHome();renderSettings();
 }
 const PRESETS=[
-  ['균등 3×N',3,null],
-  ['큰 1 + 작은',3,[[2,2]]],
+  ['Even 3×N',3,null],
+  ['1 Large + Small',3,[[2,2]]],
   ['2×2 + 1×2',3,[[2,2],[1,2]]],
-  ['모자이크',3,[[2,2],[1,1],[1,2],[1,1],[2,1],[1,1],[1,2]]],
-  ['4열 균등',4,null]
+  ['Mosaic',3,[[2,2],[1,1],[1,2],[1,1],[2,1],[1,1],[1,2]]],
+  ['Even 4 cols',4,null]
 ];
 const fillSizes=(arr,n)=>Array.from({length:n},(_,i)=>(arr&&arr[i])||[1,1]);
 document.addEventListener('keydown',e=>{
@@ -1013,7 +1020,7 @@ function bindEdit(s,c,grid,items){
 const SHAPES=['perf','perf','scal','oval','dbl','arch','tag','pm','round','lp','cd'];
 const BASE_SHAPES=['perf','perf','scal','oval','dbl','arch','tag','pm','round'];
 const MEDIA_SHAPES=['lp','lp','cd','cd','perf','scal','oval','dbl','round'];
-const shapesFor=catId=>{const c=catOf(catId);return c&&c.name==='미디어'?MEDIA_SHAPES:BASE_SHAPES};
+const shapesFor=catId=>{const c=catOf(catId);return c&&isN(c,'media')?MEDIA_SHAPES:BASE_SHAPES};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function look(catId){
   const shape=pick(shapesFor(catId));
@@ -1105,11 +1112,11 @@ function decorate(host,rects,W,H,reviews){
 const SPAL={sky:['#8cc0f5','#111'],brown:['#7a5a3c','#fff'],black:['#111','#fff'],cream:['#f5ecd2','#111'],white:['#fff','#111']};
 const SFONT={app:'var(--sans)',pixel:"'DotGothic16','Galmuri11',var(--mono)",type:'var(--mono)'};
 const FONT_NAMES=[['pixel','PIXEL'],['type','TYPE'],['app','BOLD']];
-const SHAPE_NAMES=[['perf','우표'],['scal','물결'],['oval','타원'],['dbl','이중선'],['arch','아치'],['tag','태그'],['pm','원형'],['round','둥근'],['lp','LP'],['cd','CD']];
+const SHAPE_NAMES=[['perf','STAMP'],['scal','SCALLOP'],['oval','OVAL'],['dbl','DOUBLE'],['arch','ARCH'],['tag','TAG'],['pm','CIRCLE'],['round','ROUND'],['lp','LP'],['cd','CD']];
 const SHAPE_AR={lp:.82,cd:1,pm:1,round:1,oval:1.3,arch:1.3};
-const KINDS=[['label','라벨'],['round','동그라미'],['black','블랙'],['tape','테이프'],['tape2','별 테이프'],['dymo','라벨기'],['typed','타자지']];
+const KINDS=[['label','LABEL'],['round','ROUND'],['black','BLACK'],['tape','TAPE'],['tape2','STAR TAPE'],['dymo','DYMO'],['typed','TYPED']];
 const KDEF={label:{w:190,fs:30,font:'pixel'},round:{w:96,fs:34,font:'pixel'},black:{w:180,fs:28,font:'pixel'},tape:{w:240,fs:22,font:'app'},tape2:{w:240,fs:22,font:'app'},dymo:{w:200,fs:26,font:'type'},typed:{w:220,fs:22,font:'type'}};
-const TSTY=[['bg','배경'],['dymo','라벨기'],['typed','타자지'],['plain','글자만']];
+const TSTY=[['bg','FILL'],['dymo','DYMO'],['typed','TYPED'],['plain','PLAIN']];
 function fillCi(ci,r,url){
   const text=r.smode==='text';
   ci.className='ci';ci.style.cssText='';ci.textContent='';
@@ -1255,20 +1262,20 @@ function openMenu(x,y,build){
 function itemMenu(r,ci,url,rebuild){
   return u=>{
     const refill=()=>fillCi(ci,r,url);
-    u.grp('프레임',SHAPE_NAMES.map(([k,t])=>({t,on:r.shape===k,fn:()=>{
+    u.grp('FRAME',SHAPE_NAMES.map(([k,t])=>({t,on:r.shape===k,fn:()=>{
       const old=r.shape;r.cx=null;r.ax=null;r.asz=null;r.shape=k;r.ar=SHAPE_AR[k]!=null?SHAPE_AR[k]:(SHAPE_AR[old]!=null?1.3:r.ar);
       save('rev:'+r.id);closeMenu();rebuild()}})));
     const text=r.smode==='text';
-    u.grp('내용',[{t:'이미지',on:!text,fn:()=>{r.smode='img';save('rev:'+r.id);refill();u.draw()}},{t:'텍스트',on:text,fn:()=>{r.smode='text';save('rev:'+r.id);refill();u.draw()}}]);
+    u.grp('CONTENT',[{t:'IMAGE',on:!text,fn:()=>{r.smode='img';save('rev:'+r.id);refill();u.draw()}},{t:'TEXT',on:text,fn:()=>{r.smode='text';save('rev:'+r.id);refill();u.draw()}}]);
     let ta=null;
     if(text){
-      u.grp('텍스트 스타일',TSTY.map(([k,t])=>({t,on:(r.sst||'bg')===k,fn:()=>{r.sst=k;save('rev:'+r.id);refill();u.draw()}})));
+      u.grp('TEXT STYLE',TSTY.map(([k,t])=>({t,on:(r.sst||'bg')===k,fn:()=>{r.sst=k;save('rev:'+r.id);refill();u.draw()}})));
       ta=u.area(r.stxt!=null?r.stxt:(r.title||''),v=>{r.stxt=v;save('rev:'+r.id);refill()});
-      u.grp('색',Object.keys(SPAL).map(k=>({sw:SPAL[k][0],on:r.sbg===k,fn:()=>{r.sbg=k;save('rev:'+r.id);refill();u.draw()}})));
-      u.grp('글꼴',FONT_NAMES.map(([k,t])=>({t,on:(r.sfont||'app')===k,fn:()=>{r.sfont=k;save('rev:'+r.id);refill();u.draw()}})));
+      u.grp('COLOR',Object.keys(SPAL).map(k=>({sw:SPAL[k][0],on:r.sbg===k,fn:()=>{r.sbg=k;save('rev:'+r.id);refill();u.draw()}})));
+      u.grp('FONT',FONT_NAMES.map(([k,t])=>({t,on:(r.sfont||'app')===k,fn:()=>{r.sfont=k;save('rev:'+r.id);refill();u.draw()}})));
     }
-    u.grp('크기',[{t:'작게',fn:()=>{r.cx=null;r.ax=null;r.asz=null;r.sz=Math.max(90,Math.round(r.sz/1.15));save('rev:'+r.id);closeMenu();rebuild()}},{t:'크게',fn:()=>{r.cx=null;r.ax=null;r.asz=null;r.sz=Math.min(420,Math.round(r.sz*1.15));save('rev:'+r.id);closeMenu();rebuild()}}]);
-    u.act('열기',()=>{closeMenu();location.hash='#/r/'+r.id});
+    u.grp('SIZE',[{t:'SMALLER',fn:()=>{r.cx=null;r.ax=null;r.asz=null;r.sz=Math.max(90,Math.round(r.sz/1.15));save('rev:'+r.id);closeMenu();rebuild()}},{t:'LARGER',fn:()=>{r.cx=null;r.ax=null;r.asz=null;r.sz=Math.min(420,Math.round(r.sz*1.15));save('rev:'+r.id);closeMenu();rebuild()}}]);
+    u.act('OPEN',()=>{closeMenu();location.hash='#/r/'+r.id});
     return ta;
   };
 }
@@ -1282,13 +1289,13 @@ function applyStk(d,s,H){
 function stkMenu(c,s,d,H){
   return u=>{
     const sv=()=>save('cat:'+c.id);
-    u.grp('스타일',KINDS.map(([k,t])=>({t,on:s.kind===k,fn:()=>{s.kind=k;sv();applyStk(d,s,H);u.draw()}})));
-    u.grp('글꼴',FONT_NAMES.map(([k,t])=>({t,on:(s.font||'app')===k,fn:()=>{s.font=k;sv();applyStk(d,s,H);u.draw()}})));
+    u.grp('STYLE',KINDS.map(([k,t])=>({t,on:s.kind===k,fn:()=>{s.kind=k;sv();applyStk(d,s,H);u.draw()}})));
+    u.grp('FONT',FONT_NAMES.map(([k,t])=>({t,on:(s.font||'app')===k,fn:()=>{s.font=k;sv();applyStk(d,s,H);u.draw()}})));
     const ta=u.area(s.text||'',v=>{s.text=v;sv();d.textContent=v});
     const sz=f=>{s.w=Math.round(Math.max(50,Math.min(700,s.w*f)));s.fs=+(s.fs*f).toFixed(1);sv();applyStk(d,s,H)};
-    u.grp('크기',[{t:'작게',fn:()=>sz(1/1.15)},{t:'크게',fn:()=>sz(1.15)}]);
-    u.grp('기울기',[{t:'↺',fn:()=>{s.rot=(s.rot||0)-4;sv();applyStk(d,s,H)}},{t:'↻',fn:()=>{s.rot=(s.rot||0)+4;sv();applyStk(d,s,H)}}]);
-    u.act('삭제',()=>{c.deco=(c.deco||[]).filter(z=>z!==s);sv();d.remove();closeMenu()},'danger');
+    u.grp('SIZE',[{t:'SMALLER',fn:()=>sz(1/1.15)},{t:'LARGER',fn:()=>sz(1.15)}]);
+    u.grp('TILT',[{t:'↺',fn:()=>{s.rot=(s.rot||0)-4;sv();applyStk(d,s,H)}},{t:'↻',fn:()=>{s.rot=(s.rot||0)+4;sv();applyStk(d,s,H)}}]);
+    u.act('DELETE',()=>{c.deco=(c.deco||[]).filter(z=>z!==s);sv();d.remove();closeMenu()},'danger');
     return ta;
   };
 }
@@ -1362,7 +1369,7 @@ async function pageCat(id){
         const sub=[r.line,r.place&&r.place.name?'@ '+r.place.name:'',r.rating?stars(r.rating):''].filter(Boolean).join('  ');
         const d=el('button',{class:'mz',onclick:()=>{location.hash='#/r/'+r.id}},
           el('div',{class:'mt',text:r.title||'—'}),
-          mo?el('div',{class:'mm',text:mo+'月'}):null,
+          mo?el('div',{class:'mm',text:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+mo-1]||mo}):null,
           sub?el('div',{class:'ms',text:sub}):null,
           body?el('div',{class:'mb',text:body}):null);
         d.style.gridColumn=`${x+1} / span ${w}`;d.style.gridRow=`${y+1} / span ${h}`;
@@ -1432,7 +1439,7 @@ async function pageCat(id){
       e.preventDefault();
       const rc=box.getBoundingClientRect(),k=BW/rc.width,px=(e.clientX-rc.left)*k,py=(e.clientY-rc.top)*k;
       openMenu(e.clientX,e.clientY,u=>{
-        u.grp('스티커 추가',KINDS.map(([kd,t])=>({t,fn:()=>{
+        u.grp('ADD STICKER',KINDS.map(([kd,t])=>({t,fn:()=>{
           const df=KDEF[kd],txt=kd==='round'?'O.':kd==='tape'||kd==='tape2'?'':c.name.toUpperCase();
           const s={id:uid(),kind:kd,text:txt,font:df.font,w:df.w,fs:df.fs,rot:0,x:Math.round(Math.max(0,Math.min(BW-df.w,px-df.w/2))),y:Math.round(Math.max(0,Math.min(H-40,py-20)))};
           c.deco=(c.deco||[]).concat([s]);save('cat:'+c.id);closeMenu();
@@ -1499,7 +1506,7 @@ async function pageReview(id,edit){
   }
 
   const p0=r.place;
-  const showPlace=(c&&c.name==='장소')||(p0&&(p0.name||p0.addr||p0.url));
+  const showPlace=(c&&isN(c,'place'))||(p0&&(p0.name||p0.addr||p0.url));
   if(showPlace){
     const placeBox=el('div');
     const mapUrl=p=>p.url||('https://map.naver.com/p/search/'+encodeURIComponent(((p.name||'')+' '+(p.addr||'')).trim()));
@@ -1516,7 +1523,7 @@ async function pageReview(id,edit){
       page.append(el('div',{class:'placecard'},
         el('div',{class:'pn',text:p.name||'—'}),
         p.addr?el('div',{class:'pa',text:p.addr}):null,
-        el('div',{class:'pb'},el('a',{class:'mapbtn',href:mapUrl(p),target:'_blank',rel:'noopener',text:'네이버 지도에서 보기 ↗'}))));
+        el('div',{class:'pb'},el('a',{class:'mapbtn',href:mapUrl(p),target:'_blank',rel:'noopener',text:'OPEN IN NAVER MAP ↗'}))));
     }
   }
 
@@ -1586,7 +1593,7 @@ async function pageReview(id,edit){
   if(title&&!r.title)title.focusEnd();
 }
 function delReview(r){
-  if(!confirm('이 리뷰를 삭제할까요?'))return;
+  if(!confirm('Delete this review?'))return;
   S.reviews=S.reviews.filter(x=>x.id!==r.id);save('rev:'+r.id);location.hash='#/c/'+r.cat;
 }
 
@@ -1761,19 +1768,19 @@ function renderSettings(){
 
   panel.append(el('h3',{text:'GRID'}));
   panel.append(el('div',{class:'f'},
-    ...numField('가로 칸',L.cols,1,10,v=>{L.cols=v;norm();save();refreshHome();renderSettings()}),
-    ...numField('세로 칸',L.rows,1,10,v=>{L.rows=v;norm();save();refreshHome();renderSettings()})));
+    ...numField('COLUMNS',L.cols,1,10,v=>{L.cols=v;norm();save();refreshHome();renderSettings()}),
+    ...numField('ROWS',L.rows,1,10,v=>{L.rows=v;norm();save();refreshHome();renderSettings()})));
   panel.append(el('div',{class:'f'},el('div',{class:'seg'},
-    el('button',{class:L.mode==='split'?'on':'',onclick:()=>{L.mode='split';save('layout');refreshHome();renderSettings()},text:'큰 그림 쪼개기'}),
-    el('button',{class:L.mode==='each'?'on':'',onclick:()=>{L.mode='each';save('layout');refreshHome();renderSettings()},text:'칸마다 따로'}))));
-  if(L.mode==='split')panel.append(imgField('큰 그림',()=>L.img||'',v=>{L.img=v;save('layout')}));
+    el('button',{class:L.mode==='split'?'on':'',onclick:()=>{L.mode='split';save('layout');refreshHome();renderSettings()},text:'SPLIT IMAGE'}),
+    el('button',{class:L.mode==='each'?'on':'',onclick:()=>{L.mode='each';save('layout');refreshHome();renderSettings()},text:'PER CELL'}))));
+  if(L.mode==='split')panel.append(imgField('IMAGE',()=>L.img||'',v=>{L.img=v;save('layout')}));
 
-  panel.append(el('div',{class:'f'},el('label',{text:'이름표'}),el('div',{class:'seg'},...[['show','항상'],['hover','호버시'],['hide','숨김']].map(([k,nm])=>el('button',{class:(L.plate||'show')===k?'on':'',onclick:()=>{L.plate=k;save('layout');refreshHome();renderSettings()},text:nm})))));
+  panel.append(el('div',{class:'f'},el('label',{text:'LABELS'}),el('div',{class:'seg'},...[['show','ALWAYS'],['hover','HOVER'],['hide','HIDE']].map(([k,nm])=>el('button',{class:(L.plate||'show')===k?'on':'',onclick:()=>{L.plate=k;save('layout');refreshHome();renderSettings()},text:nm})))));
   panel.append(el('h3',{text:'LAYOUT'}));
   panel.append(el('div',{class:'f'},...PRESETS.map(([nm,cols,arr])=>el('button',{class:'sm',onclick:()=>packAll(cols,fillSizes(arr,S.cats.length)),text:nm}))));
   panel.append(el('div',{class:'f'},
-    el('button',{class:'sm',onclick:()=>packAll(S.layout.cols,null),text:'정리 (빈칸 당기기)'}),
-    el('button',{class:'sm',onclick:undoLayout,text:'되돌리기'})));
+    el('button',{class:'sm',onclick:()=>packAll(S.layout.cols,null),text:'TIDY (close gaps)'}),
+    el('button',{class:'sm',onclick:undoLayout,text:'UNDO'})));
 
   panel.append(el('h3',{text:'WEATHER'}));
   panel.append(el('div',{class:'f'},el('div',{class:'seg'},...WXS.map(([k,nm])=>el('button',{class:wxCur()===k?'on':'',onclick:()=>{setWx(k);renderSettings()},text:nm})))));
@@ -1781,7 +1788,7 @@ function renderSettings(){
     const rg=el('input',{type:'range',min:1,max:10,step:1});rg.value=(L.wx&&L.wx.n)||5;
     rg.addEventListener('input',()=>{L.wx.n=+rg.value;applyWx()});
     rg.addEventListener('change',()=>save('layout'));
-    panel.append(el('div',{class:'f'},el('label',{text:'양'}),rg));
+    panel.append(el('div',{class:'f'},el('label',{text:'AMOUNT'}),rg));
   }
 
   panel.append(el('h3',{text:'STAMPS'}));
@@ -1798,7 +1805,7 @@ function renderSettings(){
     panel.append(el('h3',{text:'SELECTED'}));
     const name=el('input',{type:'text'});name.value=c.name;
     name.addEventListener('change',()=>{c.name=name.value.trim()||c.name;save('cat:'+c.id);refreshHome();renderSettings()});
-    panel.append(el('div',{class:'f'},el('label',{text:'이름'}),name));
+    panel.append(el('div',{class:'f'},el('label',{text:'NAME'}),name));
     const setSize=(k,v)=>{
       const n={x:c.x,y:c.y,w:c.w,h:c.h,[k]:v};
       n.w=Math.min(n.w,L.cols);
@@ -1807,12 +1814,12 @@ function renderSettings(){
       save('layout',...S.cats.map(z=>'cat:'+z.id));refreshHome();renderSettings();
     };
     panel.append(el('div',{class:'f'},
-      ...numField('가로',c.w,1,10,v=>setSize('w',v)),
-      ...numField('세로',c.h,1,10,v=>setSize('h',v))));
-    panel.append(el('div',{class:'f'},el('label',{text:'리뷰 형식'}),el('div',{class:'seg'},
-      el('button',{class:c.type!=='scrap'?'on':'',onclick:()=>{c.type='text';save('cat:'+c.id);renderSettings()},text:'글'}),
-      el('button',{class:c.type==='scrap'?'on':'',onclick:()=>{c.type='scrap';save('cat:'+c.id);renderSettings()},text:'스크랩'}))));
-    if(L.mode==='each')panel.append(imgField('그림',()=>c.img||'',v=>{c.img=v;save('cat:'+c.id)}));
+      ...numField('W',c.w,1,10,v=>setSize('w',v)),
+      ...numField('H',c.h,1,10,v=>setSize('h',v))));
+    panel.append(el('div',{class:'f'},el('label',{text:'REVIEW TYPE'}),el('div',{class:'seg'},
+      el('button',{class:c.type!=='scrap'?'on':'',onclick:()=>{c.type='text';save('cat:'+c.id);renderSettings()},text:'TEXT'}),
+      el('button',{class:c.type==='scrap'?'on':'',onclick:()=>{c.type='scrap';save('cat:'+c.id);renderSettings()},text:'SCRAP'}))));
+    if(L.mode==='each')panel.append(imgField('IMAGE',()=>c.img||'',v=>{c.img=v;save('cat:'+c.id)}));
     panel.append(el('div',{class:'f'},el('button',{class:'sm x',onclick:()=>{
       const rs=S.reviews.filter(r=>r.cat===c.id);
       if(!confirm(rs.length?`'${c.name}' 분류와 리뷰 ${rs.length}개가 함께 삭제돼요. 삭제할까요?`:`'${c.name}' 분류를 삭제할까요?`))return;
