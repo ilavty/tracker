@@ -110,6 +110,9 @@ body.home{background:var(--stage);color:#f2f2f2}
 .vmeta{font-family:var(--mono);font-size:14px;color:var(--brown);margin-top:12px;letter-spacing:.08em;display:flex;align-items:center;gap:14px}
 .vmeta .vs{font-size:26px;letter-spacing:.12em;line-height:1}
 .vline{font-size:16px;margin-top:8px}
+.vq{display:block;position:relative;border:1.5px dashed var(--ink);padding:26px 22px 16px;margin:34px 0 26px;font-family:var(--mono);font-size:14px;line-height:1.9;white-space:pre-wrap}
+.vq .vqt{position:absolute;left:16px;top:-11px;background:#fff;padding:0 8px;font-size:11px;letter-spacing:.14em;color:var(--brown)}
+.vq .cur{margin-left:2px}
 .vbody{white-space:pre-wrap;line-height:1.95;font-size:16px;margin-top:30px;word-break:keep-all;overflow-wrap:anywhere}
 .collage{position:relative;width:100%;background:#fff;border:1px solid #e4e4e4;border-radius:3px;margin-bottom:40px}
 .collage .cs{position:absolute;margin:0;--pt:7px;--pb:7px;--pl:7px;--pr:7px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
@@ -882,7 +885,7 @@ async function pageCat(id){
       const its=chunk.map(r=>{const n=(r.body||'').trim().length;return{r,wt:Math.pow(Math.min(3000,Math.max(300,n)),.7)}});
       const out=[];tile(its,0,0,COLS,rows,out);
       out.forEach(({r,x,y,w,h})=>{
-        const body=(r.body||'').replace(/\n{2,}/g,'\n').trim();
+        const body=(r.body||'').replace(/^>\s?/gm,'').replace(/\n{2,}/g,'\n').trim();
         const mo=(r.date||'').slice(5,7).replace(/^0/,'');
         const sub=[r.line,r.place&&r.place.name?'@ '+r.place.name:'',r.rating?stars(r.rating):''].filter(Boolean).join('  ');
         const d=el('button',{class:'mz',onclick:()=>{location.hash='#/r/'+r.id}},
@@ -1004,11 +1007,44 @@ async function pageReview(id,edit){
     const coverBox=el('div');page.append(coverBox);
     if(coverUrl)coverBox.append(el('button',{class:'sm x',style:'margin-right:10px',onclick:()=>{upd('cover','');pageReview(id,true)},text:'REMOVE'}));
     coverBox.append(imgInput(v=>{upd('cover',v);pageReview(id,true)},coverUrl?'CHANGE':'ADD'));
-    page.append(el('span',{class:'lab',text:'REVIEW'}));
-    page.append(typeField({value:r.body,multi:true,body:true,onChange:v=>upd('body',v)}));
+    const bodyF=typeField({value:r.body,multi:true,body:true,onChange:v=>upd('body',v)});
+    const qbtn=el('button',{class:'sm',style:'margin-left:12px',text:'QUOTE'});
+    qbtn.addEventListener('mousedown',e=>e.preventDefault());
+    qbtn.addEventListener('click',()=>{
+      const ta=bodyF.querySelector('textarea');ta.focus();
+      const v=ta.value,a=v.lastIndexOf('\n',ta.selectionStart-1)+1;
+      let b=v.indexOf('\n',ta.selectionEnd);if(b<0)b=v.length;
+      const seg=v.slice(a,b).split('\n');
+      const all=seg.every(l=>/^>\s?/.test(l)||l.trim()==='');
+      const out=seg.map(l=>all?l.replace(/^>\s?/,''):(l.trim()===''?l:'> '+l)).join('\n');
+      ta.value=v.slice(0,a)+out+v.slice(b);
+      ta.setSelectionRange(a,a+out.length);
+      ta.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    page.append(el('span',{class:'lab',text:'REVIEW'}),qbtn);
+    page.append(bodyF);
     page.append(el('span',{class:'lab',text:'PHOTOS'}));
   }else if(r.body){
-    page.append(el('div',{class:'vbody',text:r.body}));
+    const vb=el('div',{class:'vbody'});
+    const lines=r.body.split('\n');let buf=[],qb=[];
+    const flushT=()=>{if(buf.length){vb.append(document.createTextNode(buf.join('\n')));buf=[]}};
+    const flushQ=()=>{
+      if(!qb.length)return;
+      let txt=qb.join('\n').trim(),pg='';
+      const m=txt.match(/\(\s*(p\.?\s*)?(\d[\d\-–,. ]*)\)\s*$/);
+      if(m){pg=m[2].trim();txt=txt.slice(0,m.index).trim()}
+      vb.append(el('div',{class:'vq'},el('span',{class:'vqt',text:pg?'QUOTE · p.'+pg:'QUOTE'}),el('span',{class:'vqx',text:txt}),el('span',{class:'cur'})));
+      qb=[];
+    };
+    lines.forEach(ln=>{
+      if(/^>\s?/.test(ln)){flushT();qb.push(ln.replace(/^>\s?/,''))}
+      else{
+        if(qb.length){flushQ();if(ln.trim()==='')return}
+        buf.push(ln);
+      }
+    });
+    flushQ();flushT();
+    page.append(vb);
   }
 
   const photoBox=el('div');page.append(photoBox);
