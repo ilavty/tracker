@@ -132,8 +132,9 @@ body.home{background:var(--stage);color:#f2f2f2}
 .alli .deco.sp.s2{color:#e9c97a}
 .alli .deco.pm{color:#b9c8e0;opacity:.7}
 .page.rv{position:relative}
-.rvhead.hc{padding-right:150px;min-height:170px}
-.page.rv .rvcover{position:absolute;right:22px;top:76px;width:120px;margin:0;--rot:0deg}
+.rvhead.hc{padding-right:230px;min-height:270px}
+.page.rv .rvcover{position:absolute;right:22px;top:76px;width:200px;margin:0;padding:6px;border:1.5px solid var(--ink,#111);background:transparent;line-height:0}
+.page.rv .rvcover img{display:block;width:100%;height:auto;border:0}
 .vtitle{font-size:28px;font-weight:500;line-height:1.35;margin-top:14px}
 .vmeta{font-family:var(--mono);font-size:14px;color:var(--brown);margin-top:12px;letter-spacing:.08em;display:flex;align-items:center;gap:14px}
 .vmeta .vs{font-size:26px;letter-spacing:.12em;line-height:1}
@@ -1477,8 +1478,7 @@ async function pageReview(id,edit){
   const head=el('div',{class:'rvhead'+(coverUrl?' hc':'')});
   page.append(head);
   if(coverUrl){
-    const t=el('div',{class:'cs perf rvcover',style:'--rot:0deg;--mt:0px;--mr:0px'},el('div',{class:'ci'}));
-    t.firstChild.style.backgroundImage=cssUrl(coverUrl);
+    const t=el('div',{class:'rvcover'},el('img',{src:coverUrl,alt:''}));
     page.append(t);
   }
   let title=null;
