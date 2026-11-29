@@ -94,6 +94,15 @@ body.home{background:var(--stage);color:#f2f2f2}
 .empty{height:40vh}
 
 /* ---------- COLLAGE ---------- */
+.mzg{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:44px;gap:12px;grid-auto-flow:dense;margin-top:6px}
+.mz{position:relative;display:block;text-align:left;padding:16px 16px 12px;overflow:hidden;background:#fff;min-width:0;font:inherit;color:inherit}
+.mz svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mz .mt{font-weight:600;font-size:14px;line-height:1.35;margin-right:44px;position:relative}
+.mz .mm{position:absolute;right:14px;top:12px;font-family:var(--mono);font-size:12px;color:var(--brown)}
+.mz .ms{font-family:var(--mono);font-size:11px;color:var(--brown);margin:3px 0 7px;letter-spacing:.05em;position:relative}
+.mz .mb{font-size:12px;line-height:1.62;color:#222;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;position:relative;height:calc(100% - 52px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.mz:hover{background:#fbf8f0}
+@media(max-width:700px){.mzg{grid-template-columns:repeat(2,1fr)}.mz{grid-column:span 2!important}}
 .page.rv{position:relative}
 .rvhead.hc{padding-right:150px;min-height:170px}
 .page.rv .rvcover{position:absolute;right:22px;top:76px;width:120px;margin:0;--rot:0deg}
@@ -363,6 +372,10 @@ function flush(){
 /* one-time: bring the Notion book reviews in (merged by id, never overwrites) */
 async function seedBooks(){
   try{
+    if(!localStorage.getItem('rb_view_list1')&&S.cats.length){
+      S.cats.forEach(c=>{if(c.view!=='list'){c.view='list';save('cat:'+c.id)}});
+      localStorage.setItem('rb_view_list1','1');
+    }
     if(!localStorage.getItem('rb_fix_rating1')){
       const inv={2:1,3:2,5:3};let ch=false;
       S.reviews.forEach(x=>{if(x.id.startsWith('nb_')&&inv[x.rating]&&x.rating>3-0&&false){}});
@@ -818,7 +831,7 @@ async function pageCat(id){
   const list=S.reviews.filter(r=>r.cat===id);
   const view=c.view==='collage'?'collage':'list';
   app.textContent='';
-  const page=el('div',{class:'page'+(view==='collage'?' wide':'')});
+  const page=el('div',{class:'page wide'});
   const setView=v=>{c.view=v;save('cat:'+c.id);pageCat(id)};
   const bar=el('div',{class:'bar'},
     el('button',{onclick:()=>{location.hash='#/'},text:'← BACK'}),
@@ -832,12 +845,38 @@ async function pageCat(id){
   if(!list.length)page.append(el('div',{class:'empty'}));
 
   if(view==='list'){
-    list.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)).forEach(r=>{
-      page.append(el('button',{class:'row',onclick:()=>{location.hash='#/r/'+r.id}},
-        el('div',{class:'t',text:r.title||'—'}),
-        el('div',{class:'m',text:[r.date,r.rating?stars(r.rating):'',r.place&&r.place.name?'@ '+r.place.name:''].filter(Boolean).join('   ')}),
-        r.line?el('div',{class:'l',text:r.line}):null));
+    const WC=['#5b9be0','#7a5a3c','#111','#8cc0f5'];
+    const wave=(w,h,col)=>{
+      const a=2.4,l=13,m=4,p=[];
+      const seg=(x1,y1,x2,y2)=>{const n=Math.max(2,Math.round(Math.hypot(x2-x1,y2-y1)/l)),dx=y2-y1,dy=-(x2-x1),L=Math.hypot(dx,dy)||1;
+        for(let i=0;i<n;i++){const t=i/n,k=(i%2?a:-a);p.push([(x1+(x2-x1)*t+dx/L*k).toFixed(1),(y1+(y2-y1)*t+dy/L*k).toFixed(1)].join(','))}};
+      seg(m,m,w-m,m);seg(w-m,m,w-m,h-m);seg(w-m,h-m,m,h-m);seg(m,h-m,m,m);
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><polygon points="${p.join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    };
+    const mz=el('div',{class:'mzg'});
+    const sorted=list.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+    const boxes=sorted.map((r,i)=>{
+      const body=(r.body||'').replace(/\n{2,}/g,'\n').trim();
+      const n=body.length;
+      const [cs,rs]=n>5000?[6,8]:n>2500?[4,8]:n>1200?[4,6]:n>500?[3,6]:[3,4];
+      const mo=(r.date||'').slice(5,7).replace(/^0/,'');
+      const sub=[r.line,r.place&&r.place.name?'@ '+r.place.name:'',r.rating?stars(r.rating):''].filter(Boolean).join('  ');
+      const d=el('button',{class:'mz',onclick:()=>{location.hash='#/r/'+r.id}},
+        el('div',{class:'mt',text:'<'+(r.title||'—')+'>'}),
+        mo?el('div',{class:'mm',text:mo+'月'}):null,
+        sub?el('div',{class:'ms',text:sub}):null,
+        body?el('div',{class:'mb',text:body}):null);
+      d.style.gridColumn='span '+cs;d.style.gridRow='span '+rs;d.style.setProperty('--cs',cs);
+      mz.append(d);
+      return {d,col:WC[i%4]};
     });
+    page.append(mz);
+    const draw=()=>boxes.forEach(({d,col})=>{
+      const w=d.offsetWidth,h=d.offsetHeight;if(!w||!h)return;
+      let sv=d.querySelector(':scope>svg');if(sv)sv.remove();
+      d.insertAdjacentHTML('afterbegin',wave(w,h,col));
+    });
+    requestAnimationFrame(()=>{draw();if(window.ResizeObserver){ro=new ResizeObserver(()=>draw());ro.observe(mz)}});
   }else{
     const box=el('div',{class:'collage'});
     const items=list.slice().sort((a,b)=>(a.ord??0)-(b.ord??0));
