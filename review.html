@@ -618,6 +618,7 @@ let ro=null, fitFn=null, editing=false, selId=null, popDone=false;
 const ASP=1.25; // stamp cell height / width
 
 async function pageHome(){
+  const keepZ=(zst.board&&zst.board.isConnected&&zst.z<.5)?zst.z:1;
   document.body.className=(document.body.classList.contains('panel-open')?'panel-open ':'')+'home';
   app.textContent='';
   norm();
@@ -695,8 +696,8 @@ async function pageHome(){
   if(splitUrl){const i=new Image();i.onload=()=>{im=i;fitFn&&fitFn()};i.src=splitUrl}
   if(!editing){
     const board=el('div',{class:'allb'});app.append(board);
-    zst.wrap=wrap;zst.board=board;zst.busy=false;zst.z=1;wrap.style.transition='';
-    applyZ(1);
+    zst.wrap=wrap;zst.board=board;zst.busy=false;zst.z=keepZ;wrap.style.transition='';
+    applyZ(keepZ);
     buildAll(board);
   }else{zst.wrap=null;zst.board=null}
 }
