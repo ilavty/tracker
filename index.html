@@ -1020,7 +1020,6 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                             <path d="M17.8 11.8L19 13"></path><path d="M15 9h0"></path><path d="M17.8 6.2L19 5"></path>
                             <path d="M3 21l9-9"></path><path d="M12.2 6.2L11 5"></path>
                         </svg>
-                        <button class="chrono-btn" id="qz-grad-btn" onclick="toggleGradQuiz()">졸업생</button>
                         <button class="chrono-btn" onclick="clearQuiz()"><span class="pc-text">전체 지우기</span><span class="mo-text">지우기</span></button>
                         <button class="chrono-btn primary" onclick="generateQuiz()"><span class="pc-text">새 랜덤 10제</span><span class="mo-text">랜덤</span></button>
                     </div>
@@ -1042,7 +1041,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 </div>
                 
                 <div style="background:rgba(0,0,0,0.02); padding:20px; border-radius:8px; border:1px dashed #ccc;">
-                    <h3 style="font-weight:700; margin-bottom:10px;">졸업생 관리 (누적 10회 정답 달성)</h3>
+                    <h3 style="font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:10px;">졸업생 관리 (누적 10회 정답 달성) <button class="chrono-btn primary" style="font-size:0.75rem; padding:3px 12px;" onclick="openGradQuiz()">퀴즈</button></h3>
                     <div id="graduated-list" style="padding:10px 14px; background:#fff; border:1px solid #eee; border-radius:4px; font-size:0.9rem; display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-content:start; scrollbar-width:none;"></div>
                 </div>
             </div>
@@ -1246,7 +1245,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         function safeJSONParse(key, fallback) { try { const item = localStorage.getItem(key); return item ? JSON.parse(item) : fallback; } catch (e) { return fallback; } }
         const toArray = (obj) => { if (!obj) return []; if (Array.isArray(obj)) return obj; return Object.values(obj); };
 
-        let filterSubs = []; let filterKws = []; let qSession = []; let qzFilterSubs = []; let qzFilterKws = []; let qzFilterImpMin = 1; let qzGradMode = false;
+        let filterSubs = []; let filterKws = []; let qSession = []; let qzFilterSubs = []; let qzFilterKws = []; let qzFilterImpMin = 1;
 
         const paletteColors = ['#AFC6E0', '#87A9D1', '#537FB1', '#204179', '#B0A08B', '#9D8C71', '#847156', '#534633', '#F0E5CC', '#E1CFA1', '#D1BA85', '#69665B', '#F2E1E1', '#ECC5C5', '#E6ABB0', '#DB999E'];
        const trackerThemes = [{ text: "#5a97eb", rgb: "107, 163, 235" }, { text: "#ff6b6b", rgb: "255, 107, 107" }, { text: "#4ecdc4", rgb: "78, 205, 196" }, { text: "#ffa62b", rgb: "255, 181, 127" }, { text: "#9b5de5", rgb: "145, 115, 223" }];
@@ -2056,12 +2055,12 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 
         function generateQuiz() {
             let todayStr = new Date().toLocaleDateString();
-            let pool = chronoEvents.filter(x => x.target && (qzGradMode ? (x.correctCount || 0) >= 10 : (x.correctCount || 0) < 10));
+            let pool = chronoEvents.filter(x => x.target && (x.correctCount || 0) < 10);
             if(qzFilterSubs.length > 0) { pool = pool.filter(e => { let es = (e.subject?String(e.subject):"").split(',').map(x=>x.trim()); return qzFilterSubs.some(s => es.includes(s)); }); }
             if(qzFilterKws.length > 0) { pool = pool.filter(e => { let ek = (e.keywords?String(e.keywords):"").split(',').map(x=>x.trim()); return qzFilterKws.some(k => ek.includes(k)); }); }
             if(qzFilterImpMin === 3) pool = pool.filter(e => (parseInt(e.importance) || 1) === 3); else pool = pool.filter(e => (parseInt(e.importance) || 1) >= qzFilterImpMin);
             
-            if(pool.length===0) { document.getElementById('quiz-list').innerHTML = "<div style='text-align:center; padding:20px; color:#aaa;'>" + (qzGradMode ? "졸업생이 없습니다." : "조건에 맞는 출제 대상이 없습니다.") + "</div>"; return; }
+            if(pool.length===0) { document.getElementById('quiz-list').innerHTML = "<div style='text-align:center; padding:20px; color:#aaa;'>" + "조건에 맞는 출제 대상이 없습니다." + "</div>"; return; }
             
             qSession = []; const lim = Math.min(10, pool.length);
             // 오늘 아직 안 한 문제를 먼저 뽑고, 모자라면 오늘 이미 왕관 누른 문제로 채움 (반복학습, 왕관 표시는 그대로 유지)
@@ -2115,7 +2114,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                         <div class="q-kws-cell q-col-kws">${kws}</div>
                         <div style="cursor:pointer; font-size: 1.8rem !important; line-height: 1;" id="qz-eye-${i}" data-hidden="true" onclick="toggleAns(${i})">☺︎</div>
                         <div class="quiz-progress-cell q-col-prog">${circHtml}</div>
-                        ${qzGradMode ? `<div class="q-crown-cell" id="qz-crown-box-${i}" title="틀렸어요 — 다시 퀴즈에 넣기" style="cursor:pointer; color:var(--primary-blue); font-size:1.5rem; line-height:1; transition:0.2s;" onclick="returnGrad(${i})">↺</div>` : `<div class="q-crown-cell" id="qz-crown-box-${i}" style="cursor:${isTodayDone ? 'default' : 'pointer'}; color:var(--primary-blue); transition:0.2s; opacity:${isTodayDone ? '0.2' : '1'};" ${isTodayDone ? '' : `onclick="submitQuizRow(${i})"`}>${crownSvg}</div>`}
+                        <div class="q-crown-cell" id="qz-crown-box-${i}" style="cursor:${isTodayDone ? 'default' : 'pointer'}; color:var(--primary-blue); transition:0.2s; opacity:${isTodayDone ? '0.2' : '1'};" ${isTodayDone ? '' : `onclick="submitQuizRow(${i})"`}>${crownSvg}</div>
                     </div>`;
                 
                 let rowFragment = document.createRange().createContextualFragment(html);
@@ -2169,14 +2168,27 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             } else { alert("정답을 모두 맞게 입력해야 체크할 수 있습니다."); }
         }
 
-        function toggleGradQuiz() { qzGradMode = !qzGradMode; let b = document.getElementById('qz-grad-btn'); if (b) b.classList.toggle('primary', qzGradMode); generateQuiz(); }
-        // 졸업생 퀴즈에서 틀린 문제: 정답 횟수를 0으로 돌려 다시 일반 퀴즈 대상으로 넣음
-        function returnGrad(i) {
-            let q = qSession[i], ev = q && chronoEvents.find(x => x.id === q.id); if (!ev) return;
-            pushUndoState(); ev.correctCount = 0; q.correctCount = 0; saveDataToFirebase(); updateProgress();
-            let c = document.getElementById(`qz-crown-box-${i}`); if (c) { c.onclick = null; c.style.cursor = 'default'; c.style.opacity = '0.25'; c.innerHTML = '✓'; c.title = '다시 넣었어요'; }
-            let circ = document.getElementById(`qz-circ-${i}`); if (circ) circ.setAttribute('stroke-dasharray', '0, 100');
+
+        /* ── 졸업생 퀴즈 (새 창): 졸업생 중 랜덤 10개, 틀리면 ↺ 로 다시 퀴즈 대상에 넣기 ── */
+        let gqList = [];
+        function openGradQuiz() {
+            let ov = document.getElementById('gq-overlay');
+            if (!ov) { ov = document.createElement('div'); ov.id = 'gq-overlay'; ov.className = 'chrono-modal-overlay'; ov.style.zIndex = 10000; ov.onclick = e => { if (e.target === ov) ov.style.display = 'none'; }; document.body.appendChild(ov); }
+            gqDraw(); ov.style.display = 'flex';
         }
+        function gqDraw() {
+            const ov = document.getElementById('gq-overlay');
+            let pool = chronoEvents.filter(x => x.target && (x.correctCount || 0) >= 10);
+            gqList = pool.sort(() => Math.random() - .5).slice(0, 10);
+            const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            const inp = (i, k, a) => a ? `<input class="gq-in" autocomplete="off" data-a="${esc(a)}" onblur="gqCheck(this)" onkeydown="if(event.key==='Enter')this.blur()">` : '<span></span>';
+            let rows = gqList.map((q, i) => `<div class="gq-row" id="gq-row-${i}"><span class="gq-n">${i + 1}.</span><span class="gq-name">${esc(q.name)}</span>${inp(i, 'y', q.year)}${inp(i, 'e', q.effect)}${inp(i, 'j', q.korJoin)}${inp(i, 'k', q.korEffect)}<button class="gq-b" title="정답 보기" onclick="gqShow(${i})">☺︎</button><button class="gq-b" title="틀렸어요 — 다시 퀴즈에 넣기" onclick="gqReturn(${i})">↺</button></div>`).join('');
+            ov.innerHTML = `<style>.gq-box{background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px 22px;width:min(1000px,94vw);max-height:88vh;overflow:auto;scrollbar-width:none;box-shadow:0 10px 40px rgba(0,0,0,.12)}.gq-box::-webkit-scrollbar{display:none}.gq-row{display:grid;grid-template-columns:28px minmax(120px,1.6fr) 70px repeat(3,minmax(70px,1fr)) 34px 34px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}.gq-name{font-weight:500}.gq-in{border:none;border-bottom:2px solid var(--primary-blue);background:transparent;outline:none;text-align:center;font-size:1rem;width:100%;font-family:inherit}.gq-in.correct{color:var(--primary-blue);font-weight:700}.gq-in.wrong{border-bottom-color:#d32f2f;color:#d32f2f}.gq-b{border:0;background:transparent;font-size:1.3rem;cursor:pointer;color:var(--primary-blue);line-height:1}.gq-row.back{opacity:.35}.gq-row.back .gq-b{pointer-events:none}.gq-ans{color:#d32f2f;font-size:.8rem;text-align:center}</style><div class="gq-box"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b>졸업생 퀴즈</b><span style="color:#999;font-size:.8rem">${gqList.length}</span><span style="flex:1"></span><button class="chrono-btn" onclick="gqDraw()">새로 뽑기</button><button class="chrono-btn" onclick="document.getElementById('gq-overlay').style.display='none'">닫기</button></div>${rows || '<div style="text-align:center;color:#aaa;padding:30px 0">졸업생이 없습니다.</div>'}</div>`;
+        }
+        function gqCheck(el) { let v = el.value.trim(); if (!v) { el.className = 'gq-in'; return; } el.className = 'gq-in ' + (v === el.dataset.a ? 'correct' : 'wrong'); }
+        function gqShow(i) { let row = document.getElementById('gq-row-' + i); if (!row) return; let on = row.dataset.show === '1'; row.dataset.show = on ? '' : '1';
+            row.querySelectorAll('.gq-in').forEach(inp => { if (on) { inp.value = inp.dataset.old || ''; gqCheck(inp); } else { inp.dataset.old = inp.value; inp.value = inp.dataset.a; inp.className = 'gq-in correct'; } }); }
+        function gqReturn(i) { let q = gqList[i], ev = q && chronoEvents.find(x => x.id === q.id); if (!ev) return; pushUndoState(); ev.correctCount = 0; saveDataToFirebase(); try { updateProgress(); renderGraduatedList(); } catch (e) { } let row = document.getElementById('gq-row-' + i); if (row) row.classList.add('back'); }
         function clearQuiz() { document.querySelectorAll('.q-input:not([disabled])').forEach(i => { i.value=""; i.className="q-input"; }); document.querySelectorAll('.q-ans').forEach(a => a.classList.remove('show')); }
         function parseCSV(text) { let ret=[]; let c=''; let q=false; for(let i=0;i<text.length;i++){ if(text[i]==='"') q=!q; else if(text[i]===',' && !q) {ret.push(c);c='';} else c+=text[i]; } ret.push(c); return ret.map(x=>x.trim()); }
         
