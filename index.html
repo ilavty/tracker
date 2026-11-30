@@ -3500,7 +3500,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             for (let r = 0; r < rows; r++) {
                 const wkStart = new Date(y, m, 1 - first + r * 7), wkEnd = new Date(y, m, 1 - first + r * 7 + 6);
                 // 이 주에 걸친 사이클 막대
-                const segs = []; cyc.forEach((c, ci) => { const e = c.en || now; if (c.st > wkEnd || e < wkStart) return; const a = c.st < wkStart ? 0 : c.st.getDay(), b = e > wkEnd ? 6 : e.getDay(); const lb = !named.has(ci); named.add(ci); segs.push({ c, ci, lb, a, b, head: c.st >= wkStart, tail: !c.open && c.en <= wkEnd, fade: c.open && now <= wkEnd }); });
+                const segs = []; cyc.forEach((c, ci) => { const e = c.en || now; if (c.st > wkEnd || e < wkStart) return; if (c.st.getFullYear() * 12 + c.st.getMonth() < vy * 12 + vm - 2) return; /* 보는 달보다 2달 넘게 앞서 시작한 건 안 보임 */ const a = c.st < wkStart ? 0 : c.st.getDay(), b = e > wkEnd ? 6 : e.getDay(); const lb = !named.has(ci); named.add(ci); segs.push({ c, ci, lb, a, b, head: c.st >= wkStart, tail: !c.open && c.en <= wkEnd, fade: c.open && now <= wkEnd }); });
                 h += `<div class="plc-row">`;
                 for (let i = 0; i < 7; i++) {
                     const d = new Date(y, m, 1 - first + r * 7 + i), out = d.getMonth() !== m, key = (d.getMonth() + 1) + '.' + d.getDate();
