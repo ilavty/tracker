@@ -816,7 +816,7 @@ document.addEventListener('DOMContentLoaded', () => { window.__bootDone = true; 
 .plc-top{display:flex;justify-content:space-between;align-items:center;gap:3px}.plc-n{font-size:.82rem;font-weight:600;color:#3a3f47;line-height:1.2}.plc-d.sun .plc-n{color:#d9534f}.plc-d.today .plc-n{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.5em;background:#111;color:#fff;border-radius:5px;padding:.14em 4px 0;line-height:1;box-sizing:border-box}
 .plc-t{font-size:.74rem;color:var(--primary-blue);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .plc-tg{box-shadow:1.5px 2px 0 rgba(70,75,85,.3)}
-.plc-tags{display:grid;grid-template-columns:1fr 1fr;gap:2.5px}.plc-td{grid-column:1/-1;font-size:.58rem;font-weight:500;color:#3a3f48;background:rgba(255,255,255,.78);border:1px solid rgba(60,66,76,.35);border-radius:4px;padding:0 6px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plc-wrap{z-index:0}.plc-tg{position:relative;display:block;font-size:.58rem;font-weight:500;color:#fff;border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.plc-d.off{opacity:.5}.plc-off{font-size:.5rem;font-weight:700;letter-spacing:.06em;color:#999;border:1px solid #bbb;border-radius:3px;padding:0 3px;margin-left:5px;line-height:1.4}.plc-tags{display:grid;grid-template-columns:1fr 1fr;gap:2.5px}.plc-td{grid-column:1/-1;font-size:.58rem;font-weight:500;color:#3a3f48;background:rgba(255,255,255,.78);border:1px solid rgba(60,66,76,.35);border-radius:4px;padding:0 6px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plc-wrap{z-index:0}.plc-tg{position:relative;display:block;font-size:.58rem;font-weight:500;color:#fff;border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
 .plc-bars{grid-column:1/-1;position:relative;margin:2px 0 6px}
 .plc-bar{position:absolute;height:15px;border-radius:0;overflow:visible;background:var(--bg);cursor:pointer;transition:background .15s}.plc-bar.hi{background:var(--bgh)}.plc-bar.hd{border-top-left-radius:5px;border-bottom-left-radius:5px}.plc-bar.tl{border-top-right-radius:5px;border-bottom-right-radius:5px}
 
@@ -3474,6 +3474,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         return out.sort((a, b) => a.st - b.st);
     }
     function pl_renderCalendar(container) {
+        window._plCalBox = container;
         const now = new Date(); if (now.getHours() < 5) now.setDate(now.getDate() - 1); now.setHours(0, 0, 0, 0);
         const todayStr = pl_getLogicalDateStr(), yr = now.getFullYear();
         // 고른 달 하나만 (‹ › 로 이동). 지금보다 뒤 달이면 작년
@@ -3501,14 +3502,16 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 const wkStart = new Date(y, m, 1 - first + r * 7), wkEnd = new Date(y, m, 1 - first + r * 7 + 6);
                 // 이 주에 걸친 사이클 막대
                 const segs = []; cyc.forEach((c, ci) => { const e = c.en || now; if (c.st > wkEnd || e < wkStart) return; if (c.st.getFullYear() * 12 + c.st.getMonth() < vy * 12 + vm - 2) return; /* 보는 달보다 2달 넘게 앞서 시작한 건 안 보임 */ const a = c.st < wkStart ? 0 : c.st.getDay(), b = e > wkEnd ? 6 : e.getDay(); const lb = !named.has(ci); named.add(ci); segs.push({ c, ci, lb, a, b, head: c.st >= wkStart, tail: !c.open && c.en <= wkEnd, fade: c.open && now <= wkEnd }); });
+                const offc = []; for (let i = 0; i < 7; i++) offc[i] = window.plOffHas && plOffHas(new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + i));
+                const pieces = []; segs.forEach((sg, k) => { let st = null; const flush = en => { if (st == null) return; const first = !pieces.some(x => x.row === k); pieces.push({ ...sg, row: k, a: st, b: en, lb: sg.lb && first, head: sg.head && st === sg.a, tail: sg.tail && en === sg.b }); st = null; }; for (let i = sg.a; i <= sg.b; i++) { if (offc[i]) flush(i - 1); else if (st == null) st = i; } flush(sg.b); });
                 h += `<div class="plc-row">`;
                 for (let i = 0; i < 7; i++) {
                     const d = new Date(y, m, 1 - first + r * 7 + i), out = d.getMonth() !== m, key = (d.getMonth() + 1) + '.' + d.getDate();
                     if (out) { h += '<div class="plc-d out"></div>'; continue; }
                     const t = pl_fmtStudy(pData[key] && pData[key].studyTime), tags = pl_calTags(key);
-                    h += `<div class="plc-d${key === todayStr && y === yr ? ' today' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-dk="${key}" onclick="pl_calGoto('${key}')"><div class="plc-top"><span class="plc-n">${d.getDate()}</span>${t ? `<span class="plc-t">${t}</span>` : ''}</div><div class="plc-tags">${tags.map(g => `<span class="plc-tg" data-c="${g.color}" style="background:${pl_tagCol(g.color)}">${g.name}</span>`).join('')}</div></div>`;
+                    h += `<div class="plc-d${key === todayStr && y === yr ? ' today' : ''}${d.getDay() === 0 ? ' sun' : ''}${offc[i] ? ' off' : ''}" data-dk="${key}"${offc[i] ? ' data-off="1"' : ''} onclick="pl_calGoto('${key}')" oncontextmenu="plOffToggle(event,'${y}-${String(m + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}')" ontouchstart="plOffTouch(event,'${y}-${String(m + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}')" ontouchend="plOffTouch()" ontouchmove="plOffTouch()"><div class="plc-top"><span class="plc-n">${d.getDate()}</span>${offc[i] ? '<span class="plc-off">OFF</span>' : ''}${t ? `<span class="plc-t">${t}</span>` : ''}</div><div class="plc-tags">${tags.map(g => `<span class="plc-tg" data-c="${g.color}" style="background:${pl_tagCol(g.color)}">${g.name}</span>`).join('')}</div></div>`;
                 }
-                h += `<div class="plc-bars" style="height:${segs.length * 17}px">${segs.map((sg, k) => `<span data-ci="${sg.ci}" onclick="pl_barHi(event,${sg.ci})" class="plc-bar${PL_HI === sg.ci ? ' hi' : ''}${sg.head ? ' hd' : ''}${sg.tail ? ' tl' : ''}${sg.fade ? ' open' : ''}" title="${sg.c.name}" style="left:calc(${sg.a} * 100% / 7 + 2px);width:calc(${sg.b - sg.a + 1} * 100% / 7 - 4px);top:${k * 17}px;--bg:${pl_mixW(sg.c.rgb, .2, .7)};--bgh:${pl_mixW(sg.c.rgb, .45, .85)}">${sg.lb ? `<em style="color:color-mix(in srgb, ${sg.c.color} 55%, #1d1d1f)">${sg.c.name}</em>` : ''}</span>`).join('')}</div></div>`;
+                h += `<div class="plc-bars" style="height:${segs.length * 17}px">${pieces.map(sg => `<span data-ci="${sg.ci}" onclick="pl_barHi(event,${sg.ci})" class="plc-bar${PL_HI === sg.ci ? ' hi' : ''}${sg.head ? ' hd' : ''}${sg.tail ? ' tl' : ''}${sg.fade ? ' open' : ''}" title="${sg.c.name}" style="left:calc(${sg.a} * 100% / 7 + 2px);width:calc(${sg.b - sg.a + 1} * 100% / 7 - 4px);top:${sg.row * 17}px;--bg:${pl_mixW(sg.c.rgb, .2, .7)};--bgh:${pl_mixW(sg.c.rgb, .45, .85)}">${sg.lb ? `<em style="color:color-mix(in srgb, ${sg.c.color} 55%, #1d1d1f)">${sg.c.name}</em>` : ''}</span>`).join('')}</div></div>`;
             }
             h += '</div>';
         });
@@ -3519,9 +3522,17 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     /* ── 달력 아래 칸: 달마다 (_pnl/{달}), 안 정한 달은 가장 최근 달 모양 그대로. 위젯 = 못한 것 / 투두 (투두 내용은 위젯별 _todo/{id}) ── */
     const PN = { cfg: (() => { try { return JSON.parse(localStorage.getItem('pl_pnl') || '{}') || {}; } catch (e) { return {}; } })(), todo: (() => { try { return JSON.parse(localStorage.getItem('pl_todo') || '{}') || {}; } catch (e) { return {}; } })() };
     window.PN = PN;
+    // 쉬는 날 (day off): 달력 칸을 길게 누르거나 우클릭 → 켜고 끄기. 막대가 그 칸만 건너뜀
+    const OFF = (() => { try { return JSON.parse(localStorage.getItem('pl_off') || '{}') || {}; } catch (e) { return {}; } })();
+    const offKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    window.plOffHas = d => !!OFF[typeof d === 'string' ? d : offKey(d)];
+    function offSave() { try { localStorage.setItem('pl_off', JSON.stringify(OFF)); } catch (e) { } }
+    window.plOffToggle = (e, ymd) => { if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); } if (OFF[ymd]) delete OFF[ymd]; else OFF[ymd] = 1; offSave(); const r = pnRef('_off/' + ymd); if (r) r.set(OFF[ymd] ? true : null); if (window._plCalBox) pl_renderCalendar(window._plCalBox); };
+    let offT = null; window.plOffTouch = (e, ymd) => { clearTimeout(offT); if (e && ymd) offT = setTimeout(() => { offT = null; plOffToggle(null, ymd); }, 650); };
     const pnIdx = k => { const [y, m] = k.split('-').map(Number); return y * 12 + m; };
     function pnCfg(k) { if (!k) return null; const v = PN.cfg[k]; if (v === false) return null; if (v) return v; let best = null, bi = -1; Object.keys(PN.cfg).forEach(x => { const i = pnIdx(x); if (PN.cfg[x] && i < pnIdx(k) && i > bi) { bi = i; best = PN.cfg[x]; } }); return best; }
     const pnRef = p => (typeof db !== 'undefined' && db) ? db.ref('planner_deco_v1/' + p) : null;
+    (() => { const r = pnRef('_off'); if (r) r.on('value', sn => { const v = sn.val() || {}; Object.keys(OFF).forEach(k => delete OFF[k]); Object.keys(v).forEach(k => { if (v[k]) OFF[k] = 1; }); offSave(); if (window._plCalBox && document.body.contains(window._plCalBox) && !window.plCalSimple) pl_renderCalendar(window._plCalBox); }); })();
     function pnPut(k, v) { PN.cfg[k] = v; try { localStorage.setItem('pl_pnl', JSON.stringify(PN.cfg)); } catch (e) { } const r = pnRef('_pnl/' + k); if (r) r.set(v); }
     function pnSave(v) { pnPut(PD.key, JSON.parse(JSON.stringify(v))); }
     // 투두 내용은 위젯 + 달 단위로 따로 저장: _todo/{위젯id}_{YYYY-M}  (빈 목록은 {_e:1}로 저장해 "비워둔 달"과 "아직 안 만든 달"을 구분)
