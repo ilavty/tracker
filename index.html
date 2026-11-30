@@ -3502,6 +3502,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 const wkStart = new Date(y, m, 1 - first + r * 7), wkEnd = new Date(y, m, 1 - first + r * 7 + 6);
                 // 이 주에 걸친 사이클 막대
                 const segs = []; cyc.forEach((c, ci) => { const e = c.en || now; if (c.st > wkEnd || e < wkStart) return; const a = c.st < wkStart ? 0 : c.st.getDay(), b = e > wkEnd ? 6 : e.getDay(); const lb = !named.has(ci); named.add(ci); segs.push({ c, ci, lb, a, b, head: c.st >= wkStart, tail: !c.open && c.en <= wkEnd, fade: c.open && now <= wkEnd }); });
+                { const ord = n => { n = String(n || ''); return /^국제정치/.test(n) ? 0 : /^국제법/.test(n) ? 1 : /^헌법/.test(n) ? 2 : 3; }; segs.sort((x, y) => ord(x.c.name) - ord(y.c.name)); }
                 const offc = []; for (let i = 0; i < 7; i++) offc[i] = window.plOffHas && plOffHas(new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + i));
                 const pieces = []; segs.forEach((sg, k) => { let st = null; const flush = en => { if (st == null) return; const first = !pieces.some(x => x.row === k); pieces.push({ ...sg, row: k, a: st, b: en, lb: sg.lb && first, head: sg.head && st === sg.a, tail: sg.tail && en === sg.b }); st = null; }; for (let i = sg.a; i <= sg.b; i++) { if (offc[i] || new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + i).getMonth() !== m) flush(i - 1); else if (st == null) st = i; } flush(sg.b); });
                 h += `<div class="plc-row">`;
