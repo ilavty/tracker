@@ -1041,7 +1041,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 </div>
                 
                 <div style="background:rgba(0,0,0,0.02); padding:20px; border-radius:8px; border:1px dashed #ccc;">
-                    <h3 style="font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:10px;">졸업생 관리 (누적 10회 정답 달성) <button class="chrono-btn primary" style="font-size:0.75rem; padding:3px 12px;" onclick="openGradQuiz()">퀴즈</button></h3>
+                    <h3 style="font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:10px; line-height:1.2;">졸업생 관리 (누적 10회 정답 달성) <button class="chrono-btn primary" style="font-size:0.75rem; padding:0 14px; height:26px; line-height:1; display:inline-flex; align-items:center; justify-content:center; margin:0;" onclick="event.stopPropagation(); openGradQuiz()">퀴즈</button></h3>
                     <div id="graduated-list" style="padding:10px 14px; background:#fff; border:1px solid #eee; border-radius:4px; font-size:0.9rem; display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-content:start; scrollbar-width:none;"></div>
                 </div>
             </div>
@@ -2173,7 +2173,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         let gqList = [];
         function openGradQuiz() {
             let ov = document.getElementById('gq-overlay');
-            if (!ov) { ov = document.createElement('div'); ov.id = 'gq-overlay'; ov.className = 'chrono-modal-overlay'; ov.style.zIndex = 10000; ov.onclick = e => { if (e.target === ov) ov.style.display = 'none'; }; document.body.appendChild(ov); }
+            if (!ov) { ov = document.createElement('div'); ov.id = 'gq-overlay'; ov.className = 'chrono-modal-overlay'; ov.style.zIndex = 10000; ov.onclick = e => { e.stopPropagation(); if (e.target === ov) ov.style.display = 'none'; }; document.body.appendChild(ov); }
             gqDraw(); ov.style.display = 'flex';
         }
         function gqDraw() {
