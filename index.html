@@ -4473,7 +4473,7 @@ function pl_unmergeItem() {
             showPage('tracker');
         }
         // 네비 순서 고정: PLANNER · TRACKER · PSAT · CHRONO · CARDS (MAP은 DATABASE로 이동)
-        const __order = ['nav-overview','nav-calendar','nav-planner','nav-tracker','nav-psat','nav-chrono','nav-cards','nav-issues'];
+        const __order = ['nav-overview','nav-calendar','nav-planner','nav-tracker','nav-psat','nav-calc','nav-chrono','nav-cards','nav-issues'];
         const __reorder = ()=>{ if(!navLinks) return; __order.forEach(id=>{ const el=document.getElementById(id); if(el) navLinks.appendChild(el); }); };
         __reorder(); setTimeout(__reorder, 600); setTimeout(__reorder, 1500);
         calcDday();
@@ -4519,6 +4519,38 @@ function pl_unmergeItem() {
         if (localStorage.getItem('lastPage') === 'cards') showPage('cards');
     }, 470);
 </script>
+
+<!-- ========== CALC(자료해석 계산 드릴) — calc_drill.html을 iframe으로 삽입 ========== -->
+<div id="calc-view" style="display:none; width:100%;">
+    <iframe id="calc-iframe" data-src="calc_drill.html" style="width:100%; height:calc(100vh - 150px); min-height:640px; border:none; display:block; background:transparent;" allowtransparency="true"></iframe>
+</div>
+<script>
+    __boot(() => {
+        const appWrapper = document.querySelector('.app-wrapper');
+        const navLinks = document.querySelector('.nav-links');
+        const calcView = document.getElementById('calc-view');
+        if (appWrapper && calcView) appWrapper.appendChild(calcView);
+        if (navLinks && !document.getElementById('nav-calc')) {
+            const b = document.createElement('span');
+            b.id = 'nav-calc'; b.className = 'inactive'; b.innerText = 'CALC';
+            b.onclick = () => showPage('calc');
+            navLinks.appendChild(b);
+        }
+        const __prevShowPageC = window.showPage || function(){};
+        window.showPage = function(p) {
+            __prevShowPageC(p);
+            if (calcView) {
+                calcView.style.display = (p === 'calc') ? 'block' : 'none';
+                const f = document.getElementById('calc-iframe');
+                if (p === 'calc' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
+            }
+            const nb = document.getElementById('nav-calc');
+            if (nb) nb.className = (p === 'calc') ? 'active' : 'inactive';
+        };
+        if (localStorage.getItem('lastPage') === 'calc') showPage('calc');
+    }, 475);
+</script>
+
 
 
 <!-- ========== OVERVIEW(달력+무드보드 바탕화면) — PLANNER 옆 탭, overview.html을 iframe으로 삽입 ========== -->

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CALC</title>
+<style>
+@font-face { font-family: 'GmkC'; font-weight: 400; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2'); }
+@font-face { font-family: 'GmkC'; font-weight: 500; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-5Medium.woff2') format('woff2'); }
+@font-face { font-family: 'GmkC'; font-weight: 600; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'GmkC'; font-weight: 700; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2'); }
+:root{ --navy:#2a558c; --navy-d:#1e406d; --lb:#e8f1f9; --grey:#7c90a6; --bd:#e2e5ea; --soft:#f4f5f7; --txt:#23272e; --sub:#6b7480; --red:#c25a55; --red-bg:#fbeceb; --green:#3f8a63; --green-bg:#e8f4ed; }
+*{box-sizing:border-box;margin:0;padding:0}
+::-webkit-scrollbar{display:none!important} *{scrollbar-width:none!important}
+html,body{background:transparent}
+body{font-family:'GmkC',sans-serif;color:var(--txt);font-size:14px;line-height:1.5;padding:18px 16px 40px;-webkit-tap-highlight-color:transparent}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+.wrap{max-width:860px;margin:0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:6px 14px;border:1px solid var(--bd);border-radius:999px;background:#fff;font-weight:500;color:var(--sub);transition:.15s}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;color:var(--sub);font-size:.85rem}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden;background:#fff}
+.seg button{padding:4px 14px;color:var(--sub);font-weight:500}.seg button.on{background:var(--lb);color:var(--navy);font-weight:700}
+.prog{flex:1;min-width:160px;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--navy);width:0;transition:.3s}
+.card{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:34px 24px;text-align:center;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.tag{font-size:.72rem;font-weight:600;color:var(--navy);background:var(--lb);padding:2px 10px;border-radius:999px}
+.q{font-size:2rem;font-weight:700;letter-spacing:.01em;line-height:1.35}
+.q small{display:block;font-size:.9rem;font-weight:500;color:var(--sub);margin-top:6px}
+.vs{display:flex;align-items:center;gap:18px}.vs span{color:var(--grey);font-weight:600;font-size:1rem}
+.ans{font-size:1.6rem;font-weight:700;text-align:center;width:200px;border:none;border-bottom:2px solid var(--navy);background:transparent;outline:none;padding:4px}
+.opts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.opt{min-width:120px;padding:14px 18px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-size:1.25rem;font-weight:700;transition:.12s}
+.opt:hover{border-color:var(--navy)}.opt kbd{display:block;font-size:.68rem;font-weight:500;color:var(--grey);font-family:inherit;margin-bottom:2px}
+.opt.ok{background:var(--green-bg);border-color:var(--green);color:var(--green)}.opt.no{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.fb{min-height:46px;font-size:.95rem}.fb.ok{color:var(--green);font-weight:700}.fb.no{color:var(--red);font-weight:600}.fb .why{display:block;color:var(--sub);font-weight:400;font-size:.85rem;margin-top:2px}
+.go{padding:8px 22px;border-radius:999px;background:var(--navy);color:#fff;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.st{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}.st b{display:block;font-size:1.25rem;color:var(--navy)}.st span{font-size:.72rem;color:var(--sub)}
+.hist{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:6px 14px}
+.hrow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--bd);cursor:pointer}.hrow:last-child{border-bottom:none}
+.hrow .m{width:18px;text-align:center;font-weight:700}.hrow .m.ok{color:var(--green)}.hrow .m.no{color:var(--red)}.hrow .t{font-size:.72rem;color:var(--sub);margin-left:auto;white-space:nowrap}
+.hrow .x{flex:1}.hexp{display:none;padding:0 0 8px 28px;font-size:.82rem;color:var(--sub)}.hrow.open+.hexp{display:block}
+.mini{font-size:.8rem;color:var(--grey);cursor:pointer;margin-left:auto}
+.fin{display:none;position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:9;align-items:center;justify-content:center;text-align:center}.fin.on{display:flex}
+.fin>div{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:28px 36px;box-shadow:0 10px 40px rgba(30,50,80,.12)}
+@media(max-width:560px){.q{font-size:1.5rem}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="chips" id="types"></div>
+  <div class="bar">
+    <span class="seg" id="lvl"><button data-v="easy">입문</button><button data-v="hard">실전</button></span>
+    <span id="goalTxt"></span><div class="prog"><i id="progI"></i></div>
+    <span class="mini" id="goalSet">목표 설정</span>
+    <span class="mini" id="reset" style="margin-left:0">기록 초기화</span>
+  </div>
+  <div class="card" id="card"></div>
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>풀이</span></div>
+    <div class="st"><b id="sAcc">-</b><span>정확도</span></div>
+    <div class="st"><b id="sStreak">0</b><span>연속 정답</span></div>
+    <div class="st"><b id="sAvg">-</b><span>평균 풀이 시간</span></div>
+  </div>
+  <div class="hist" id="hist"></div>
+</div>
+<div class="fin" id="fin"><div><div style="font-size:1.3rem;font-weight:700;color:var(--navy)" id="finT"></div><p style="color:var(--sub);margin:8px 0 16px" id="finS"></p><button class="go" id="finB">계속하기</button></div></div>
+
+<script>
+const KEY = 'calc_drill_v1';
+const TYPES = [['all', '전체 랜덤'], ['add', '덧셈'], ['sub', '뺄셈'], ['mul', '곱셈'], ['fcmp', '분수 비교'], ['mcmp', '곱셈 비교'], ['avg', '평균'], ['grow', '증가율 어림산'], ['share', '비중 계산']];
+const NAMES = Object.fromEntries(TYPES);
+const $ = s => document.querySelector(s);
+const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const fmt = n => Number(n).toLocaleString('ko-KR');
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i);[a[i], a[j]] = [a[j], a[i]]; } return a; };
+let D; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+D = Object.assign({ type: 'all', lvl: 'easy', goal: 50, hist: [], days: {}, today: {} }, D || {});
+const dayKey = () => { const n = new Date(); if (n.getHours() < 5) n.setDate(n.getDate() - 1); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { } };
+
+/* ---------- 문제 만들기: {k:'num'|'two'|'four', html, ans, opts?, exp(해설)} ---------- */
+const G = {
+  add(h) { const a = h ? ri(100, 999) : ri(20, 99), b = h ? ri(100, 999) : ri(20, 99); return { k: 'num', q: `${fmt(a)} + ${fmt(b)}`, ans: a + b, exp: `${fmt(a)} + ${fmt(b)} = ${fmt(a + b)}` }; },
+  sub(h) { let a = h ? ri(300, 999) : ri(50, 199), b = h ? ri(100, a - 1) : ri(10, a - 1); return { k: 'num', q: `${fmt(a)} − ${fmt(b)}`, ans: a - b, exp: `${fmt(a)} − ${fmt(b)} = ${fmt(a - b)}` }; },
+  mul(h) { const a = h ? ri(12, 99) : ri(11, 29), b = h ? ri(12, 99) : ri(3, 9); return { k: 'num', q: `${a} × ${b}`, ans: a * b, exp: `${a} × ${b} = ${fmt(a * b)}` }; },
+  fcmp(h) { let a, b, c, d, x, y; do { b = ri(h ? 13 : 5, h ? 97 : 19); a = ri(Math.ceil(b * .15), Math.floor(b * .85)); d = ri(h ? 13 : 5, h ? 97 : 19); c = ri(Math.ceil(d * .15), Math.floor(d * .85)); x = a / b; y = c / d; } while (Math.abs(x - y) < (h ? .004 : .02) || (a === c && b === d));
+    return { k: 'two', q: `${a}/${b}  vs  ${c}/${d}`, sub: '어느 쪽이 더 큰가요?', opts: [`${a}/${b}`, `${c}/${d}`], ans: x > y ? 0 : 1, exp: `${a}/${b} = ${x.toFixed(3)} , ${c}/${d} = ${y.toFixed(3)}` }; },
+  mcmp(h) { let a, b, c, d, x, y; do { a = ri(h ? 21 : 12, h ? 99 : 49); b = ri(h ? 21 : 12, h ? 99 : 49); c = ri(h ? 21 : 12, h ? 99 : 49); d = ri(h ? 21 : 12, h ? 99 : 49); x = a * b; y = c * d; } while (Math.abs(x - y) / Math.max(x, y) < (h ? .015 : .06));
+    return { k: 'two', q: `${a}×${b}  vs  ${c}×${d}`, sub: '어느 쪽이 더 큰가요?', opts: [`${a}×${b}`, `${c}×${d}`], ans: x > y ? 0 : 1, exp: `${a}×${b} = ${fmt(x)} , ${c}×${d} = ${fmt(y)}` }; },
+  avg(h) { const n = h ? 6 : 4, m = h ? ri(60, 480) : ri(40, 99), arr = []; let sum = 0; for (let i = 0; i < n - 1; i++) { const v = m + ri(-Math.floor(m * .25), Math.floor(m * .25)); arr.push(v); sum += v; } const last = m * n - sum; if (last < 5) return G.avg(h); arr.push(last);
+    return { k: 'num', q: shuf(arr).map(fmt).join(' , '), sub: '평균은?', ans: m, exp: `가평균 ${m} 기준으로 차이를 더하면 평균 ${m}  (합계 ${fmt(m * n)} ÷ ${n})` }; },
+  grow(h) { const base = h ? ri(120, 980) * 10 : ri(20, 99) * 10, r = h ? ri(3, 19) + ri(0, 9) / 10 : ri(2, 15), exact = base * (1 + r / 100), ans = Math.round(exact);
+    const step = Math.max(Math.round(base * .02), 3), set = new Set([ans]); while (set.size < 4) set.add(ans + ri(-4, 4) * step || ans + step); const opts = shuf([...set]);
+    return { k: 'four', q: `${fmt(base)}의 ${r}% 증가`, sub: '가장 가까운 값은?', opts: opts.map(fmt), ans: opts.indexOf(ans), exp: `${fmt(base)} × ${(1 + r / 100).toFixed(3)} = ${fmt(Math.round(exact * 10) / 10)}` }; },
+  share(h) { const tot = h ? ri(300, 9000) : ri(50, 500), p = h ? ri(5, 60) + ri(0, 9) / 10 : ri(5, 60), part = Math.round(tot * p / 100); if (!part) return G.share(h); const real = part / tot * 100, ans = Math.round(real); const set = new Set([ans]); while (set.size < 4) set.add(ans + ri(-3, 3) * (h ? 2 : 3)); const opts = shuf([...set].filter(v => v > 0)); if (opts.length < 4) return G.share(h);
+    return { k: 'four', q: `${fmt(part)} / ${fmt(tot)}`, sub: '비중(%)에 가장 가까운 값은?', opts: opts.map(v => v + '%'), ans: opts.indexOf(ans), exp: `${fmt(part)} ÷ ${fmt(tot)} = ${real.toFixed(1)}%` }; }
+};
+const pool = ['add', 'sub', 'mul', 'fcmp', 'mcmp', 'avg', 'grow', 'share'];
+let cur = null, t0 = 0, done = false, streak = 0, sess = { n: 0, ok: 0, time: 0 };
+
+function todayObj() { const k = dayKey(); if (D.today.k !== k) D.today = { k, n: 0, ok: 0 }; return D.today; }
+function streakDays() { let n = 0; const d = new Date(); if (d.getHours() < 5) d.setDate(d.getDate() - 1); for (; ;) { const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (D.days[k]) { n++; d.setDate(d.getDate() - 1); } else break; } return n; }
+
+function next() {
+  const t = D.type === 'all' ? pool[ri(0, pool.length - 1)] : D.type;
+  cur = Object.assign({ t }, G[t](D.lvl === 'hard')); done = false; t0 = Date.now(); drawCard(); drawTop();
+}
+function drawCard() {
+  const c = cur, card = $('#card');
+  let body = `<span class="tag">${NAMES[c.t]}</span><div class="q">${c.q.replace(/ {2}vs {2}/, '</div><div class="vs"><span>vs</span></div><div class="q">')}${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
+  if (c.t === 'fcmp' || c.t === 'mcmp') { const [l, r] = c.q.split(/ {2}vs {2}/); body = `<span class="tag">${NAMES[c.t]}</span><div class="vs"><div class="q">${l}</div><span>vs</span><div class="q">${r}</div></div><small style="color:var(--sub)">${c.sub}</small>`; }
+  if (c.k === 'num') body += `<input class="ans" id="ans" inputmode="numeric" autocomplete="off">`;
+  else body += `<div class="opts">${c.opts.map((o, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd>${o}</button>`).join('')}</div>`;
+  body += `<div class="fb" id="fb"></div>`;
+  card.innerHTML = body;
+  if (c.k === 'num') { const a = $('#ans'); a.focus(); }
+  card.querySelectorAll('.opt').forEach(b => b.onclick = () => grade(+b.dataset.i));
+}
+function grade(v) {
+  if (done) return; done = true; const c = cur, sec = (Date.now() - t0) / 1000;
+  const ok = c.k === 'num' ? Number(v) === c.ans : v === c.ans;
+  const fb = $('#fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+  fb.innerHTML = ok ? '정답' : `오답 · 정답 ${c.k === 'num' ? fmt(c.ans) : c.opts[c.ans]}<span class="why">${c.exp}</span>`;
+  if (c.k !== 'num') document.querySelectorAll('.opt').forEach((b, i) => { if (i === c.ans) b.classList.add('ok'); else if (i === v) b.classList.add('no'); });
+  streak = ok ? streak + 1 : 0; sess.n++; if (ok) sess.ok++; sess.time += sec;
+  const td = todayObj(); td.n++; if (ok) td.ok++; D.days[dayKey()] = 1;
+  D.hist.unshift({ t: c.t, q: c.q.replace(/ {2}vs {2}/, ' vs '), a: c.k === 'num' ? fmt(c.ans) : c.opts[c.ans], y: v === undefined ? '' : (c.k === 'num' ? fmt(v) : c.opts[v]), ok, s: Math.round(sec * 10) / 10, exp: c.exp }); D.hist = D.hist.slice(0, 200);
+  D.stat = D.stat || {}; const st = D.stat[c.t] = D.stat[c.t] || { n: 0, ok: 0, s: 0 }; st.n++; if (ok) st.ok++; st.s += sec;
+  save(); drawTop(); drawHist();
+  if (td.n === D.goal) { $('#finT').textContent = '오늘 목표 달성'; $('#finS').textContent = `${D.goal}문제 · 정확도 ${Math.round(td.ok / td.n * 100)}%`; $('#fin').classList.add('on'); return; }
+  if (ok) setTimeout(() => { if (done && cur === c) next(); }, 450);
+  else { const b = document.createElement('button'); b.className = 'go'; b.textContent = '다음 (Enter)'; b.onclick = next; fb.appendChild(document.createElement('br')); fb.appendChild(b); }
+}
+function drawTop() {
+  const td = todayObj(); $('#goalTxt').textContent = `오늘 ${td.n} / ${D.goal}  ·  연속 ${streakDays()}일`; $('#progI').style.width = Math.min(100, td.n / D.goal * 100) + '%';
+  $('#sN').textContent = sess.n; $('#sAcc').textContent = sess.n ? Math.round(sess.ok / sess.n * 100) + '%' : '-'; $('#sStreak').textContent = streak; $('#sAvg').textContent = sess.n ? (sess.time / sess.n).toFixed(1) + '초' : '-';
+}
+function drawHist() {
+  $('#hist').innerHTML = D.hist.slice(0, 10).map((h, i) => `<div class="hrow" data-i="${i}"><span class="m ${h.ok ? 'ok' : 'no'}">${h.ok ? '○' : '✕'}</span><span class="x">${h.q}</span><span class="t">${NAMES[h.t]} · ${h.s}초</span></div><div class="hexp">정답 ${h.a}${h.ok ? '' : ` (내 답 ${h.y || '-'})`} — ${h.exp}</div>`).join('') || '<div style="padding:10px 0;color:var(--grey)">-</div>';
+  document.querySelectorAll('.hrow').forEach(r => r.onclick = () => r.classList.toggle('open'));
+}
+function drawChips() {
+  $('#types').innerHTML = TYPES.map(([k, n]) => `<button class="chip ${D.type === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { D.type = b.dataset.k; save(); drawChips(); next(); });
+  document.querySelectorAll('#lvl button').forEach(b => b.classList.toggle('on', b.dataset.v === D.lvl));
+}
+document.querySelectorAll('#lvl button').forEach(b => b.onclick = () => { D.lvl = b.dataset.v; save(); drawChips(); next(); });
+$('#goalSet').onclick = () => { const v = parseInt(prompt('하루 목표 문제 수 (10~500)', D.goal), 10); if (v >= 10 && v <= 500) { D.goal = v; save(); drawTop(); } };
+$('#reset').onclick = () => { if (!confirm('풀이 기록을 모두 지울까요?')) return; D.hist = []; D.days = {}; D.today = {}; D.stat = {}; sess = { n: 0, ok: 0, time: 0 }; streak = 0; save(); drawTop(); drawHist(); };
+$('#finB').onclick = () => { $('#fin').classList.remove('on'); next(); };
+
+document.addEventListener('keydown', e => {
+  if ($('#fin').classList.contains('on')) { if (e.key === 'Enter') $('#finB').click(); return; }
+  if (e.key === 'Enter') { if (done) { e.preventDefault(); next(); } else if (cur.k === 'num') { const v = $('#ans').value.replace(/[,\s]/g, ''); if (v !== '') grade(Number(v)); } return; }
+  if (!cur || done || cur.k === 'num') return;
+  const n = cur.opts.length;
+  if (/^[1-4]$/.test(e.key) && +e.key <= n) grade(+e.key - 1);
+  else if (n === 2 && e.key === 'ArrowLeft') grade(0); else if (n === 2 && e.key === 'ArrowRight') grade(1);
+});
+document.addEventListener('keydown', e => { if (e.key === ' ' && done && !$('#fin').classList.contains('on')) { e.preventDefault(); next(); } });
+drawChips(); drawHist(); next();
+</script>
+</body>
+</html>
