@@ -200,10 +200,13 @@ body.home{background:var(--stage);color:#f2f2f2}
 .cmnu .mact.danger{color:#b33}
 .cmnu textarea{width:100%;min-height:62px;resize:none;border:1px solid #bbb;border-radius:2px;padding:6px;font-family:var(--sans);font-size:13px;line-height:1.4;background:#fff;color:#111;outline:0}
 .cmnu textarea:focus{border-color:#111}
-.lpfab{position:fixed;right:22px;bottom:22px;width:48px;height:48px;border-radius:50%;z-index:60;padding:0;background:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45));cursor:pointer}
-.lpfab svg{display:block;width:100%;height:100%;animation:lpspin 3.4s linear infinite;animation-play-state:paused}
-.lpfab.on svg{animation-play-state:running}
-@keyframes lpspin{to{transform:rotate(360deg)}}
+.lpfab{position:fixed;right:22px;bottom:22px;max-width:270px;z-index:60;display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #111;border-radius:2px;background:#fff;color:#111;font-family:var(--mono);font-size:11px;letter-spacing:.08em;box-shadow:3px 3px 0 rgba(0,0,0,.2);cursor:pointer}
+.lpfab:hover{background:#111;color:#fff}
+.lpfab .ic{flex:none}
+.lpfab .tt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:200px}
+.lpfab .mc{flex:none;display:none;width:.55em;height:1.05em;background:currentColor;animation:mblink 1s steps(1) infinite}
+.lpfab.on .mc{display:inline-block}
+@keyframes mblink{50%{opacity:0}}
 #ytbox{position:fixed;left:-400px;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none}
 .cmnu .sw{width:20px;height:20px;border-radius:50%;border:1px solid #999;padding:0}
 .cmnu .sw.on{outline:2px solid #111;outline-offset:1px}
@@ -1309,10 +1312,15 @@ function stkMenu(c,s,d,H){
 function stkBottom(s){return s.y+(s.kind==='round'?s.w:s.w*.3)}
 
 /* ===== theme song: a YouTube link plays like a record on the turntable, keeps playing across pages ===== */
-const LPSVG='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#111"/><circle cx="50" cy="50" r="40" fill="none" stroke="#2c2c2c" stroke-width="1.2"/><circle cx="50" cy="50" r="33" fill="none" stroke="#2c2c2c" stroke-width="1.2"/><circle cx="50" cy="50" r="26" fill="none" stroke="#2c2c2c" stroke-width="1.2"/><path d="M50 50 L50 6 A44 44 0 0 1 88 28 Z" fill="#fff" opacity=".07"/><circle cx="50" cy="50" r="16" fill="#8cc0f5"/><circle cx="50" cy="50" r="16" fill="none" stroke="#7a5a3c" stroke-width="2"/><circle cx="50" cy="50" r="2.6" fill="#fff"/></svg>';
 let ytp=null,ytId=null,ytOn=false,ytTitle='',ytCbs=[];
 const parseYT=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null};
-const lpfab=el('button',{class:'lpfab',onclick:()=>songClick(),title:''});lpfab.innerHTML=LPSVG;
+const lpfab=el('button',{class:'lpfab',onclick:()=>songClick()});
+function paintFab(){
+  const song=S.layout.song&&S.layout.song.id;
+  lpfab.textContent='';
+  lpfab.append(el('span',{class:'ic',text:song?(ytOn?'❚❚':'▶'):'+'}),el('span',{class:'tt',text:song?(ytTitle||'TRACK'):'SONG'}),el('span',{class:'mc'}));
+  lpfab.classList.toggle('on',!!(song&&ytOn));
+}
 lpfab.addEventListener('contextmenu',e=>{e.preventDefault();songMenu(e.clientX,e.clientY)});
 document.body.append(lpfab);
 function ytApi(cb){
@@ -1322,13 +1330,13 @@ function ytApi(cb){
   const t=document.createElement('script');t.id='ytapi';t.src='https://www.youtube.com/iframe_api';document.head.append(t);
   window.onYouTubeIframeAPIReady=()=>{const l=ytCbs;ytCbs=[];l.forEach(f=>f())};
 }
-function setOn(v){ytOn=v;lpfab.classList.toggle('on',v)}
+function setOn(v){ytOn=v;paintFab()}
 function ytVol(){const v=+localStorage.getItem('rb_vol')||60;return v}
 function ytEnsure(autoplay){
   const song=S.layout.song;
-  if(!song||!song.id){if(ytp&&ytp.stopVideo)ytp.stopVideo();setOn(false);ytId=null;lpfab.title='';return}
+  if(!song||!song.id){if(ytp&&ytp.stopVideo)ytp.stopVideo();setOn(false);ytId=null;paintFab();return}
   if(ytId===song.id&&ytp)return;
-  ytId=song.id;ytTitle=song.t||'';lpfab.title=ytTitle;
+  ytId=song.id;ytTitle=song.t||'';paintFab();
   ytApi(()=>{
     if(ytp&&ytp.loadVideoById){autoplay?ytp.loadVideoById(song.id):ytp.cueVideoById(song.id);return}
     let box=document.getElementById('ytbox');if(!box){box=el('div',{id:'ytbox'},el('div',{id:'ytin'}));document.body.append(box)}
@@ -1336,7 +1344,7 @@ function ytEnsure(autoplay){
       onReady:()=>{ytp.setVolume(ytVol())},
       onStateChange:e=>{
         const st=e.data;
-        if(st===1){setOn(true);try{const t=ytp.getVideoData().title;if(t&&t!==ytTitle){ytTitle=t;lpfab.title=t;if(S.layout.song&&S.layout.song.id===ytId&&S.layout.song.t!==t){S.layout.song.t=t;save('layout')}}}catch(x){}}
+        if(st===1){setOn(true);try{const t=ytp.getVideoData().title;if(t&&t!==ytTitle){ytTitle=t;paintFab();if(S.layout.song&&S.layout.song.id===ytId&&S.layout.song.t!==t){S.layout.song.t=t;save('layout')}}}catch(x){}}
         else if(st===2)setOn(false);
         else if(st===0){ytp.seekTo(0);ytp.playVideo()}
       }
