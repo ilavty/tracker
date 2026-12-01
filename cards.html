@@ -686,8 +686,8 @@ function ctxMenu(e, items) {
   placeAt(m, x, y);
 }
 function longPress(el, fn) {
-  let t = null, sx = 0, sy = 0;
-  el.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.pageX; sy = p.pageY; t = setTimeout(() => { t = null; fn({ preventDefault() { }, stopPropagation() { }, pageX: sx, pageY: sy }); }, 550); }, { passive: true });
+  let t = null, sx = 0, sy = 0, tg = null;
+  el.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.pageX; sy = p.pageY; tg = e.target; t = setTimeout(() => { t = null; fn({ preventDefault() { }, stopPropagation() { }, pageX: sx, pageY: sy, target: tg }); }, 550); }, { passive: true });
   el.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.pageX - sx) > 8 || Math.abs(p.pageY - sy) > 8) { clearTimeout(t); t = null; } }, { passive: true });
   el.addEventListener('touchend', e => { if (t) clearTimeout(t); else if (t === null && e.cancelable) { } t = null; });
 }
@@ -1057,7 +1057,7 @@ function cardHtml(c, opts = {}) {
     </div>
     <div class="cbody">${items.map(it => {
     const s = st(it.id);
-    return `<div class="irow ${it.label ? ((it.label || '').length >= 16 ? 'stack' : '') : 'nolab'}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
+    return `<div class="irow ${it.label ? (it.stk ? 'stack' : '') : 'nolab'}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
         ${it.label ? `<span class="ilab">${hiQ(it.label, q)}</span>` : ''}
         <span class="itext">${hiQ(it.text, q)}</span>
@@ -1068,9 +1068,11 @@ function cardHtml(c, opts = {}) {
   </div>`;
 }
 function toggleStar(id) { setSt(id, { star: !st(id).star }); save(); renderAll(); }
-function cardMenu(e, id) {
-  const c = C(id);
+function toggleStk(cid, iid) { const c = C(cid), it = c && c.items.find(x => x.id === iid); if (!it) return; if (it.stk) delete it.stk; else it.stk = 1; c.u = Date.now(); save(); renderAll(); }
+function cardMenu(e, id, iid) {
+  const c = C(id), cit = iid && c.items.find(x => x.id === iid);
   ctxMenu(e, [
+    ...(cit && cit.label ? [{ t: cit.stk ? '↑ 라벨을 옆으로 (원래대로)' : '↓ 라벨 아래로 내리기', f: () => toggleStk(id, iid) }, '-'] : []),
     { t: '편집', f: () => openCardEditor(id) },
     { t: '주제 폴더 지정', f: () => pickFolder('어느 주제 폴더에?', [], true, fid => moveCards([id], fid, 'topic'), 'topic') },
     { t: '날짜 폴더 지정', f: () => pickFolder('어느 날짜 폴더에?', [], true, fid => moveCards([id], fid, 'date'), 'date') },
@@ -1242,8 +1244,8 @@ ${selBarHtml()}
     el.addEventListener('dragend', () => { DRAGI = null; document.querySelectorAll('.dragging,.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dragging', 'dropt', 'dropb', 'dropa')); });
     el.addEventListener('dragover', e => { if (!DRAGI) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; document.querySelectorAll('.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dropt', 'dropb', 'dropa')); const r = e.target.closest('.irow[data-iid]'); if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(); r.classList.add(e.clientY < b.top + b.height / 2 ? 'dropb' : 'dropa'); } else el.classList.add('dropt'); });
     el.addEventListener('drop', e => { if (!DRAGI) return; e.preventDefault(); e.stopPropagation(); const r = e.target.closest('.irow[data-iid]'); let before = null; if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(), up = e.clientY < b.top + b.height / 2; before = up ? r.dataset.iid : ((r.nextElementSibling && r.nextElementSibling.dataset.iid) || null); } const ids = DRAGI.slice(); DRAGI = null; dropItems(ids, el.dataset.id, before); });
-    el.oncontextmenu = e => { if (e.target.closest('input,textarea')) return; cardMenu(e, el.dataset.id); };
-    longPress(el, e => cardMenu(e, el.dataset.id));
+    el.oncontextmenu = e => { if (e.target.closest('input,textarea')) return; const r = e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); };
+    longPress(el, e => { const r = e.target && e.target.closest && e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); });
   });
   layoutCardHeads();
 }
@@ -1313,14 +1315,15 @@ function edRenderItems(focusIdx) {
     row.innerHTML = `
       <input class="inp lab-in" placeholder="라벨" value="${esc(it.label)}" style="font-weight:600;color:var(--navy)">
       <textarea class="inp txt-in" rows="1" placeholder="내용">${esc(it.text)}</textarea>
-      <div class="ops"><button class="ibtn" title="앞뒤 바꾸기">⇄</button><button class="ibtn" title="위로">↑</button><button class="ibtn" title="아래로">↓</button><button class="ibtn" title="삭제" style="color:var(--red)">✕</button></div>
+      <div class="ops"><button class="ibtn" title="앞뒤 바꾸기">⇄</button><button class="ibtn stkb" title="라벨 아래로 내리기" style="${it.stk ? 'background:var(--navy);color:#fff' : ''}">⇣</button><button class="ibtn" title="위로">↑</button><button class="ibtn" title="아래로">↓</button><button class="ibtn" title="삭제" style="color:var(--red)">✕</button></div>
       <div class="tp" style="grid-column:2/3"></div>`;
     const [lab, txt] = [row.querySelector('.lab-in'), row.querySelector('.txt-in')];
     lab.oninput = () => it.label = lab.value;
     lab.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); txt.focus(); } };
     txt.oninput = () => { it.text = txt.value; autoGrow(txt); };
     txt.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && i === ED.items.length - 1 && txt.value.trim()) { e.preventDefault(); edAddItem(); } };
-    const [sw, up, dn, del] = row.querySelectorAll('.ops button');
+    const [sw, sk, up, dn, del] = row.querySelectorAll('.ops button');
+    sk.onclick = () => { if (it.stk) delete it.stk; else it.stk = 1; edRenderItems(); };
     sw.onclick = () => { [it.label, it.text] = [it.text, it.label]; edRenderItems(); };
     up.onclick = () => { if (i > 0) { [ED.items[i - 1], ED.items[i]] = [ED.items[i], ED.items[i - 1]]; edRenderItems(); } };
     dn.onclick = () => { if (i < ED.items.length - 1) { [ED.items[i + 1], ED.items[i]] = [ED.items[i], ED.items[i + 1]]; edRenderItems(); } };
