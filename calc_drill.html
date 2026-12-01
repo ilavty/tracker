@@ -65,6 +65,8 @@ button{cursor:pointer;border:none;background:none}
     <div class="st"><b id="sAvg">-</b><span>평균 풀이 시간</span></div>
   </div>
   <div class="hist" id="hist"></div>
+  <div style="margin:18px 0 6px;font-weight:600;color:var(--navy)">일별 기록</div>
+  <div class="hist" id="days"></div>
 </div>
 <div class="fin" id="fin"><div><div style="font-size:1.3rem;font-weight:700;color:var(--navy)" id="finT"></div><p style="color:var(--sub);margin:8px 0 16px" id="finS"></p><button class="go" id="finB">계속하기</button></div></div>
 
@@ -126,10 +128,10 @@ function grade(v) {
   fb.innerHTML = ok ? '정답' : `오답 · 정답 ${c.k === 'num' ? fmt(c.ans) : c.opts[c.ans]}<span class="why">${c.exp}</span>`;
   if (c.k !== 'num') document.querySelectorAll('.opt').forEach((b, i) => { if (i === c.ans) b.classList.add('ok'); else if (i === v) b.classList.add('no'); });
   streak = ok ? streak + 1 : 0; sess.n++; if (ok) sess.ok++; sess.time += sec;
-  const td = todayObj(); td.n++; if (ok) td.ok++; D.days[dayKey()] = 1;
+  const td = todayObj(); td.n++; if (ok) td.ok++; const dk = dayKey(), dd = (D.days[dk] && typeof D.days[dk] === 'object') ? D.days[dk] : (D.days[dk] = { n: 0, ok: 0 }); dd.n++; if (ok) dd.ok++;
   D.hist.unshift({ t: c.t, q: c.q.replace(/ {2}vs {2}/, ' vs '), a: c.k === 'num' ? fmt(c.ans) : c.opts[c.ans], y: v === undefined ? '' : (c.k === 'num' ? fmt(v) : c.opts[v]), ok, s: Math.round(sec * 10) / 10, exp: c.exp }); D.hist = D.hist.slice(0, 200);
   D.stat = D.stat || {}; const st = D.stat[c.t] = D.stat[c.t] || { n: 0, ok: 0, s: 0 }; st.n++; if (ok) st.ok++; st.s += sec;
-  save(); drawTop(); drawHist();
+  save(); drawTop(); drawHist(); drawDays();
   if (td.n === D.goal) { $('#finT').textContent = '오늘 목표 달성'; $('#finS').textContent = `${D.goal}문제 · 정확도 ${Math.round(td.ok / td.n * 100)}%`; $('#fin').classList.add('on'); return; }
   if (ok) setTimeout(() => { if (done && cur === c) next(); }, 450);
   else { const b = document.createElement('button'); b.className = 'go'; b.textContent = '다음 (Enter)'; b.onclick = next; fb.appendChild(document.createElement('br')); fb.appendChild(b); }
@@ -142,6 +144,11 @@ function drawHist() {
   $('#hist').innerHTML = D.hist.slice(0, 10).map((h, i) => `<div class="hrow" data-i="${i}"><span class="m ${h.ok ? 'ok' : 'no'}">${h.ok ? '○' : '✕'}</span><span class="x">${h.q}</span><span class="t">${NAMES[h.t]} · ${h.s}초</span></div><div class="hexp">정답 ${h.a}${h.ok ? '' : ` (내 답 ${h.y || '-'})`} — ${h.exp}</div>`).join('') || '<div style="padding:10px 0;color:var(--grey)">-</div>';
   document.querySelectorAll('.hrow').forEach(r => r.onclick = () => r.classList.toggle('open'));
 }
+function drawDays() {
+  const ks = Object.keys(D.days).filter(k => D.days[k] && typeof D.days[k] === 'object').sort().reverse();
+  $('#days').innerHTML = ks.map(k => { const d = D.days[k], w = d.n - d.ok, wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(k + 'T12:00:00').getDay()];
+    return `<div class="hrow" style="cursor:default"><span class="x">${k.slice(5).replace('-', '.')} (${wd})</span><span style="color:var(--green);font-weight:600">○ ${d.ok}</span><span style="color:var(--red);font-weight:600;margin-left:12px">✕ ${w}</span><span class="t" style="width:110px;text-align:right">${d.n}문제 · ${Math.round(d.ok / d.n * 100)}%</span></div>`; }).join('') || '<div style="padding:10px 0;color:var(--grey)">-</div>';
+}
 function drawChips() {
   $('#types').innerHTML = TYPES.map(([k, n]) => `<button class="chip ${D.type === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { D.type = b.dataset.k; save(); drawChips(); next(); });
@@ -149,7 +156,7 @@ function drawChips() {
 }
 document.querySelectorAll('#lvl button').forEach(b => b.onclick = () => { D.lvl = b.dataset.v; save(); drawChips(); next(); });
 $('#goalSet').onclick = () => { const v = parseInt(prompt('하루 목표 문제 수 (10~500)', D.goal), 10); if (v >= 10 && v <= 500) { D.goal = v; save(); drawTop(); } };
-$('#reset').onclick = () => { if (!confirm('풀이 기록을 모두 지울까요?')) return; D.hist = []; D.days = {}; D.today = {}; D.stat = {}; sess = { n: 0, ok: 0, time: 0 }; streak = 0; save(); drawTop(); drawHist(); };
+$('#reset').onclick = () => { if (!confirm('풀이 기록을 모두 지울까요?')) return; D.hist = []; D.days = {}; D.today = {}; D.stat = {}; sess = { n: 0, ok: 0, time: 0 }; streak = 0; save(); drawTop(); drawHist(); drawDays(); };
 $('#finB').onclick = () => { $('#fin').classList.remove('on'); next(); };
 
 document.addEventListener('keydown', e => {
@@ -161,7 +168,7 @@ document.addEventListener('keydown', e => {
   else if (n === 2 && e.key === 'ArrowLeft') grade(0); else if (n === 2 && e.key === 'ArrowRight') grade(1);
 });
 document.addEventListener('keydown', e => { if (e.key === ' ' && done && !$('#fin').classList.contains('on')) { e.preventDefault(); next(); } });
-drawChips(); drawHist(); next();
+drawChips(); drawHist(); drawDays(); next();
 </script>
 </body>
 </html>
