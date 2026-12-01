@@ -4550,6 +4550,13 @@ function pl_unmergeItem() {
         if (localStorage.getItem('lastPage') === 'calc') showPage('calc');
     }, 475);
 </script>
+<script>
+    // 탭 순서: 모든 탭이 붙은 직후 바로 정렬 (1초 뒤에 튀는 현상 방지)
+    __boot(() => {
+        const nl = document.querySelector('.nav-links'); if (!nl) return;
+        ['nav-overview','nav-calendar','nav-planner','nav-tracker','nav-psat','nav-calc','nav-chrono','nav-cards','nav-issues'].forEach(id => { const el = document.getElementById(id); if (el) nl.appendChild(el); });
+    }, 99999);
+</script>
 
 
 
