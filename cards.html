@@ -994,11 +994,13 @@ function selItemsToCard() {
   const ids = new Set(SELI);
   pickTargetCard(ids.size, target => moveItemsTo(ids, target));
 }
+// 다른 카드로 옮길 때 원래 카드의 태그(#무역 등)가 그 줄에 붙어서 따라감
+function tagFollow(it, from) { it.tags = it.tags || []; (from.tags || []).forEach(t => { if (!it.tags.includes(t)) it.tags.push(t); }); }
 let DRAGI = null, dragRows = false;
 function toggleDragRows() { dragRows = !dragRows; renderMain(); reportHeight(); if (typeof toast === 'function') toast(dragRows ? '줄 끌기 켜짐 — 줄을 끌어서 옮기거나 순서를 바꿔요' : '줄 끌기 꺼짐'); }
 function dropItems(ids, tid, beforeId) {
   const tc = C(tid); if (!tc) return; const now = Date.now(), set = new Set(ids), moving = [];
-  S.cards.forEach(c => { const keep = []; let hit = false; c.items.forEach(it => { if (set.has(it.id)) { moving.push(it); hit = true; } else keep.push(it); }); if (hit) { c.items = keep; c.u = now; } });
+  S.cards.forEach(c => { const keep = []; let hit = false; c.items.forEach(it => { if (set.has(it.id)) { moving.push(it); hit = true; if (c !== tc) tagFollow(it, c); } else keep.push(it); }); if (hit) { c.items = keep; c.u = now; } });
   if (!moving.length) return;
   moving.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   let at = beforeId ? tc.items.findIndex(x => x.id === beforeId) : -1; if (at < 0) at = tc.items.length;
@@ -1019,7 +1021,7 @@ function moveItemsTo(ids, target) {
     tc = { id: uid(), subjectId: f.subjectId, folderId: f.folderId, dateId: f.dateId, title: target.newTitle, tags: [], items: [], o: (f.o || f.c || now) + 0.0005, c: now, u: now };
     S.cards.push(tc);
   } else { tc = C(target.id); if (!tc) return; }
-  moving.forEach(m => tc.items.push(m.it)); tc.u = now;
+  moving.forEach(m => { if (m.from !== tc) tagFollow(m.it, m.from); tc.items.push(m.it); }); tc.u = now;
   SELI.clear(); save(); renderAll();
   const empty = srcs.filter(c => c !== tc && !c.items.length);
   toast(`${moving.length}줄을 '${tc.title}'(으)로 옮겼어요`);
