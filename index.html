@@ -4404,6 +4404,21 @@ function pl_unmergeItem() {
             if (iframe) iframe.style.height = Math.max(600, e.data.height) + 'px';
         }
     });
+    // CARDS(iframe 안은 스크롤이 없어서) 선택 바를 화면 위쪽에 고정하려고, 지금 보이는 구간을 계속 알려줌
+    (function(){
+        let raf = 0;
+        function sendVP(){
+            raf = 0;
+            const f = document.getElementById('cards-iframe');
+            if (!f || !f.contentWindow || f.offsetParent === null) return;
+            const r = f.getBoundingClientRect();
+            f.contentWindow.postMessage({ type: 'cardsVP', top: Math.max(0, -r.top), vh: window.innerHeight }, '*');
+        }
+        const req = () => { if (!raf) raf = requestAnimationFrame(sendVP); };
+        window.addEventListener('scroll', req, { passive: true, capture: true });
+        window.addEventListener('resize', req);
+        setInterval(sendVP, 400);
+    })();
     // PSAT 팝업이 지금 보고 있는 화면 위치에 뜨도록, iframe 안에서 현재 보이는 구간을 계속 알려줌
     (function(){
         let raf = 0;

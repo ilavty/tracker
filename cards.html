@@ -595,7 +595,11 @@ function toast(t) { const el = $('#toast'); el.textContent = t;
 function autoGrow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
 
 /* ---------------- iframe height ---------------- */
-function reportHeight() { if (!IN_FRAME) return; try { window.parent.postMessage({ type: 'cardsHeight', height: document.documentElement.scrollHeight }, '*'); } catch (e) { } }
+// 플래너(iframe) 안에서는 이 창이 스크롤되지 않으므로, 바깥이 알려주는 보이는 위치에 맞춰 선택 바를 따라 내려오게 함
+let CVP = null;
+function applySelbar() { const bar = document.querySelector('.selbar'); if (!bar) return; if (!IN_FRAME || !CVP) { bar.style.transform = ''; return; } bar.style.transform = ''; const lim = document.documentElement.scrollHeight - bar.offsetHeight - 24 - bar.offsetTop; const y = Math.max(0, Math.min(CVP.top + 8 - bar.offsetTop, lim)); bar.style.transform = y ? `translateY(${y}px)` : ''; }
+window.addEventListener('message', e => { if (e.data && e.data.type === 'cardsVP') { CVP = e.data; applySelbar(); } });
+function reportHeight() { try { applySelbar(); } catch (e) { } if (!IN_FRAME) return; try { window.parent.postMessage({ type: 'cardsHeight', height: document.documentElement.scrollHeight }, '*'); } catch (e) { } }
 new ResizeObserver(() => reportHeight()).observe(document.body);
 function visibleTop() {
   if (!IN_FRAME) return window.scrollY;
