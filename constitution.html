@@ -654,6 +654,64 @@ addb.onclick=()=>{if(!addT)return;const id='u-'+Date.now().toString(36);const k=
  setTimeout(run,300);
 })();
 <\/script>
+<style>
+.srbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:176px;z-index:42;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;display:grid;place-items:center;padding:0;color:var(--brown)}
+.srbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.srbar{position:fixed;top:calc(56px + env(safe-area-inset-top));right:14px;z-index:43;display:none;align-items:center;gap:6px;padding:6px 8px;width:min(380px,calc(100vw - 28px));box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.12);font-family:var(--font)}
+.srbar.on{display:flex}
+.srbar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:4px 4px}
+.srbar input::-webkit-search-cancel-button{-webkit-appearance:none}
+.srbar .srn{font-size:11.5px;color:var(--muted);white-space:nowrap;min-width:48px;text-align:right}
+.srbar button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px;width:28px;height:28px;cursor:pointer;padding:0;font:inherit;font-size:12px}
+.srbar button.srx{border:0;background:none;color:var(--muted)}
+::highlight(sr-all){background:#ffe680;color:inherit}
+::highlight(sr-cur){background:#f5a25d;color:#000}
+@media print{.srbtn,.srbar{display:none!important}}
+</style>
+<button class="srbtn" id="srbtn" aria-label="검색"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+<div class="srbar" id="srbar"><input id="srq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="srn" id="srn"></span><button id="srp" aria-label="이전">▲</button><button id="srnx" aria-label="다음">▼</button><button class="srx" id="srx" aria-label="닫기">✕</button></div>
+<script>
+(function(){
+ const root=document.getElementById('doc')||document.body,$=id=>document.getElementById(id);
+ const BL='.it,.lb,.memo,.para,h1,h2,h3,td,th,.law,.pgb,.ph,.rw';
+ let hits=[],cur=-1,tm;
+ const hasHL=!!(window.CSS&&CSS.highlights&&window.Highlight);
+ function build(){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('[hidden],script,style,.toc,.gflt,.tocbtn,.colbtn,.editfab,.penbtn,.srbar,.srbtn,.med,.pentb,.hlbar,.vpop,.cmod,.gtool'))return NodeFilter.FILTER_REJECT;return n.nodeValue?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  let s='',map=[],lastB=null,n;
+  while(n=w.nextNode()){const b=n.parentElement.closest(BL);if(s&&b!==lastB){s+='\n';map.push(null)}lastB=b;for(let i=0;i<n.nodeValue.length;i++)map.push([n,i]);s+=n.nodeValue}
+  return {s,map};
+ }
+ function clearHL(){if(hasHL){CSS.highlights.delete('sr-all');CSS.highlights.delete('sr-cur')}}
+ function find(q){
+  clearHL();hits=[];cur=-1;
+  if(!q){$('srn').textContent='';return}
+  const {s,map}=build(),ls=s.toLowerCase(),lq=q.toLowerCase();let i=0;
+  while((i=ls.indexOf(lq,i))>=0){const a=map[i],b=map[i+lq.length-1];if(a&&b){const r=document.createRange();r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);hits.push(r)}i+=lq.length}
+  if(hasHL&&hits.length)CSS.highlights.set('sr-all',new Highlight(...hits));
+  if(hits.length){// 현재 화면 위치에서 가장 가까운 다음 결과부터
+   const top=0;cur=hits.findIndex(r=>r.getBoundingClientRect().top>=top);if(cur<0)cur=0;go(0,true)}
+  else $('srn').textContent='0';
+ }
+ function go(d,keep){
+  if(!hits.length)return;
+  if(!keep)cur=(cur+d+hits.length)%hits.length;
+  const r=hits[cur];
+  if(hasHL)CSS.highlights.set('sr-cur',new Highlight(r));
+  else{const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}
+  const rc=r.getBoundingClientRect(),vh=innerHeight;
+  if(rc.top<110||rc.bottom>vh-60)scrollBy({top:rc.top-vh*0.35,behavior:'auto'});
+  $('srn').textContent=(cur+1)+' / '+hits.length;
+ }
+ function open(){$('srbar').classList.add('on');$('srbtn').classList.add('on');const q=$('srq');q.focus();q.select();if(q.value)find(q.value)}
+ function close(){$('srbar').classList.remove('on');$('srbtn').classList.remove('on');clearHL();hits=[];cur=-1}
+ $('srbtn').onclick=()=>$('srbar').classList.contains('on')?close():open();
+ $('srx').onclick=close;$('srp').onclick=()=>go(-1);$('srnx').onclick=()=>go(1);
+ $('srq').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>find(e.target.value.trim()),160)});
+ $('srq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!hits.length||$('srq').value.trim()&&!$('srn').textContent)find($('srq').value.trim());else go(e.shiftKey?-1:1)}else if(e.key==='Escape')close()});
+ addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();open()}});
+})();
+<\/script>
 </body>
 </html>
 </script>
