@@ -996,8 +996,7 @@ function selItemsToCard() {
 }
 // 다른 카드로 옮길 때 원래 카드의 태그(#무역 등)가 그 줄에 붙어서 따라감
 function tagFollow(it, from) { it.tags = it.tags || []; (from.tags || []).forEach(t => { if (!it.tags.includes(t)) it.tags.push(t); }); }
-let DRAGI = null, dragRows = false;
-function toggleDragRows() { dragRows = !dragRows; renderMain(); reportHeight(); if (typeof toast === 'function') toast(dragRows ? '줄 끌기 켜짐 — 줄을 끌어서 옮기거나 순서를 바꿔요' : '줄 끌기 꺼짐'); }
+let DRAGI = null;
 function dropItems(ids, tid, beforeId) {
   const tc = C(tid); if (!tc) return; const now = Date.now(), set = new Set(ids), moving = [];
   S.cards.forEach(c => { const keep = []; let hit = false; c.items.forEach(it => { if (set.has(it.id)) { moving.push(it); hit = true; if (c !== tc) tagFollow(it, c); } else keep.push(it); }); if (hit) { c.items = keep; c.u = now; } });
@@ -1054,7 +1053,7 @@ function cardHtml(c, opts = {}) {
     </div>
     <div class="cbody">${items.map(it => {
     const s = st(it.id);
-    return `<div class="irow ${it.label ? ((it.label || '').length >= 16 ? 'stack' : '') : 'nolab'}" data-iid="${it.id}"${dragRows ? ' draggable="true"' : ''}>
+    return `<div class="irow ${it.label ? ((it.label || '').length >= 16 ? 'stack' : '') : 'nolab'}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
         ${it.label ? `<span class="ilab">${hiQ(it.label, q)}</span>` : ''}
         <span class="itext">${hiQ(it.text, q)}</span>
@@ -1192,7 +1191,6 @@ function renderMain() {
       <button class="btn pri" onclick="openStudySetup(_studyPre)">▶ 공부하기</button>
       <input class="search" id="searchBox" placeholder="검색" value="${esc(q)}">
       <button class="btn sm ${selMode ? 'pri' : 'ghost'}" onclick="selToggleMode()">☑ 선택</button>
-      <button class="btn sm ${dragRows ? 'pri' : 'ghost'}" onclick="toggleDragRows()">↕ 줄 끌기</button>
       ${UI.view.type === 'folder' ? `<button class="btn ghost sm" onclick="folderMenu(event,'${UI.view.id}')">메뉴</button>` : ''}
       ${sub}
     </div>
