@@ -4473,7 +4473,7 @@ function pl_unmergeItem() {
             showPage('tracker');
         }
         // 네비 순서 고정: PLANNER · TRACKER · PSAT · CHRONO · CARDS (MAP은 DATABASE로 이동)
-        const __order = ['nav-overview','nav-calendar','nav-planner','nav-tracker','nav-psat','nav-chrono','nav-cards','nav-calc','nav-issues'];
+        const __order = ['nav-overview','nav-calendar','nav-planner','nav-tracker','nav-psat','nav-calc','nav-chrono','nav-cards','nav-issues'];
         const __reorder = ()=>{ if(!navLinks) return; __order.forEach(id=>{ const el=document.getElementById(id); if(el) navLinks.appendChild(el); }); };
         __reorder(); setTimeout(__reorder, 600); setTimeout(__reorder, 1500);
         calcDday();
