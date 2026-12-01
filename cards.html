@@ -119,7 +119,7 @@ button{cursor:pointer;border:none;background:none}
 
 .card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin-bottom:10px;transition:.15s;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);column-gap:18px;position:relative}
 .card:hover{border-color:#c9d3df}
-.card.sel{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
+.card.sel{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}.card.dropt{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy)}.irow.dropb{box-shadow:0 -2px 0 var(--navy)}.irow.dropa{box-shadow:0 2px 0 var(--navy)}.irow.dragging{opacity:.4}
 .chead{display:flex;align-items:flex-start;align-content:flex-start;gap:6px 8px;flex-wrap:wrap;padding-top:5px}
 .chead>.ibtn{position:absolute;top:8px;right:8px}
 .chead>.sp{display:none}
@@ -994,6 +994,16 @@ function selItemsToCard() {
   const ids = new Set(SELI);
   pickTargetCard(ids.size, target => moveItemsTo(ids, target));
 }
+let DRAGI = null;
+function dropItems(ids, tid, beforeId) {
+  const tc = C(tid); if (!tc) return; const now = Date.now(), set = new Set(ids), moving = [];
+  S.cards.forEach(c => { const keep = []; let hit = false; c.items.forEach(it => { if (set.has(it.id)) { moving.push(it); hit = true; } else keep.push(it); }); if (hit) { c.items = keep; c.u = now; } });
+  if (!moving.length) return;
+  moving.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  let at = beforeId ? tc.items.findIndex(x => x.id === beforeId) : -1; if (at < 0) at = tc.items.length;
+  tc.items.splice(at, 0, ...moving); tc.u = now;
+  SELI.clear(); save(); renderAll(); toast(`${moving.length}줄을 '${tc.title}'(으)로 옮겼어요`);
+}
 function moveItemsTo(ids, target) {
   const now = Date.now(), moving = [], srcs = [];
   S.cards.forEach(c => {
@@ -1041,7 +1051,7 @@ function cardHtml(c, opts = {}) {
     </div>
     <div class="cbody">${items.map(it => {
     const s = st(it.id);
-    return `<div class="irow ${it.label ? '' : 'nolab'}" data-iid="${it.id}">
+    return `<div class="irow ${it.label ? '' : 'nolab'}" data-iid="${it.id}" draggable="true">
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
         ${it.label ? `<span class="ilab">${hiQ(it.label, q)}</span>` : ''}
         <span class="itext">${hiQ(it.text, q)}</span>
@@ -1221,6 +1231,11 @@ ${selBarHtml()}
   });
   main.querySelectorAll('.card').forEach(el => {
     el.ondragstart = e => { if (e.target !== el) return; e.dataTransfer.setData('text/card', el.dataset.id); };
+    // 줄(항목)을 마우스로 끌어서 다른 카드로 옮기기 (같은 카드 안에선 순서 바꾸기). 선택해 둔 줄이 있으면 같이 옮김
+    el.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('.irow[data-iid]'); if (!r || e.target === el) return; e.stopPropagation(); const iid = r.dataset.iid; DRAGI = (selMode && SELI.has(iid) && SELI.size > 1) ? [...SELI] : [iid]; e.dataTransfer.setData('text/item', iid); e.dataTransfer.effectAllowed = 'move'; r.classList.add('dragging'); });
+    el.addEventListener('dragend', () => { DRAGI = null; document.querySelectorAll('.dragging,.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dragging', 'dropt', 'dropb', 'dropa')); });
+    el.addEventListener('dragover', e => { if (!DRAGI) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; document.querySelectorAll('.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dropt', 'dropb', 'dropa')); const r = e.target.closest('.irow[data-iid]'); if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(); r.classList.add(e.clientY < b.top + b.height / 2 ? 'dropb' : 'dropa'); } else el.classList.add('dropt'); });
+    el.addEventListener('drop', e => { if (!DRAGI) return; e.preventDefault(); e.stopPropagation(); const r = e.target.closest('.irow[data-iid]'); let before = null; if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(), up = e.clientY < b.top + b.height / 2; before = up ? r.dataset.iid : ((r.nextElementSibling && r.nextElementSibling.dataset.iid) || null); } const ids = DRAGI.slice(); DRAGI = null; dropItems(ids, el.dataset.id, before); });
     el.oncontextmenu = e => { if (e.target.closest('input,textarea')) return; cardMenu(e, el.dataset.id); };
     longPress(el, e => cardMenu(e, el.dataset.id));
   });
