@@ -355,7 +355,7 @@ function defaults(){
   cats[4].type='scrap';
   return {layout:{cols:3,rows:2,mode:'split',img:DEFAULT_IMG},cats,reviews:[]};
 }
-let S=(()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.cats&&v.layout){v.reviews=v.reviews||[];return v}}catch(e){}return defaults()})();
+let S=(()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.cats&&v.layout){v.reviews=v.reviews||[];return v}}catch(e){}const d=defaults();d.cats=[];return d})();
 
 /* stamp geometry: each stamp sits at grid cell (x,y) and spans w×h cells */
 const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
@@ -459,6 +459,16 @@ async function seedBooks(){
       const EN={'책':'Books','영화':'Movies','미디어':'Media','장소':'Places','여행':'Travel','음식':'Food'};
       S.cats.forEach(c=>{if(EN[c.name]){c.name=EN[c.name];save('cat:'+c.id)}});
       localStorage.setItem('rb_en_names1','1');
+    }
+    /* a fresh device used to seed its own default categories and upload them next to the real ones: drop empty same-name duplicates */
+    {
+      const g={};S.cats.forEach(c=>(g[c.name]=g[c.name]||[]).push(c));
+      const cnt=c=>S.reviews.filter(r=>r.cat===c.id).length;
+      Object.values(g).forEach(l=>{
+        if(l.length<2)return;
+        l.sort((a,b)=>cnt(b)-cnt(a)||((b.img?1:0)-(a.img?1:0))||((b.deco||[]).length-(a.deco||[]).length)||(a.id<b.id?-1:1));
+        l.slice(1).filter(c=>cnt(c)===0&&!(c.deco&&c.deco.length)).forEach(c=>{S.cats=S.cats.filter(z=>z!==c);save('cat:'+c.id)});
+      });
     }
     if(!localStorage.getItem('rb_view_list1')&&S.cats.length){
       S.cats.forEach(c=>{if(c.view!=='list'){c.view='list';save('cat:'+c.id)}});
