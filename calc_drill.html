@@ -94,7 +94,7 @@ const G = {
   mcmp(h) { let a, b, c, d, x, y; do { a = ri(h ? 21 : 12, h ? 99 : 49); b = ri(h ? 21 : 12, h ? 99 : 49); c = ri(h ? 21 : 12, h ? 99 : 49); d = ri(h ? 21 : 12, h ? 99 : 49); x = a * b; y = c * d; } while (Math.abs(x - y) / Math.max(x, y) < (h ? .015 : .06));
     return { k: 'two', q: `${a}×${b}  vs  ${c}×${d}`, sub: '어느 쪽이 더 큰가요?', opts: [`${a}×${b}`, `${c}×${d}`], ans: x > y ? 0 : 1, exp: `${a}×${b} = ${fmt(x)} , ${c}×${d} = ${fmt(y)}` }; },
   avg(h) { const n = h ? 6 : 4, m = h ? ri(60, 480) : ri(40, 99), arr = []; let sum = 0; for (let i = 0; i < n - 1; i++) { const v = m + ri(-Math.floor(m * .25), Math.floor(m * .25)); arr.push(v); sum += v; } const last = m * n - sum; if (last < 5) return G.avg(h); arr.push(last);
-    return { k: 'num', q: shuf(arr).map(fmt).join(' , '), sub: '평균은?', ans: m, exp: `가평균 ${m} 기준으로 차이를 더하면 평균 ${m}  (합계 ${fmt(m * n)} ÷ ${n})` }; },
+    return { k: 'num', q: shuf(arr).map(fmt).join(' , '), sub: '평균은?', ans: m, exp: `가평균 ${m} 기준으로 차이를 더하면 평균 ${m}<br>(합계 ${fmt(m * n)} ÷ ${n})` }; },
   grow(h) { const base = h ? ri(120, 980) * 10 : ri(20, 99) * 10, r = h ? ri(3, 19) + ri(0, 9) / 10 : ri(2, 15), exact = base * (1 + r / 100), ans = Math.round(exact);
     const step = Math.max(Math.round(base * .02), 3), set = new Set([ans]); while (set.size < 4) set.add(ans + ri(-4, 4) * step || ans + step); const opts = shuf([...set]);
     return { k: 'four', q: `${fmt(base)}의 ${r}% 증가`, sub: '가장 가까운 값은?', opts: opts.map(fmt), ans: opts.indexOf(ans), exp: `${fmt(base)} × ${(1 + r / 100).toFixed(3)} = ${fmt(Math.round(exact * 10) / 10)}` }; },
