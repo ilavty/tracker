@@ -469,6 +469,12 @@ async function seedBooks(){
         l.sort((a,b)=>cnt(b)-cnt(a)||((b.img?1:0)-(a.img?1:0))||((b.deco||[]).length-(a.deco||[]).length)||(a.id<b.id?-1:1));
         l.slice(1).filter(c=>cnt(c)===0&&!(c.deco&&c.deco.length)).forEach(c=>{S.cats=S.cats.filter(z=>z!==c);save('cat:'+c.id)});
       });
+      /* the duplicates had stretched the home grid with empty rows: shrink back once */
+      if(!S.layout.rowsFixed){
+        const need=Math.max(1,...S.cats.map(c=>(c.y||0)+(c.h||1)));
+        if(S.layout.rows>need)S.layout.rows=need;
+        S.layout.rowsFixed=1;save('layout');
+      }
     }
     if(!localStorage.getItem('rb_view_list1')&&S.cats.length){
       S.cats.forEach(c=>{if(c.view!=='list'){c.view='list';save('cat:'+c.id)}});
