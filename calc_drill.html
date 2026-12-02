@@ -45,7 +45,8 @@ button{cursor:pointer;border:none;background:none}
 .mini{font-size:.8rem;color:var(--grey);cursor:pointer;margin-left:auto}
 .fin{display:none;position:fixed;inset:0;background:rgba(255,255,255,.88);z-index:9;align-items:center;justify-content:center;text-align:center}.fin.on{display:flex}
 .fin>div{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:28px 36px;box-shadow:0 10px 40px rgba(30,50,80,.12)}
-@media(max-width:560px){.q{font-size:1.5rem}.stats{grid-template-columns:repeat(2,1fr)}}
+.sub{display:flex;gap:10px;align-items:center}.sub .go{padding:10px 22px}
+@media(max-width:560px){.q{font-size:1.5rem}.card{min-height:0;padding:22px 14px;gap:14px}.stats{gap:6px}.st{padding:8px 2px}.st b{font-size:1.05rem}.st span{font-size:.62rem;white-space:nowrap}.ans{width:150px}.opt{min-width:0;flex:1}}
 </style>
 </head>
 <body>
@@ -114,11 +115,11 @@ function drawCard() {
   const c = cur, card = $('#card');
   let body = `<span class="tag">${NAMES[c.t]}</span><div class="q">${c.q.replace(/ {2}vs {2}/, '</div><div class="vs"><span>vs</span></div><div class="q">')}${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
   if (c.t === 'fcmp' || c.t === 'mcmp') { const [l, r] = c.q.split(/ {2}vs {2}/); body = `<span class="tag">${NAMES[c.t]}</span><div class="vs"><div class="q">${l}</div><span>vs</span><div class="q">${r}</div></div><small style="color:var(--sub)">${c.sub}</small>`; }
-  if (c.k === 'num') body += `<input class="ans" id="ans" inputmode="numeric" autocomplete="off">`;
+  if (c.k === 'num') body += `<div class="sub"><input class="ans" id="ans" inputmode="numeric" autocomplete="off" enterkeyhint="done"><button class="go" id="okb">확인</button></div>`;
   else body += `<div class="opts">${c.opts.map((o, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd>${o}</button>`).join('')}</div>`;
   body += `<div class="fb" id="fb"></div>`;
   card.innerHTML = body;
-  if (c.k === 'num') { const a = $('#ans'); a.focus(); }
+  if (c.k === 'num') { const a = $('#ans'); a.focus(); const sub = () => { const v = a.value.replace(/[,\s]/g, ''); if (v !== '') grade(Number(v)); }; $('#okb').onclick = sub; }
   card.querySelectorAll('.opt').forEach(b => b.onclick = () => grade(+b.dataset.i));
 }
 function grade(v) {
