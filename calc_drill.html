@@ -132,6 +132,7 @@ function grade(v) {
   const td = todayObj(); td.n++; if (ok) td.ok++; const dk = dayKey(), dd = (D.days[dk] && typeof D.days[dk] === 'object') ? D.days[dk] : (D.days[dk] = { n: 0, ok: 0 }); dd.n++; if (ok) dd.ok++;
   D.hist.unshift({ t: c.t, q: c.q.replace(/ {2}vs {2}/, ' vs '), a: c.k === 'num' ? fmt(c.ans) : c.opts[c.ans], y: v === undefined ? '' : (c.k === 'num' ? fmt(v) : c.opts[v]), ok, s: Math.round(sec * 10) / 10, exp: c.exp }); D.hist = D.hist.slice(0, 200);
   D.stat = D.stat || {}; const st = D.stat[c.t] = D.stat[c.t] || { n: 0, ok: 0, s: 0 }; st.n++; if (ok) st.ok++; st.s += sec;
+  if (td.n >= D.goal && !dd.goal) { dd.goal = 1; try { parent.postMessage({ type: 'calcGoal' }, '*'); } catch (e) { } }
   save(); drawTop(); drawHist(); drawDays();
   if (td.n === D.goal) { $('#finT').textContent = '오늘 목표 달성'; $('#finS').textContent = `${D.goal}문제 · 정확도 ${Math.round(td.ok / td.n * 100)}%`; $('#fin').classList.add('on'); return; }
   if (ok) setTimeout(() => { if (done && cur === c) next(); }, 450);

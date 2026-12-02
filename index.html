@@ -3552,8 +3552,8 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         let best = null, bi = -1; Object.keys(PN.todo).forEach(k => { if (!k.startsWith(wid + '_')) return; const i = pnIdx(k.slice(wid.length + 1)); if (i < here && i > bi) { bi = i; best = k; } }); if (!best) return;
         pnTodoPutK(key, PN.todo[best].filter(x => !x.d).map(x => ({ t: x.t }))); }
     // 달력 칸 위에 그날 완료한 투두 표시
-    function pnCalMarks(vy, vm) { const wrap = PD.wrap; if (!wrap) return; const by = {}; Object.keys(PN.todo).forEach(k => (PN.todo[k] || []).forEach(x => { if (x && x.d && x.dd) { (by[x.dd] = by[x.dd] || []); if (!by[x.dd].includes(x.t)) by[x.dd].push(x.t); } }));
-        wrap.querySelectorAll('.plc-d[data-dk]').forEach(c => { c.querySelectorAll('.plc-td').forEach(e => e.remove()); const dd = vy + '-' + String(vm).padStart(2, '0') + '-' + String(c.dataset.dk.split('.')[1]).padStart(2, '0'), L = by[dd]; if (!L) return; const box = c.querySelector('.plc-tags'); if (box) box.insertAdjacentHTML('beforeend', L.map(t => `<span class="plc-td" title="${pnEsc(t)}">✓ ${pnEsc(t)}</span>`).join('')); }); }
+    function pnCalMarks(vy, vm) { const wrap = PD.wrap; if (!wrap) return; let cg = {}; try { cg = (JSON.parse(localStorage.getItem('calc_drill_v1')) || {}).days || {}; } catch (e) { } const by = {}; Object.keys(PN.todo).forEach(k => (PN.todo[k] || []).forEach(x => { if (x && x.d && x.dd) { (by[x.dd] = by[x.dd] || []); if (!by[x.dd].includes(x.t)) by[x.dd].push(x.t); } }));
+        wrap.querySelectorAll('.plc-d[data-dk]').forEach(c => { c.querySelectorAll('.plc-td').forEach(e => e.remove()); const dd = vy + '-' + String(vm).padStart(2, '0') + '-' + String(c.dataset.dk.split('.')[1]).padStart(2, '0'), L = (by[dd] || []).slice(); if (cg[dd] && cg[dd].goal) L.push('CALC 목표 달성'); if (!L.length) return; const box = c.querySelector('.plc-tags'); if (box) box.insertAdjacentHTML('beforeend', L.map(t => `<span class="plc-td" title="${pnEsc(t)}">✓ ${pnEsc(t)}</span>`).join('')); }); }
     (() => { const r1 = pnRef('_pnl'), r2 = pnRef('_todo'); const busy = () => { const a = document.activeElement; return a && a.closest && a.closest('.pn-box'); };
         if (r1) r1.on('value', sn => { PN.cfg = sn.val() || {}; try { localStorage.setItem('pl_pnl', JSON.stringify(PN.cfg)); } catch (e) { } if (!busy() && !PN.rz && PN.vy) pnDraw(PN.vy, PN.vm); });
         PN.loaded = !r2; if (!r2) pnMigrate();
@@ -4565,6 +4565,7 @@ function pl_unmergeItem() {
     <iframe id="overview-iframe" data-src="overview.html" aria-label="OVERVIEW" allowfullscreen allow="fullscreen; screen-wake-lock" style="width:100%; height:760px; border:none; display:block; background:transparent;" allowtransparency="true" scrolling="no"></iframe>
 </div>
 <script>
+    window.addEventListener('message', (e) => { if (e.data && e.data.type === 'calcGoal' && typeof PN !== 'undefined' && PN.vy) { try { pnCalMarks(PN.vy, PN.vm); } catch (x) { } } });
     window.addEventListener('message', (e) => {
         if (e.data && e.data.type === 'overviewHeight') {
             const f = document.getElementById('overview-iframe');
