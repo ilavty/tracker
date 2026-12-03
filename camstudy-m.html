@@ -103,7 +103,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203f";
+const BUILD = "1203g";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -489,10 +489,17 @@ async function decodeGifJs(buf) {
     return { frames, total: frames.reduce((a, f) => a + f.dur, 0) };
   } catch (e) { return null; }
 }
+async function headBytes(blob, n) {   // 파일 앞부분만 읽는다 (한 방법이 안 되면 다른 방법으로)
+  const sl = blob.slice(0, n);
+  try { return new Uint8Array(await sl.arrayBuffer()); }
+  catch (e1) {
+    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(new Uint8Array(r.result)); r.onerror = () => rej(r.error || e1); r.readAsArrayBuffer(sl); });
+  }
+}
 /* 파일 머리글자로 GIF/WebP 인지 알아낸다 (폰 갤러리가 종류를 안 알려줄 때 대비) */
 async function sniffAnim(blob) {
   try {
-    const h = new Uint8Array(await blob.slice(0, 12).arrayBuffer()), t = String.fromCharCode(...h);
+    const h = await headBytes(blob, 12), t = String.fromCharCode(...h);
     if (t.startsWith("GIF8")) return "image/gif";
     if (t.startsWith("RIFF") && t.slice(8, 12) === "WEBP") return "image/webp";
   } catch (e) {}
@@ -501,7 +508,7 @@ async function sniffAnim(blob) {
 /* 삼성 갤러리의 움짤은 GIF가 아니라 짧은 영상(mp4/webm)일 때가 많다 */
 async function sniffVideo(blob) {
   try {
-    const h = new Uint8Array(await blob.slice(0, 12).arrayBuffer()), t = String.fromCharCode(...h);
+    const h = await headBytes(blob, 12), t = String.fromCharCode(...h);
     if (t.slice(4, 8) === "ftyp") return "video/mp4";
     if (h[0] === 0x1A && h[1] === 0x45 && h[2] === 0xDF && h[3] === 0xA3) return "video/webm";
   } catch (e) {}
@@ -588,7 +595,7 @@ async function addFriend(file) {
   try {
     let blob = null;
     const vkind = (await sniffVideo(file)) || (/^video\//.test(file.type) ? file.type : "");
-    const kind = vkind ? "" : await sniffAnim(file);
+    const kind = vkind ? "" : ((await sniffAnim(file)) || (/^image\/(gif|webp)$/.test(file.type) ? file.type : ""));
     if (vkind) {
       if (file.size > 40 * 1024 * 1024) { toast("영상이 너무 커요 (40MB 이하)"); return; }
       blob = new Blob([file], { type: vkind });
@@ -613,7 +620,7 @@ async function addFriend(file) {
     else toast(`GIF가 아닌 사진으로 넣었어요 (${file.type || "종류 모름"} · ${mb}) · v${BUILD}`);
   } catch (e) {
     let hx = "";
-    try { hx = [...new Uint8Array(await file.slice(0, 12).arrayBuffer())].map(x => x.toString(16).padStart(2, "0")).join(" "); } catch (e2) {}
+    try { hx = [...(await headBytes(file, 12))].map(x => x.toString(16).padStart(2, "0")).join(" "); } catch (e2) { hx = "읽기실패:" + (e2 && (e2.name || e2.message) || "?"); }
     toast(`사진을 넣지 못했어요 (${e && (e.name || e.message) || "오류"}) · ${file.type || "종류 모름"} · ${((file.size || 0) / 1048576).toFixed(1)}MB · ${(file.name || "").slice(-14)} · ${hx} · v${BUILD}`);
   }
 }
