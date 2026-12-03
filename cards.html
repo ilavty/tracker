@@ -1515,7 +1515,12 @@ function openBulk() {
   };
   m.querySelectorAll('#bkMode button').forEach(b => b.onclick = () => { mode = b.dataset.m; m.querySelectorAll('#bkMode button').forEach(x => x.classList.toggle('on', x === b)); upd(); });
   ta.oninput = upd;
-  ta.onkeydown = e => { if (e.key === 'Tab' && mode === 'quizlet') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('\t', s, ta.selectionEnd, 'end'); upd(); } };
+  const tabIn = () => { const s = ta.selectionStart; ta.setRangeText('\t', s, ta.selectionEnd, 'end'); upd(); };
+  ta.onkeydown = e => { if (e.key === 'Tab' && !e.isComposing && !e.shiftKey) { e.preventDefault(); tabIn(); } };
+  // 글칸에 포커스가 없을 때 Tab 누르면 사파리 주소창으로 가버리는 것 방지: 글칸으로 돌아와서 탭 입력
+  const keepTab = e => { if (e.key !== 'Tab' || e.shiftKey || e.isComposing || !document.body.contains(m) || m.querySelector('#bkStep1').classList.contains('hidden')) return; const t = e.target; if (t && t.closest && t.closest('input,textarea,select,button,[contenteditable="true"]')) return; e.preventDefault(); ta.focus(); tabIn(); };
+  document.addEventListener('keydown', keepTab, true);
+  new MutationObserver((r, ob) => { if (!document.body.contains(m)) { document.removeEventListener('keydown', keepTab, true); ob.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
   tagPicker(m.querySelector('#bkTags'), common, null, 'card-t');
   m.querySelector('#bkGo').onclick = () => {
     const cs = draft.map(c => ({ ...c, title: c.title.trim(), items: c.items.map(it => ({ ...it, label: it.label.trim(), text: it.text.trim() })).filter(it => it.label || it.text) })).filter(c => c.title || c.items.length);
