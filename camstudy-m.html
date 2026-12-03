@@ -103,7 +103,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203e";
+const BUILD = "1203f";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -380,12 +380,15 @@ async function decodeAnim(blob) {
   try {
     if (!("ImageDecoder" in window)) return blob.type === "image/gif" ? await decodeGifJs(await blob.arrayBuffer()) : null;
     if (!/^image\/(gif|webp)/.test(blob.type)) return null;
-    const dec = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type });
+    const big = blob.size > 25 * 1024 * 1024;
+    const dec = new ImageDecoder({ data: big ? blob.stream() : await blob.arrayBuffer(), type: blob.type });
     await dec.tracks.ready;
+    if (big) await dec.completed;
     const n = dec.tracks.selectedTrack.frameCount;
     if (!(n > 1)) { dec.close(); return null; }
     const step = Math.max(1, Math.ceil(n / 120)), frames = [];
     for (let i = 0; i < n; i += step) {
+      if (big && (i / step) % 10 === 0) toast(`움짤 줄이는 중… ${Math.round(i / n * 100)}%`);
       const { image } = await dec.decode({ frameIndex: i });
       const iw = image.displayWidth, ih = image.displayHeight, sc = Math.min(1, 480 / Math.max(iw, ih));
       const bmp = await createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(iw * sc)), resizeHeight: Math.max(1, Math.round(ih * sc)) });
@@ -394,8 +397,25 @@ async function decodeAnim(blob) {
     }
     dec.close();
     if (frames.length > 1) return { frames, total: frames.reduce((a, f) => a + f.dur, 0) };
-    return blob.type === "image/gif" ? await decodeGifJs(await blob.arrayBuffer()) : null;
-  } catch (e) { return blob.type === "image/gif" ? await decodeGifJs(await blob.arrayBuffer()) : null; }
+    return blob.type === "image/gif" && !big ? await decodeGifJs(await blob.arrayBuffer()) : null;
+  } catch (e) { return blob.type === "image/gif" && blob.size <= 25 * 1024 * 1024 ? await decodeGifJs(await blob.arrayBuffer()) : null; }
+}
+/* 큰 움짤은 프레임을 작은 JPEG 묶음으로 줄여 저장한다 (원본 그대로는 너무 무겁다) */
+async function packAnim(anim) {
+  const out = { pack: 1, blobs: [], durs: [] };
+  for (const fr of anim.frames) {
+    const cv = document.createElement("canvas"); cv.width = fr.bmp.width; cv.height = fr.bmp.height;
+    const c = cv.getContext("2d"); c.fillStyle = "#1c1713"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(fr.bmp, 0, 0);
+    out.blobs.push(await new Promise(r => cv.toBlob(r, "image/jpeg", .85))); out.durs.push(fr.dur);
+  }
+  return out;
+}
+async function mkPackFriend(id, pk) {
+  const frames = [];
+  for (let i = 0; i < pk.blobs.length; i++) frames.push({ bmp: await createImageBitmap(pk.blobs[i]), dur: pk.durs[i] });
+  const b0 = frames[0].bmp, cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
+  cover(cv.getContext("2d"), b0, b0.width, b0.height, 0, 0, 128, 128);
+  return { id, blob: pk, bmp: b0, url: "", thumb: cv.toDataURL("image/jpeg", .7), anim: { frames, total: frames.reduce((a, f) => a + f.dur, 0) } };
 }
 /* 브라우저가 GIF 프레임을 못 풀어줄 때를 대비한 직접 해독기 (LZW) */
 function lzwDecode(minCode, data, n) {
@@ -500,6 +520,7 @@ async function mkVideoFriend(id, blob) {
   return { id, blob, bmp: await createImageBitmap(cv), url, thumb: cv.toDataURL("image/jpeg", .7), vid: vd };
 }
 async function mkFriend(id, blob) {
+  if (blob && blob.pack) return mkPackFriend(id, blob);
   const vk = await sniffVideo(blob);
   if (vk) return mkVideoFriend(id, blob.type === vk ? blob : new Blob([blob], { type: vk }));
   const kind = await sniffAnim(blob);
@@ -572,8 +593,14 @@ async function addFriend(file) {
       if (file.size > 40 * 1024 * 1024) { toast("영상이 너무 커요 (40MB 이하)"); return; }
       blob = new Blob([file], { type: vkind });
     } else if (kind) {      // 움직이는 사진은 JPG로 바꾸지 않고 그대로 보관
-      if (file.size > 25 * 1024 * 1024) toast("움짤이 너무 커요 (25MB 이하)");
-      else blob = new Blob([file], { type: kind });
+      if (file.size > 300 * 1024 * 1024) { toast("움짤이 너무 커요 (300MB 이하)"); return; }
+      if (file.size > 25 * 1024 * 1024) {
+        toast("큰 움짤이라 줄이는 중이에요… 잠깐만요");
+        const anim = await decodeAnim(new Blob([file], { type: kind }));
+        if (!anim) throw Object.assign(new Error("큰 움짤을 풀지 못했어요"), { name: "BigAnimError" });
+        blob = await packAnim(anim);
+        anim.frames.forEach(f => f.bmp.close && f.bmp.close());
+      } else blob = new Blob([file], { type: kind });
     }
     if (!blob) blob = await normalizeImage(file, false);
     const st = await tx("readwrite", "friends");
@@ -582,7 +609,7 @@ async function addFriend(file) {
     friendImgs.push(nf);
     const mb = (file.size / 1048576).toFixed(1) + "MB";
     if (vkind) toast(`움직이는 영상으로 넣었어요 · ${mb} · v${BUILD}`);
-    else if (kind && blob.type === kind) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장) · ${mb} · v${BUILD}` : nf.img ? `움직이는 사진으로 넣었어요 · ${mb} · v${BUILD}` : `움직이지 않는 사진으로만 들어갔어요 · ${mb} · v${BUILD}`);
+    else if (kind && (blob.type === kind || blob.pack)) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장) · ${mb} · v${BUILD}` : nf.img ? `움직이는 사진으로 넣었어요 · ${mb} · v${BUILD}` : `움직이지 않는 사진으로만 들어갔어요 · ${mb} · v${BUILD}`);
     else toast(`GIF가 아닌 사진으로 넣었어요 (${file.type || "종류 모름"} · ${mb}) · v${BUILD}`);
   } catch (e) {
     let hx = "";
