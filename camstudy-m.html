@@ -109,7 +109,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203j";
+const BUILD = "1203k";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -556,11 +556,21 @@ function fcur(f) {
   for (const fr of f.anim.frames) { if (t < fr.dur) return fr.bmp; t -= fr.dur; }
   return f.anim.frames[0].bmp;
 }
+/* 친구 화면 확대·위치는 세로/가로를 따로 기억한다 (예전에 저장한 값은 둘 다에 그대로 쓴다) */
+const fvKey = id => id + (innerWidth > innerHeight ? "L" : "P");
+function fvGet(id) { return (S.fv && (S.fv[fvKey(id)] || S.fv[id])) || {}; }
+function fvFrac(f, w, h) {   // 확대 1배일 때 칸에 보이는 그림의 가로·세로 비율
+  const b = fcur(f), bw = b.naturalWidth || b.videoWidth || b.width, bh = b.naturalHeight || b.videoHeight || b.height;
+  if (!bw || !bh) return { fw: 1, fh: 1 };
+  const ir = bw / bh, rr_ = w / h;
+  return ir > rr_ ? { fw: rr_ / ir, fh: 1 } : { fw: 1, fh: ir / rr_ };
+}
+function fvSetV(id, o) { S.fv = S.fv || {}; S.fv[fvKey(id)] = o; }
 /* 칸을 채우되(cover), 친구마다 정한 확대(z)·위치(x,y)를 따른다 */
 function coverF(c, f, x, y, w, h) {
   const b = fcur(f), bw = b.naturalWidth || b.videoWidth || b.width, bh = b.naturalHeight || b.videoHeight || b.height;
   if (!bw || !bh) return;
-  const v = (S.fv && S.fv[f.id]) || {}, z = Math.max(1, v.z || 1), ir = bw / bh, rr_ = w / h;
+  const v = fvGet(f.id), z = Math.max(1, v.z || 1), ir = bw / bh, rr_ = w / h;
   let sw, sh; if (ir > rr_) { sh = bh; sw = sh * rr_; } else { sw = bw; sh = sw / rr_; }
   sw /= z; sh /= z;
   const cx = (v.x == null ? .5 : v.x) * bw, cy = (v.y == null ? .5 : v.y) * bh;
@@ -671,7 +681,7 @@ function splitRects(w, h) {   // 내 위치(mepos)에 따라 내 카메라와 �
 }
 
 /* 한 장 합성 (화면용 / 저장용 공통) */
-let boxes = {};
+let boxes = {}, splitCells = [];
 function paint(c, w, h, withVideo, ui) {
   c.clearRect(0, 0, w, h);
   const split = S.flay === "split" && friendImgs.length > 0;
@@ -682,12 +692,13 @@ function paint(c, w, h, withVideo, ui) {
     const n = Math.min(friendImgs.length, 4), rows = n === 1 ? [1] : n === 2 ? [2] : n === 3 ? [2, 1] : [2, 2];
     const gap = Math.max(3, Math.min(w, h) * 0.012), cols = Math.max(...rows);
     const cw = n === 1 ? fr.w - gap * 2 : (fr.w - gap * (cols + 1)) / cols, ch = (fr.h - gap * (rows.length + 1)) / rows.length;
-    let k = 0;
+    let k = 0; splitCells = [];
     rows.forEach((cnt, ri) => {
       const rw = cnt * cw + (cnt - 1) * gap, x0 = fr.x + (fr.w - rw) / 2;
       for (let j = 0; j < cnt; j++, k++) {
         const f = friendImgs[k], x = x0 + j * (cw + gap), y = fr.y + gap + ri * (ch + gap);
         c.save(); rr(c, x, y, cw, ch, 10 * (Math.min(w, h) / 360)); c.clip(); coverF(c, f, x, y, cw, ch); c.restore();
+        splitCells.push({ id: f.id, x, y, w: cw, h: ch });
       }
     });
   }
@@ -728,7 +739,7 @@ function paint(c, w, h, withVideo, ui) {
     const it = S.items.plan, ww = it.fw * w; b.plan = { x: it.fx * w, y: it.fy * h, w: ww, h: drawPlan(c, it.fx * w, it.fy * h, ww) };
   }
   const t = drawText(c, w, h); if (t) b.text = t;
-  b.cam = cr;
+  b.cam = cr; if (split) b.cells = splitCells;
   return b;
 }
 function render() {
@@ -741,7 +752,8 @@ function render() {
 }
 
 /* ───────── 끌기·확대 ───────── */
-const ptrs = new Map(); let drag = null;
+const ptrs = new Map(); let drag = null, lpT = 0;
+function fvBase() { if (drag && drag.k === "fv") { const v = fvGet(drag.cell.id); drag.o = { z: Math.max(1, v.z || 1), x: v.x == null ? .5 : v.x, y: v.y == null ? .5 : v.y }; } }
 /* 타임테이블 세로 배율: 가로와 따로 움직이도록 높이를 화면 높이 비율(fh)로 저장한다 (예전 hs 설정도 그대로 읽는다) */
 function tabHs(w, h) {
   const it = S.items.tab, sc = (it.fw * w) / 300, hsMax = Math.max(.25, (h * 0.94 - 46 * sc) / (24 * 11.2 * sc));
@@ -767,9 +779,19 @@ ov.addEventListener("pointerdown", e => {
       }
     }
     const k = hit(e.clientX, e.clientY);
-    if (k === "friend") { drag = { k, sx: e.clientX, sy: e.clientY, ox: S.items.friend.fx, oy: S.items.friend.fy }; }
+    if (!k && boxes.cells) {      // 나눠 보기: 친구 칸을 끌면 그림 위치, 두 손가락이면 확대
+      const cell = boxes.cells.find(q => e.clientX >= q.x && e.clientX <= q.x + q.w && e.clientY >= q.y && e.clientY <= q.y + q.h);
+      if (cell) { drag = { k: "fv", cell, sx: e.clientX, sy: e.clientY }; fvBase(); return; }
+    }
+    if (k === "friend") {
+      drag = { k, sx: e.clientX, sy: e.clientY, ox: S.items.friend.fx, oy: S.items.friend.fy };
+      const d0 = drag; clearTimeout(lpT);      // 작게 보기: 길게 누르면 상자 안의 그림 위치·확대를 맞추는 모드
+      lpT = setTimeout(() => { if (drag === d0 && !d0.moved && ptrs.size === 1 && repFriend()) { drag = { k: "fv", cell: Object.assign({ id: repFriend().id }, boxes.friend), sx: d0.sx, sy: d0.sy }; fvBase(); toast("안쪽 그림 맞추기 · 끌어서 위치, 두 손가락으로 확대"); } }, 450);
+    }
     else if (k) { drag = { k, sx: e.clientX, sy: e.clientY, ox: (k === "text" ? S.text.fx : S.items[k].fx), oy: (k === "text" ? S.text.fy : S.items[k].fy) }; }
     else { drag = null; showBars($("#bar").classList.contains("hide")); }
+  } else if (ptrs.size === 2 && drag && drag.k === "fv") {
+    const [a, b] = [...ptrs.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y); fvBase();
   } else if (ptrs.size === 2 && drag) {
     const [a, b] = [...ptrs.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y);
     drag.s0 = drag.k === "text" ? S.text.size : S.items[drag.k].fw;
@@ -780,6 +802,17 @@ ov.addEventListener("pointermove", e => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!drag) return;
+  if (drag.k === "friend" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; clearTimeout(lpT); }
+  if (drag.k === "fv") {
+    const f = friendImgs.find(q => q.id === drag.cell.id); if (!f) return;
+    const fr = fvFrac(f, drag.cell.w, drag.cell.h), o = drag.o;
+    let z = o.z, x = o.x, y = o.y;
+    if (ptrs.size >= 2 && drag.d0) { const [a, b] = [...ptrs.values()]; z = Math.min(5, Math.max(1, o.z * Math.hypot(a.x - b.x, a.y - b.y) / drag.d0)); }
+    else if (ptrs.size === 1) { x = o.x - (e.clientX - drag.sx) / drag.cell.w * fr.fw / z; y = o.y - (e.clientY - drag.sy) / drag.cell.h * fr.fh / z; }
+    const hx = fr.fw / z / 2, hy = fr.fh / z / 2;
+    x = Math.min(1 - hx, Math.max(hx, x)); y = Math.min(1 - hy, Math.max(hy, y));
+    fvSetV(f.id, { z, x, y }); render(); return;
+  }
   if (drag.rs) {
     const t = S.items.tab;
     t.fw = drag.rs === "h" ? drag.w0 / W : Math.min(1, Math.max(.12, (drag.w0 + e.clientX - drag.sx) / W));
@@ -799,7 +832,7 @@ ov.addEventListener("pointermove", e => {
   }
   render();
 });
-function up(e) { ptrs.delete(e.pointerId); if (ptrs.size === 0 && drag) { drag = null; persistSettings(); } else if (ptrs.size === 1 && drag) { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.ox = drag.k === "text" ? S.text.fx : S.items[drag.k].fx; drag.oy = drag.k === "text" ? S.text.fy : S.items[drag.k].fy; drag.d0 = 0; } }
+function up(e) { ptrs.delete(e.pointerId); clearTimeout(lpT); if (ptrs.size === 0 && drag) { drag = null; persistSettings(); } else if (ptrs.size === 1 && drag && drag.k === "fv") { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.d0 = 0; fvBase(); } else if (ptrs.size === 1 && drag) { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.ox = drag.k === "text" ? S.text.fx : S.items[drag.k].fx; drag.oy = drag.k === "text" ? S.text.fy : S.items[drag.k].fy; drag.d0 = 0; } }
 ov.addEventListener("pointerup", up); ov.addEventListener("pointercancel", up);
 
 /* ───────── 시간 재기 / 타임랩스 ───────── */
@@ -1165,12 +1198,7 @@ function friendSheet() {
     <div class="h">사진</div>
     <div id="fl" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${thumbs()}</div>
     <div class="row"><button class="pill go" id="fAdd">사진 추가</button></div>
-    ${(() => { const rf = repFriend(); if (!rf) return ""; const v = (S.fv && S.fv[rf.id]) || {};
-      return `<div class="h">대표 친구 화면 조절</div>
-      <div class="row"><span style="width:44px">확대</span><input type="range" id="fz" min="100" max="400" step="5" value="${Math.round((v.z || 1) * 100)}"><span id="fzl" style="width:44px;text-align:right">${Math.round((v.z || 1) * 100)}%</span></div>
-      <div class="row"><span style="width:44px">좌우</span><input type="range" id="fx" min="0" max="100" value="${Math.round((v.x == null ? .5 : v.x) * 100)}"></div>
-      <div class="row"><span style="width:44px">상하</span><input type="range" id="fy" min="0" max="100" value="${Math.round((v.y == null ? .5 : v.y) * 100)}"></div>`; })()}
-    <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기). 사진을 눌러 대표 친구를 바꿔요. 위아래: 화면을 나눠서 친구들과 내가 한쪽씩 차지해요.</div>
+    <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기, 길게 누르면 안쪽 그림 맞추기). 분할: 친구 칸을 끌어 위치, 두 손가락으로 확대 — 세로·가로 따로 기억해요. 사진을 눌러 대표 친구를 바꿔요.</div>
     <input type="file" id="fFile" accept="image/*,video/*,.gif" multiple hidden>`);
   const refresh = () => { $("#fl").innerHTML = thumbs(); };
   const afterAdd = async fl => { for (const f of fl) await addFriend(f); if (S.flay === "off" && friendImgs.length) { S.flay = "pip"; persistSettings(); } friendSheet(); render(); };
@@ -1180,8 +1208,6 @@ function friendSheet() {
     try { fl = await nativePick(); } catch (e) { toast("폰 갤러리 열기 실패 (" + (e && (e.message || e.name) || "?") + ") · 다른 방법으로 열어요 · v" + BUILD); return $("#fFile").click(); }
     if (fl.length) afterAdd(fl);
   };
-  const fvSet = () => { const rf = repFriend(); if (!rf) return; S.fv = S.fv || {}; S.fv[rf.id] = { z: $("#fz").value / 100, x: $("#fx").value / 100, y: $("#fy").value / 100 }; $("#fzl").textContent = $("#fz").value + "%"; persistSettings(); render(); };
-  ["#fz", "#fx", "#fy"].forEach(q => { const el = $(q); if (el) el.oninput = fvSet; });
   $("#fFile").onchange = e => afterAdd([...e.target.files]);
   sheet.onclick = async e => {
     const t = e.target.dataset || {};
