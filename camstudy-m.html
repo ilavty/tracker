@@ -373,14 +373,50 @@ $("#bAdj").onclick = () => {
 };
 
 /* 친구 사진 */
-let friendImgs = [];      // { id, blob, bmp, url }
+let friendImgs = [];      // { id, blob, bmp, url, anim }
+/* 움직이는 GIF/WebP 친구: 프레임을 작게 풀어 두고 시간에 맞춰 골라 그린다 */
+async function decodeAnim(blob) {
+  try {
+    if (!("ImageDecoder" in window) || !/^image\/(gif|webp)/.test(blob.type)) return null;
+    const dec = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type });
+    await dec.tracks.ready;
+    const n = dec.tracks.selectedTrack.frameCount;
+    if (!(n > 1)) { dec.close(); return null; }
+    const step = Math.max(1, Math.ceil(n / 120)), frames = [];
+    for (let i = 0; i < n; i += step) {
+      const { image } = await dec.decode({ frameIndex: i });
+      const iw = image.displayWidth, ih = image.displayHeight, sc = Math.min(1, 480 / Math.max(iw, ih));
+      const bmp = await createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(iw * sc)), resizeHeight: Math.max(1, Math.round(ih * sc)) });
+      frames.push({ bmp, dur: Math.max(20, (image.duration || 100000) / 1000) * step });
+      image.close();
+    }
+    dec.close();
+    return frames.length > 1 ? { frames, total: frames.reduce((a, f) => a + f.dur, 0) } : null;
+  } catch (e) { return null; }
+}
+async function mkFriend(id, blob) { return { id, blob, bmp: await createImageBitmap(blob), url: URL.createObjectURL(blob), anim: await decodeAnim(blob) }; }
+function fcur(f) {
+  if (!f.anim) return f.bmp;
+  let t = performance.now() % f.anim.total;
+  for (const fr of f.anim.frames) { if (t < fr.dur) return fr.bmp; t -= fr.dur; }
+  return f.anim.frames[0].bmp;
+}
+/* 칸을 채우되(cover), 친구마다 정한 확대(z)·위치(x,y)를 따른다 */
+function coverF(c, f, x, y, w, h) {
+  const b = fcur(f), v = (S.fv && S.fv[f.id]) || {}, z = Math.max(1, v.z || 1), ir = b.width / b.height, rr_ = w / h;
+  let sw, sh; if (ir > rr_) { sh = b.height; sw = sh * rr_; } else { sw = b.width; sh = sw / rr_; }
+  sw /= z; sh /= z;
+  const cx = (v.x == null ? .5 : v.x) * b.width, cy = (v.y == null ? .5 : v.y) * b.height;
+  c.drawImage(b, Math.max(0, Math.min(b.width - sw, cx - sw / 2)), Math.max(0, Math.min(b.height - sh, cy - sh / 2)), sw, sh, x, y, w, h);
+}
+setInterval(() => { if (!document.hidden && S.flay !== "off" && friendImgs.some(f => f.anim)) render(); }, 100);
 async function loadFriends() {
   try {
     const st = await tx("readonly", "friends"), keys = await idbReq(st.getAllKeys());
     friendImgs = [];
     for (const k of keys.sort()) {
       const blob = await idbReq((await tx("readonly", "friends")).get(k));
-      friendImgs.push({ id: k, blob, bmp: await createImageBitmap(blob), url: URL.createObjectURL(blob) });
+      friendImgs.push(await mkFriend(k, blob));
     }
     render();
   } catch (e) {}
@@ -406,10 +442,16 @@ async function normalizeImage(file, keepAlpha) {
 async function addFriend(file) {
   const id = String(Date.now()) + String(Math.floor(Math.random() * 1000));
   try {
-    const blob = await normalizeImage(file, false);
+    let blob = null;
+    if (/^image\/(gif|webp)/.test(file.type) || /\.(gif|webp)$/i.test(file.name || "")) {      // 움직이는 사진은 그대로 보관
+      const raw = new Blob([file], { type: file.type || (/\.webp$/i.test(file.name) ? "image/webp" : "image/gif") });
+      if (raw.size > 25 * 1024 * 1024) toast("움짤이 너무 커요 (25MB 이하)");
+      else if (await decodeAnim(raw)) blob = raw;
+    }
+    if (!blob) blob = await normalizeImage(file, false);
     const st = await tx("readwrite", "friends");
     await idbReq(st.put(blob, id));
-    friendImgs.push({ id, blob, bmp: await createImageBitmap(blob), url: URL.createObjectURL(blob) });
+    friendImgs.push(await mkFriend(id, blob));
   } catch (e) { toast("사진을 넣지 못했어요 (" + (e && (e.name || e.message) || "오류") + ")"); }
 }
 async function delFriend(id) {
@@ -452,7 +494,7 @@ function paint(c, w, h, withVideo, ui) {
       const rw = cnt * cw + (cnt - 1) * gap, x0 = fr.x + (fr.w - rw) / 2;
       for (let j = 0; j < cnt; j++, k++) {
         const f = friendImgs[k], x = x0 + j * (cw + gap), y = fr.y + gap + ri * (ch + gap);
-        c.save(); rr(c, x, y, cw, ch, 10 * (Math.min(w, h) / 360)); c.clip(); cover(c, f.bmp, f.bmp.width, f.bmp.height, x, y, cw, ch); c.restore();
+        c.save(); rr(c, x, y, cw, ch, 10 * (Math.min(w, h) / 360)); c.clip(); coverF(c, f, x, y, cw, ch); c.restore();
       }
     });
   }
@@ -471,7 +513,7 @@ function paint(c, w, h, withVideo, ui) {
   const b = {};
   if (S.flay === "pip" && repFriend()) {
     const f = repFriend(), it = S.items.friend, fw = it.fw * w, fh = fw * 4 / 3, x = it.fx * w, y = it.fy * h;
-    c.save(); rr(c, x, y, fw, fh, 14 * (fw / 120)); c.clip(); cover(c, f.bmp, f.bmp.width, f.bmp.height, x, y, fw, fh); c.restore();
+    c.save(); rr(c, x, y, fw, fh, 14 * (fw / 120)); c.clip(); coverF(c, f, x, y, fw, fh); c.restore();
     c.save(); rr(c, x, y, fw, fh, 14 * (fw / 120)); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2; c.stroke(); c.restore();
     b.friend = { x, y, w: fw, h: fh };
   }
@@ -622,7 +664,7 @@ function shotDesk() {
   const f = S.flay !== "off" ? repFriend() : null;
   if (f) {
     const fw = tw - pad * 2, fh = Math.round(fw * 3 / 4), x = cw + pad;
-    c.save(); rr(c, x, top, fw, fh, 14); c.clip(); cover(c, f.bmp, f.bmp.width, f.bmp.height, x, top, fw, fh); c.restore();
+    c.save(); rr(c, x, top, fw, fh, 14); c.clip(); coverF(c, f, x, top, fw, fh); c.restore();
     top += fh + pad;
   }
   const tx_ = cw + pad, tww = tw - pad * 2, sc = tww / 300;
@@ -930,17 +972,24 @@ function friendSheet() {
     <div class="h">사진</div>
     <div id="fl" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${thumbs()}</div>
     <div class="row"><button class="pill go" id="fAdd">사진 추가</button></div>
+    ${(() => { const rf = repFriend(); if (!rf) return ""; const v = (S.fv && S.fv[rf.id]) || {};
+      return `<div class="h">대표 친구 화면 조절</div>
+      <div class="row"><span style="width:44px">확대</span><input type="range" id="fz" min="100" max="400" step="5" value="${Math.round((v.z || 1) * 100)}"><span id="fzl" style="width:44px;text-align:right">${Math.round((v.z || 1) * 100)}%</span></div>
+      <div class="row"><span style="width:44px">좌우</span><input type="range" id="fx" min="0" max="100" value="${Math.round((v.x == null ? .5 : v.x) * 100)}"></div>
+      <div class="row"><span style="width:44px">상하</span><input type="range" id="fy" min="0" max="100" value="${Math.round((v.y == null ? .5 : v.y) * 100)}"></div>`; })()}
     <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기). 사진을 눌러 대표 친구를 바꿔요. 위아래: 화면을 나눠서 친구들과 내가 한쪽씩 차지해요.</div>
-    <input type="file" id="fFile" accept="image/*" multiple hidden>`);
+    <input type="file" id="fFile" accept="image/*,.gif" multiple hidden>`);
   const refresh = () => { $("#fl").innerHTML = thumbs(); };
   $("#fAdd").onclick = () => $("#fFile").click();
+  const fvSet = () => { const rf = repFriend(); if (!rf) return; S.fv = S.fv || {}; S.fv[rf.id] = { z: $("#fz").value / 100, x: $("#fx").value / 100, y: $("#fy").value / 100 }; $("#fzl").textContent = $("#fz").value + "%"; persistSettings(); render(); };
+  ["#fz", "#fx", "#fy"].forEach(q => { const el = $(q); if (el) el.oninput = fvSet; });
   $("#fFile").onchange = async e => { const fl = [...e.target.files]; for (const f of fl) await addFriend(f); if (S.flay === "off" && friendImgs.length) { S.flay = "pip"; persistSettings(); } friendSheet(); render(); };
   sheet.onclick = async e => {
     const t = e.target.dataset || {};
     if (t.l) { S.flay = t.l; persistSettings(); render(); friendSheet(); }
     else if (t.m) { S.mepos = t.m; if (S.flay !== "split") S.flay = "split"; persistSettings(); render(); friendSheet(); }
-    else if (t.r) { S.rep = t.r; persistSettings(); render(); refresh(); }
-    else if (t.d) { await delFriend(t.d); render(); refresh(); }
+    else if (t.r) { S.rep = t.r; persistSettings(); render(); friendSheet(); }
+    else if (t.d) { await delFriend(t.d); render(); friendSheet(); }
   };
 }
 $("#bFriend").onclick = friendSheet;
