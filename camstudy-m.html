@@ -103,6 +103,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
+const BUILD = "1203c";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -550,7 +551,9 @@ async function addFriend(file) {
     await idbReq(st.put(blob, id));
     const nf = await mkFriend(id, blob);
     friendImgs.push(nf);
-    if (kind && blob.type === kind) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장)` : nf.img ? "움직이는 사진으로 넣었어요" : "움직이지 않는 사진으로만 들어갔어요");
+    const mb = (file.size / 1048576).toFixed(1) + "MB";
+    if (kind && blob.type === kind) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장) · ${mb} · v${BUILD}` : nf.img ? `움직이는 사진으로 넣었어요 · ${mb} · v${BUILD}` : `움직이지 않는 사진으로만 들어갔어요 · ${mb} · v${BUILD}`);
+    else toast(`GIF가 아닌 사진으로 넣었어요 (${file.type || "종류 모름"} · ${mb}) · v${BUILD}`);
   } catch (e) { toast("사진을 넣지 못했어요 (" + (e && (e.name || e.message) || "오류") + ")"); }
 }
 async function delFriend(id) {
