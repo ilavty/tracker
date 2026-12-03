@@ -4511,7 +4511,7 @@ function pl_unmergeItem() {
             if (cardsView) {
                 cardsView.style.display = (p === 'cards') ? 'block' : 'none';
                 const f = document.getElementById('cards-iframe');
-                if (p === 'cards' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src); // 처음 열 때만 로드
+                if (p === 'cards' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src + '?v=' + Date.now()); // 처음 열 때만 로드
             }
             const nb = document.getElementById('nav-cards');
             if (nb) nb.className = (p === 'cards') ? 'active' : 'inactive';
@@ -4542,7 +4542,7 @@ function pl_unmergeItem() {
             if (calcView) {
                 calcView.style.display = (p === 'calc') ? 'block' : 'none';
                 const f = document.getElementById('calc-iframe');
-                if (p === 'calc' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
+                if (p === 'calc' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src + '?v=' + Date.now());
             }
             const nb = document.getElementById('nav-calc');
             if (nb) nb.className = (p === 'calc') ? 'active' : 'inactive';
@@ -4590,14 +4590,14 @@ function pl_unmergeItem() {
             if (ovView) {
                 ovView.style.display = (p === 'overview') ? 'block' : 'none';
                 const f = document.getElementById('overview-iframe');
-                if (p === 'overview' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
+                if (p === 'overview' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src + '?v=' + Date.now());
             }
             const nb = document.getElementById('nav-overview');
             if (nb) nb.className = (p === 'overview') ? 'active' : 'inactive';
         };
         if (localStorage.getItem('lastPage') === 'overview') showPage('overview');
         // 다른 탭 보고 있어도 잠깐 뒤에 미리 불러둬서 OVERVIEW 누르면 바로 뜨게
-        const ovPre=()=>{const f=document.getElementById('overview-iframe');if(f&&!f.getAttribute('src'))f.setAttribute('src',f.dataset.src);};
+        const ovPre=()=>{const f=document.getElementById('overview-iframe');if(f&&!f.getAttribute('src'))f.setAttribute('src',f.dataset.src+'?v='+Date.now());};
         if('requestIdleCallback' in window)requestIdleCallback(ovPre,{timeout:4000});else setTimeout(ovPre,2500);
     }, 490);
 </script>
@@ -4623,7 +4623,7 @@ function pl_unmergeItem() {
             if (issuesView) {
                 issuesView.style.display = (p === 'issues') ? 'block' : 'none';
                 const f = document.getElementById('issues-iframe');
-                if (p === 'issues' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src); // 처음 열 때만 로드
+                if (p === 'issues' && f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src + '?v=' + Date.now()); // 처음 열 때만 로드
             }
             const nb = document.getElementById('nav-issues');
             if (nb) nb.className = (p === 'issues') ? 'active' : 'inactive';
