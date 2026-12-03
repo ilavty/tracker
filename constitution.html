@@ -466,7 +466,7 @@ function hideBar(){bar.classList.remove('on');}
 let st=0;
 document.addEventListener('selectionchange',()=>{clearTimeout(st);st=setTimeout(()=>{
   const sel=window.getSelection();
-  if(document.body.classList.contains('pen')||!sel.rangeCount||sel.isCollapsed||!document.getElementById('doc').contains(sel.anchorNode)||document.querySelector('.med')&&document.querySelector('.med').contains(sel.anchorNode)){hideBar();return;}
+  if(!document.body.classList.contains('pen')||document.body.classList.contains('pen')||!sel.rangeCount||sel.isCollapsed||!document.getElementById('doc').contains(sel.anchorNode)||document.querySelector('.med')&&document.querySelector('.med').contains(sel.anchorNode)){hideBar();return;}
   const r=sel.getRangeAt(0).getBoundingClientRect();
   bar.classList.add('on');
   const bw=bar.offsetWidth,bh=bar.offsetHeight;
