@@ -36,8 +36,6 @@ video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;bac
   #dock .b{width:36px;height:36px;border-radius:18px}
   #dock .b svg{width:19px;height:19px}
   #toast{bottom:calc(env(safe-area-inset-bottom) + 24px)}
-  #sheet{left:50%;right:auto;width:min(560px,92vw);max-height:92vh;transform:translate(-50%,105%)}
-  #sheet.open{transform:translate(-50%,0)}
 }
 #bFs{width:36px;height:36px;border-radius:18px}
 #tm{font-weight:700;font-size:26px;letter-spacing:.5px;color:var(--sky);display:flex;align-items:center;gap:8px;min-width:0}
@@ -51,6 +49,14 @@ video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;bac
 .b svg .f{fill:currentColor;stroke:none}
 #sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);z-index:20;transform:translateY(105%);transition:transform .25s;max-height:78vh;overflow:auto;touch-action:pan-y}
 #sheet.open{transform:none}
+@media (orientation:landscape) and (max-height:520px){
+  #sheet{left:50%;right:auto;width:min(720px,92vw);max-height:94vh;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);border-radius:18px 18px 0 0;transform:translate(-50%,105%)}
+  #sheet.open{transform:translate(-50%,0)}
+  #sheet .pill{height:32px;font-size:12px}
+  #sheet .h{margin:8px 0 4px}
+  #sheet .row{margin-bottom:5px}
+  #sheet .row span{font-size:12px}
+}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;display:none}
 #scrim.open{display:block}
 .h{color:var(--sky);font-size:11px;font-weight:700;margin:14px 0 6px}
@@ -103,7 +109,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203i";
+const BUILD = "1203j";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -386,11 +392,11 @@ async function decodeAnim(blob) {
     if (big) await dec.completed;
     const n = dec.tracks.selectedTrack.frameCount;
     if (!(n > 1)) { dec.close(); return null; }
-    const step = Math.max(1, Math.ceil(n / 120)), frames = [];
+    const step = Math.max(1, Math.ceil(n / 100)), frames = [];
     for (let i = 0; i < n; i += step) {
       if (big && (i / step) % 10 === 0) toast(`움짤 줄이는 중… ${Math.round(i / n * 100)}%`);
       const { image } = await dec.decode({ frameIndex: i });
-      const iw = image.displayWidth, ih = image.displayHeight, sc = Math.min(1, 480 / Math.max(iw, ih));
+      const iw = image.displayWidth, ih = image.displayHeight, sc = Math.min(1, 640 / Math.max(iw, ih));
       const bmp = await createImageBitmap(image, { resizeWidth: Math.max(1, Math.round(iw * sc)), resizeHeight: Math.max(1, Math.round(ih * sc)) });
       frames.push({ bmp, dur: Math.max(20, (image.duration || 100000) / 1000) * step });
       image.close();
@@ -406,7 +412,7 @@ async function packAnim(anim) {
   for (const fr of anim.frames) {
     const cv = document.createElement("canvas"); cv.width = fr.bmp.width; cv.height = fr.bmp.height;
     const c = cv.getContext("2d"); c.fillStyle = "#1c1713"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(fr.bmp, 0, 0);
-    out.blobs.push(await new Promise(r => cv.toBlob(r, "image/jpeg", .85))); out.durs.push(fr.dur);
+    out.blobs.push(await new Promise(r => cv.toBlob(r, "image/jpeg", .9))); out.durs.push(fr.dur);
   }
   return out;
 }
@@ -452,7 +458,7 @@ async function decodeGifJs(buf) {
     if (fl & 0x80) { const n = 2 << (fl & 7); gct = d.subarray(p, p + n * 3); p += n * 3; }
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const cx = cv.getContext("2d", { willReadFrequently: true });
-    const sc = Math.min(1, 480 / Math.max(W, H)), ow = Math.max(1, Math.round(W * sc)), oh = Math.max(1, Math.round(H * sc));
+    const sc = Math.min(1, 640 / Math.max(W, H)), ow = Math.max(1, Math.round(W * sc)), oh = Math.max(1, Math.round(H * sc));
     const raw = [];
     let gce = null, pd = null;
     while (p < d.length && raw.length < 600) {
