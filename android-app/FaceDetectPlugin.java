@@ -1,6 +1,17 @@
 package com.ilavty.camstudy;
 
+import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentResolver;
+import android.content.Intent;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
 import android.content.ContentValues;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -141,5 +152,79 @@ public class FaceDetectPlugin extends Plugin {
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));
         }
+    }
+
+    /* 갤러리에서 사진·영상을 골라 앱 임시 폴더로 복사해 둔다 (웹뷰 파일선택이 폰에서 읽기 실패하는 문제 우회) */
+    @PluginMethod
+    public void pickFiles(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(call, i, "pickDone");
+    }
+
+    @ActivityCallback
+    private void pickDone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        final Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null) {
+            JSObject o = new JSObject(); o.put("files", new JSArray()); call.resolve(o); return;
+        }
+        ex.execute(() -> {
+            try {
+                java.util.List<Uri> uris = new java.util.ArrayList<>();
+                ClipData cd = data.getClipData();
+                if (cd != null) for (int k = 0; k < cd.getItemCount(); k++) uris.add(cd.getItemAt(k).getUri());
+                else if (data.getData() != null) uris.add(data.getData());
+                ContentResolver cr = getContext().getContentResolver();
+                JSArray arr = new JSArray();
+                for (Uri u : uris) {
+                    String name = "friend";
+                    Cursor c = null;
+                    try {
+                        c = cr.query(u, null, null, null, null);
+                        if (c != null && c.moveToFirst()) { int ix = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (ix >= 0) name = c.getString(ix); }
+                    } catch (Exception ignore) { } finally { if (c != null) c.close(); }
+                    String type = cr.getType(u);
+                    File f = new File(getContext().getCacheDir(), "pick_" + System.nanoTime() + ".bin");
+                    long size = 0;
+                    try (InputStream in = cr.openInputStream(u); FileOutputStream out = new FileOutputStream(f)) {
+                        byte[] buf = new byte[1 << 16]; int n;
+                        while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); size += n; }
+                    }
+                    JSObject o = new JSObject();
+                    o.put("path", f.getAbsolutePath()); o.put("name", name); o.put("type", type == null ? "" : type); o.put("size", size);
+                    arr.put(o);
+                }
+                JSObject r = new JSObject(); r.put("files", arr); call.resolve(r);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    @PluginMethod
+    public void readChunk(PluginCall call) {
+        try {
+            File f = new File(call.getString("path", ""));
+            if (!f.getCanonicalPath().startsWith(getContext().getCacheDir().getCanonicalPath())) { call.reject("경로 오류"); return; }
+            long off = call.getData().optLong("offset", 0); int len = call.getInt("length", 1 << 20);
+            byte[] b = new byte[len];
+            int n;
+            try (RandomAccessFile raf = new RandomAccessFile(f, "r")) { raf.seek(off); n = raf.read(b); }
+            if (n < 0) n = 0;
+            JSObject o = new JSObject(); o.put("data", Base64.encodeToString(b, 0, n, Base64.NO_WRAP)); o.put("n", n); call.resolve(o);
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void deleteFile(PluginCall call) {
+        try {
+            File f = new File(call.getString("path", ""));
+            if (f.getCanonicalPath().startsWith(getContext().getCacheDir().getCanonicalPath())) f.delete();
+        } catch (Exception ignore) { }
+        call.resolve();
     }
 }

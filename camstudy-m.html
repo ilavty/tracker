@@ -103,7 +103,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203h";
+const BUILD = "1203i";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -571,6 +571,22 @@ async function loadFriends() {
     }
     render();
   } catch (e) {}
+}
+/* 앱(안드로이드)에서는 웹뷰 파일선택이 읽기 실패하는 폰이 있어, 네이티브로 골라 복사한 파일을 읽어 온다 */
+async function nativePick() {
+  const r = await FD().pickFiles(), out = [];
+  for (const p of (r.files || [])) {
+    let blob = null;
+    try { const res = await fetch(Capacitor.convertFileSrc(p.path)); if (!res.ok) throw new Error("fetch " + res.status); blob = await res.blob(); }
+    catch (e) {
+      const parts = []; let off = 0;
+      while (off < p.size) { const c = await FD().readChunk({ path: p.path, offset: off, length: 1 << 20 }); if (!c.n) break; parts.push(Uint8Array.from(atob(c.data), ch => ch.charCodeAt(0))); off += c.n; }
+      blob = new Blob(parts);
+    }
+    FD().deleteFile({ path: p.path }).catch(() => {});
+    out.push(new File([blob], p.name || "friend", { type: p.type || blob.type || "" }));
+  }
+  return out;
 }
 /* 폰 갤러리 사진을 안전하게 읽어 작은 사본으로 만든다 (앱에서 파일이 바로 저장 안 되는 문제 방지) */
 async function normalizeImage(file, keepAlpha) {
@@ -1151,10 +1167,16 @@ function friendSheet() {
     <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기). 사진을 눌러 대표 친구를 바꿔요. 위아래: 화면을 나눠서 친구들과 내가 한쪽씩 차지해요.</div>
     <input type="file" id="fFile" accept="image/*,video/*,.gif" multiple hidden>`);
   const refresh = () => { $("#fl").innerHTML = thumbs(); };
-  $("#fAdd").onclick = () => $("#fFile").click();
+  const afterAdd = async fl => { for (const f of fl) await addFriend(f); if (S.flay === "off" && friendImgs.length) { S.flay = "pip"; persistSettings(); } friendSheet(); render(); };
+  $("#fAdd").onclick = async () => {
+    if (!NATIVE || !FD()) return $("#fFile").click();
+    let fl = null;
+    try { fl = await nativePick(); } catch (e) { toast("폰 갤러리 열기 실패 (" + (e && (e.message || e.name) || "?") + ") · 다른 방법으로 열어요 · v" + BUILD); return $("#fFile").click(); }
+    if (fl.length) afterAdd(fl);
+  };
   const fvSet = () => { const rf = repFriend(); if (!rf) return; S.fv = S.fv || {}; S.fv[rf.id] = { z: $("#fz").value / 100, x: $("#fx").value / 100, y: $("#fy").value / 100 }; $("#fzl").textContent = $("#fz").value + "%"; persistSettings(); render(); };
   ["#fz", "#fx", "#fy"].forEach(q => { const el = $(q); if (el) el.oninput = fvSet; });
-  $("#fFile").onchange = async e => { const fl = [...e.target.files]; for (const f of fl) await addFriend(f); if (S.flay === "off" && friendImgs.length) { S.flay = "pip"; persistSettings(); } friendSheet(); render(); };
+  $("#fFile").onchange = e => afterAdd([...e.target.files]);
   sheet.onclick = async e => {
     const t = e.target.dataset || {};
     if (t.l) { S.flay = t.l; persistSettings(); render(); friendSheet(); }
