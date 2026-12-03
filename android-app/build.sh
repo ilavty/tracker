@@ -29,7 +29,7 @@ sc = "\n    signingConfigs {\n        debug {\n            storeFile file('" + k
 s = re.sub(r"android \{", lambda m_: "android {" + sc, s, 1)
 g.write_text(s)
 m = pathlib.Path("android/app/src/main/AndroidManifest.xml"); t = m.read_text()
-t = t.replace("</manifest>", '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>')
+t = t.replace("</manifest>", '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n</manifest>')
 m.write_text(t)
 PY
 
