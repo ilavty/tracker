@@ -1329,12 +1329,12 @@ function edRenderItems(focusIdx) {
   ED.items.forEach((it, i) => {
     const row = document.createElement('div'); row.className = 'edrow';
     row.innerHTML = `
-      <input class="inp lab-in" placeholder="라벨" value="${esc(it.label)}" style="font-weight:600;color:var(--navy)">
+      <textarea class="inp lab-in" rows="1" placeholder="라벨" style="font-weight:600;color:var(--navy);resize:none;overflow:hidden">${esc(it.label)}</textarea>
       <textarea class="inp txt-in" rows="1" placeholder="내용">${esc(it.text)}</textarea>
       <div class="ops"><button class="ibtn" title="앞뒤 바꾸기">⇄</button><button class="ibtn stkb" title="라벨 아래로 내리기" style="${it.stk ? 'background:var(--navy);color:#fff' : ''}">⇣</button><button class="ibtn" title="위로">↑</button><button class="ibtn" title="아래로">↓</button><button class="ibtn" title="삭제" style="color:var(--red)">✕</button></div>
       <div class="tp" style="grid-column:2/3"></div>`;
     const [lab, txt] = [row.querySelector('.lab-in'), row.querySelector('.txt-in')];
-    lab.oninput = () => it.label = lab.value;
+    lab.oninput = () => { if (/\n/.test(lab.value)) lab.value = lab.value.replace(/\s*\n+\s*/g, ' '); it.label = lab.value; autoGrow(lab); };
     lab.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); txt.focus(); } };
     txt.oninput = () => { it.text = txt.value; autoGrow(txt); };
     txt.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && i === ED.items.length - 1 && txt.value.trim()) { e.preventDefault(); edAddItem(); } };
@@ -1346,7 +1346,7 @@ function edRenderItems(focusIdx) {
     del.onclick = () => { ED.items.splice(i, 1); if (!ED.items.length) ED.items.push({ id: uid(), label: '', text: '', tags: [] }); edRenderItems(); };
     tagPicker(row.querySelector('.tp'), it.tags);
     box.appendChild(row);
-    setTimeout(() => autoGrow(txt), 0);
+    setTimeout(() => { autoGrow(txt); autoGrow(lab); }, 0);
     if (focusIdx === i) setTimeout(() => lab.focus(), 20);
   });
 }
