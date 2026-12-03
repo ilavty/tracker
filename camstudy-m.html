@@ -477,14 +477,16 @@ function paint(c, w, h, withVideo, ui) {
   }
   if (S.tab) {
     const it = S.items.tab, ww = it.fw * w, sc = ww / 300;
-    const hsMax = Math.max(.25, (h * 0.94 - 46 * sc) / (24 * 11.2 * sc));   // 화면 높이를 넘지 않게
-    const hs = Math.min(it.hs || 1, hsMax), ty = Math.max(0, Math.min(it.fy * h, h - (46 + 24 * 11.2 * hs) * sc));
+    const hs = tabHs(w, h), ty = Math.max(0, Math.min(it.fy * h, h - (46 + 24 * 11.2 * hs) * sc));
     const th = drawTable(c, it.fx * w, ty, ww, hs);
     b.tab = { x: it.fx * w, y: ty, w: ww, h: th };
     if (ui) {
       const gx = b.tab.x + ww - 6, gy = b.tab.y + th - 6;
       c.save(); c.fillStyle = "rgba(190,233,242,.9)"; c.beginPath(); c.arc(gx, gy, 7, 0, 7); c.fill();
       c.strokeStyle = "#1c1713"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(gx - 3, gy + 1.5); c.lineTo(gx + 1.5, gy - 3); c.stroke(); c.restore();
+      c.save(); c.fillStyle = "rgba(190,233,242,.85)";      // 가장자리 손잡이: 오른쪽=가로만, 아래=세로만
+      rr(c, b.tab.x + ww - 3, b.tab.y + th / 2 - 14, 6, 28, 3); c.fill();
+      rr(c, b.tab.x + ww / 2 - 14, b.tab.y + th - 3, 28, 6, 3); c.fill(); c.restore();
     }
   }
   if (S.plan !== "off" && planData) {
@@ -505,7 +507,12 @@ function render() {
 
 /* ───────── 끌기·확대 ───────── */
 const ptrs = new Map(); let drag = null;
-function boxHs() { const sc = (S.items.tab.fw * W) / 300; return Math.min(S.items.tab.hs || 1, Math.max(.25, (H * 0.94 - 46 * sc) / (24 * 11.2 * sc))); }
+/* 타임테이블 세로 배율: 가로와 따로 움직이도록 높이를 화면 높이 비율(fh)로 저장한다 (예전 hs 설정도 그대로 읽는다) */
+function tabHs(w, h) {
+  const it = S.items.tab, sc = (it.fw * w) / 300, hsMax = Math.max(.25, (h * 0.94 - 46 * sc) / (24 * 11.2 * sc));
+  const want = it.fh ? (it.fh * h / sc - 46) / (24 * 11.2) : (it.hs || 1);
+  return Math.min(Math.max(.25, want), hsMax);
+}
 function hit(x, y) {
   for (const k of ["text", "friend", "plan", "tab"]) { const b = boxes[k]; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return k; }
   return null;
@@ -515,9 +522,14 @@ ov.addEventListener("pointerdown", e => {
   ov.setPointerCapture(e.pointerId);
   if (ptrs.size === 1) {
     const tb = boxes.tab;
-    if (tb && Math.hypot(e.clientX - (tb.x + tb.w - 6), e.clientY - (tb.y + tb.h - 6)) < 26) {
-      drag = { k: "tab", rs: true, sx: e.clientX, sy: e.clientY, w0: tb.w, h0: tb.h, hs0: boxHs() };
-      return;
+    if (tb) {
+      const nearR = Math.abs(e.clientX - (tb.x + tb.w)) < 18 && e.clientY > tb.y + 20 && e.clientY < tb.y + tb.h - 20;
+      const nearB = Math.abs(e.clientY - (tb.y + tb.h)) < 18 && e.clientX > tb.x + 20 && e.clientX < tb.x + tb.w - 20;
+      const corner = Math.hypot(e.clientX - (tb.x + tb.w - 6), e.clientY - (tb.y + tb.h - 6)) < 26;
+      if (corner || nearR || nearB) {      // 모서리=가로·세로 같이, 오른쪽 가장자리=가로만, 아래 가장자리=세로만
+        drag = { k: "tab", rs: corner ? "both" : nearR ? "w" : "h", sx: e.clientX, sy: e.clientY, w0: tb.w, h0: tb.h };
+        return;
+      }
     }
     const k = hit(e.clientX, e.clientY);
     if (k === "friend") { drag = { k, sx: e.clientX, sy: e.clientY, ox: S.items.friend.fx, oy: S.items.friend.fy }; }
@@ -526,6 +538,7 @@ ov.addEventListener("pointerdown", e => {
   } else if (ptrs.size === 2 && drag) {
     const [a, b] = [...ptrs.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y);
     drag.s0 = drag.k === "text" ? S.text.size : S.items[drag.k].fw;
+    if (drag.k === "tab" && boxes.tab) drag.th0 = boxes.tab.h / H;
   }
 });
 ov.addEventListener("pointermove", e => {
@@ -533,14 +546,18 @@ ov.addEventListener("pointermove", e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!drag) return;
   if (drag.rs) {
-    S.items.tab.fw = Math.min(1, Math.max(.12, (drag.w0 + e.clientX - drag.sx) / W));
-    S.items.tab.hs = Math.min(3, Math.max(.25, drag.hs0 * (drag.h0 + e.clientY - drag.sy) / drag.h0));
+    const t = S.items.tab;
+    t.fw = drag.rs === "h" ? drag.w0 / W : Math.min(1, Math.max(.12, (drag.w0 + e.clientX - drag.sx) / W));
+    t.fh = drag.rs === "w" ? drag.h0 / H : Math.min(1, Math.max(.1, (drag.h0 + e.clientY - drag.sy) / H));
     render(); return;
   }
   if (ptrs.size >= 2 && drag.d0) {
     const [a, b] = [...ptrs.values()], r = Math.hypot(a.x - b.x, a.y - b.y) / drag.d0;
     if (drag.k === "text") S.text.size = Math.min(.3, Math.max(.03, drag.s0 * r));
-    else S.items[drag.k].fw = Math.min(1, Math.max(.12, drag.s0 * r));
+    else {
+      S.items[drag.k].fw = Math.min(1, Math.max(.12, drag.s0 * r));
+      if (drag.k === "tab" && drag.th0) S.items.tab.fh = Math.min(1, Math.max(.1, drag.th0 * r));   // 두 손가락은 비율 그대로
+    }
   } else if (ptrs.size === 1) {
     const fx = drag.ox + (e.clientX - drag.sx) / W, fy = drag.oy + (e.clientY - drag.sy) / H;
     if (drag.k === "text") { S.text.fx = fx; S.text.fy = fy; } else { S.items[drag.k].fx = fx; S.items[drag.k].fy = fy; }
