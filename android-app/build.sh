@@ -18,11 +18,15 @@ PKG=android/app/src/main/java/com/ilavty/camstudy
 mkdir -p "$PKG"
 cp "$REPO/android-app/FaceDetectPlugin.java" "$REPO/android-app/MainActivity.java" "$PKG/"
 
+export REPO
 python3 - <<'PY'
 import os, re, pathlib
 g = pathlib.Path("android/app/build.gradle"); s = g.read_text()
 s = s.replace("dependencies {", "dependencies {\n    implementation 'com.google.mlkit:face-detection:16.1.6'", 1)
 s = re.sub(r"versionCode \d+", "versionCode " + os.environ.get("GITHUB_RUN_NUMBER", "1"), s, 1)
+ks = os.environ["REPO"] + "/android-app/debug.keystore"
+sc = "\n    signingConfigs {\n        debug {\n            storeFile file('" + ks + "')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }\n"
+s = re.sub(r"android \{", lambda m_: "android {" + sc, s, 1)
 g.write_text(s)
 m = pathlib.Path("android/app/src/main/AndroidManifest.xml"); t = m.read_text()
 t = t.replace("</manifest>", '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>')
