@@ -103,7 +103,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203c";
+const BUILD = "1203e";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -478,7 +478,30 @@ async function sniffAnim(blob) {
   } catch (e) {}
   return "";
 }
+/* 삼성 갤러리의 움짤은 GIF가 아니라 짧은 영상(mp4/webm)일 때가 많다 */
+async function sniffVideo(blob) {
+  try {
+    const h = new Uint8Array(await blob.slice(0, 12).arrayBuffer()), t = String.fromCharCode(...h);
+    if (t.slice(4, 8) === "ftyp") return "video/mp4";
+    if (h[0] === 0x1A && h[1] === 0x45 && h[2] === 0xDF && h[3] === 0xA3) return "video/webm";
+  } catch (e) {}
+  return "";
+}
+async function mkVideoFriend(id, blob) {
+  const url = URL.createObjectURL(blob), vd = document.createElement("video");
+  vd.muted = true; vd.loop = true; vd.playsInline = true; vd.autoplay = true; vd.setAttribute("playsinline", ""); vd.src = url;
+  vd.style.cssText = "position:fixed;left:0;top:0;width:3px;height:3px;opacity:.02;pointer-events:none;z-index:-1";
+  document.body.appendChild(vd);
+  await new Promise(res => { vd.onloadeddata = res; vd.onerror = res; setTimeout(res, 5000); });
+  try { await vd.play(); } catch (e) {}
+  if (!vd.videoWidth) { vd.remove(); throw Object.assign(new Error("영상을 열 수 없어요"), { name: "VideoError" }); }
+  const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+  const c = cv.getContext("2d"); cover(c, vd, vd.videoWidth, vd.videoHeight, 0, 0, 128, 128);
+  return { id, blob, bmp: await createImageBitmap(cv), url, thumb: cv.toDataURL("image/jpeg", .7), vid: vd };
+}
 async function mkFriend(id, blob) {
+  const vk = await sniffVideo(blob);
+  if (vk) return mkVideoFriend(id, blob.type === vk ? blob : new Blob([blob], { type: vk }));
   const kind = await sniffAnim(blob);
   if (kind && blob.type !== kind) blob = new Blob([blob], { type: kind });
   const f = { id, blob, bmp: await createImageBitmap(blob), url: URL.createObjectURL(blob), anim: kind ? await decodeAnim(blob) : null };
@@ -492,6 +515,7 @@ async function mkFriend(id, blob) {
   return f;
 }
 function fcur(f) {
+  if (f.vid) return f.vid;
   if (f.img) return f.img;
   if (!f.anim) return f.bmp;
   let t = performance.now() % f.anim.total;
@@ -500,14 +524,15 @@ function fcur(f) {
 }
 /* 칸을 채우되(cover), 친구마다 정한 확대(z)·위치(x,y)를 따른다 */
 function coverF(c, f, x, y, w, h) {
-  const b = fcur(f), bw = b.naturalWidth || b.width, bh = b.naturalHeight || b.height;
+  const b = fcur(f), bw = b.naturalWidth || b.videoWidth || b.width, bh = b.naturalHeight || b.videoHeight || b.height;
+  if (!bw || !bh) return;
   const v = (S.fv && S.fv[f.id]) || {}, z = Math.max(1, v.z || 1), ir = bw / bh, rr_ = w / h;
   let sw, sh; if (ir > rr_) { sh = bh; sw = sh * rr_; } else { sw = bw; sh = sw / rr_; }
   sw /= z; sh /= z;
   const cx = (v.x == null ? .5 : v.x) * bw, cy = (v.y == null ? .5 : v.y) * bh;
   c.drawImage(b, Math.max(0, Math.min(bw - sw, cx - sw / 2)), Math.max(0, Math.min(bh - sh, cy - sh / 2)), sw, sh, x, y, w, h);
 }
-setInterval(() => { if (!document.hidden && S.flay !== "off" && friendImgs.some(f => f.anim || f.img)) render(); }, 100);
+setInterval(() => { if (!document.hidden && S.flay !== "off" && friendImgs.some(f => f.anim || f.img || f.vid)) render(); }, 100);
 async function loadFriends() {
   try {
     const st = await tx("readonly", "friends"), keys = await idbReq(st.getAllKeys());
@@ -541,8 +566,12 @@ async function addFriend(file) {
   const id = String(Date.now()) + String(Math.floor(Math.random() * 1000));
   try {
     let blob = null;
-    const kind = await sniffAnim(file);
-    if (kind) {      // 움직이는 사진은 JPG로 바꾸지 않고 그대로 보관
+    const vkind = (await sniffVideo(file)) || (/^video\//.test(file.type) ? file.type : "");
+    const kind = vkind ? "" : await sniffAnim(file);
+    if (vkind) {
+      if (file.size > 40 * 1024 * 1024) { toast("영상이 너무 커요 (40MB 이하)"); return; }
+      blob = new Blob([file], { type: vkind });
+    } else if (kind) {      // 움직이는 사진은 JPG로 바꾸지 않고 그대로 보관
       if (file.size > 25 * 1024 * 1024) toast("움짤이 너무 커요 (25MB 이하)");
       else blob = new Blob([file], { type: kind });
     }
@@ -552,11 +581,17 @@ async function addFriend(file) {
     const nf = await mkFriend(id, blob);
     friendImgs.push(nf);
     const mb = (file.size / 1048576).toFixed(1) + "MB";
-    if (kind && blob.type === kind) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장) · ${mb} · v${BUILD}` : nf.img ? `움직이는 사진으로 넣었어요 · ${mb} · v${BUILD}` : `움직이지 않는 사진으로만 들어갔어요 · ${mb} · v${BUILD}`);
+    if (vkind) toast(`움직이는 영상으로 넣었어요 · ${mb} · v${BUILD}`);
+    else if (kind && blob.type === kind) toast(nf.anim ? `움직이는 사진으로 넣었어요 (${nf.anim.frames.length}장) · ${mb} · v${BUILD}` : nf.img ? `움직이는 사진으로 넣었어요 · ${mb} · v${BUILD}` : `움직이지 않는 사진으로만 들어갔어요 · ${mb} · v${BUILD}`);
     else toast(`GIF가 아닌 사진으로 넣었어요 (${file.type || "종류 모름"} · ${mb}) · v${BUILD}`);
-  } catch (e) { toast("사진을 넣지 못했어요 (" + (e && (e.name || e.message) || "오류") + ")"); }
+  } catch (e) {
+    let hx = "";
+    try { hx = [...new Uint8Array(await file.slice(0, 12).arrayBuffer())].map(x => x.toString(16).padStart(2, "0")).join(" "); } catch (e2) {}
+    toast(`사진을 넣지 못했어요 (${e && (e.name || e.message) || "오류"}) · ${file.type || "종류 모름"} · ${((file.size || 0) / 1048576).toFixed(1)}MB · ${(file.name || "").slice(-14)} · ${hx} · v${BUILD}`);
+  }
 }
 async function delFriend(id) {
+  const df = friendImgs.find(f => f.id === id); if (df && df.vid) { df.vid.pause(); df.vid.remove(); }
   (await tx("readwrite", "friends")).delete(id);
   friendImgs = friendImgs.filter(f => f.id !== id);
   if (S.rep === id) S.rep = null; persistSettings();
@@ -790,7 +825,7 @@ function openSheet(html) { sheet.innerHTML = html; sheet.classList.add("open"); 
 function closeSheet() { sheet.classList.remove("open"); scrim.classList.remove("open"); }
 scrim.onclick = closeSheet;
 let tt = 0;
-function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2400); }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), Math.max(2400, m.length * 110)); }
 
 $("#bTab").onclick = () => { S.tab = !S.tab; $("#bTab").classList.toggle("on", S.tab); persistSettings(); render(); };
 $("#bPlan").onclick = () => {
@@ -1066,7 +1101,7 @@ async function buildCsm(daysSel, onp) {
 
 /* ───────── 친구 ───────── */
 function friendSheet() {
-  const thumbs = () => friendImgs.map(f => `<div style="position:relative"><img data-r="${f.id}" src="${f.url}" style="width:64px;height:64px;object-fit:cover;border-radius:12px;${repFriend() && repFriend().id === f.id ? "outline:2px solid " + SKY + ";" : ""}"><button data-d="${f.id}" style="position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:11px;border:0;background:#fff;color:#1c1713;font-size:13px;line-height:22px;padding:0">×</button></div>`).join("");
+  const thumbs = () => friendImgs.map(f => `<div style="position:relative"><img data-r="${f.id}" src="${f.thumb || f.url}" style="width:64px;height:64px;object-fit:cover;border-radius:12px;${repFriend() && repFriend().id === f.id ? "outline:2px solid " + SKY + ";" : ""}"><button data-d="${f.id}" style="position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:11px;border:0;background:#fff;color:#1c1713;font-size:13px;line-height:22px;padding:0">×</button></div>`).join("");
   openSheet(`<div class="h">친구 화면</div>
     <div class="row">${[["off", "끄기"], ["pip", "작게"], ["split", "분할"]].map(([k, t]) => `<button class="pill ${S.flay === k ? "on" : ""}" data-l="${k}">${t}</button>`).join("")}</div>
     <div class="h">내 위치 (분할일 때)</div>
@@ -1080,7 +1115,7 @@ function friendSheet() {
       <div class="row"><span style="width:44px">좌우</span><input type="range" id="fx" min="0" max="100" value="${Math.round((v.x == null ? .5 : v.x) * 100)}"></div>
       <div class="row"><span style="width:44px">상하</span><input type="range" id="fy" min="0" max="100" value="${Math.round((v.y == null ? .5 : v.y) * 100)}"></div>`; })()}
     <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기). 사진을 눌러 대표 친구를 바꿔요. 위아래: 화면을 나눠서 친구들과 내가 한쪽씩 차지해요.</div>
-    <input type="file" id="fFile" accept="image/*,.gif" multiple hidden>`);
+    <input type="file" id="fFile" accept="image/*,video/*,.gif" multiple hidden>`);
   const refresh = () => { $("#fl").innerHTML = thumbs(); };
   $("#fAdd").onclick = () => $("#fFile").click();
   const fvSet = () => { const rf = repFriend(); if (!rf) return; S.fv = S.fv || {}; S.fv[rf.id] = { z: $("#fz").value / 100, x: $("#fx").value / 100, y: $("#fy").value / 100 }; $("#fzl").textContent = $("#fz").value + "%"; persistSettings(); render(); };
