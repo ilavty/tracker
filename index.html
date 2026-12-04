@@ -288,9 +288,9 @@ document.addEventListener('DOMContentLoaded', () => { window.__bootDone = true; 
         .chrono-modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.8); backdrop-filter: blur(4px); z-index: 9999; justify-content: center; align-items: center; }
         .chrono-modal-content { background: #fff; border: 2px solid var(--primary-blue); padding: 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
         
-        #quick-add-modal .chrono-modal-content { width: 900px; max-width: 95vw; display: flex; flex-direction: column; max-height: 85vh; padding: 25px;}
+        #quick-add-modal .chrono-modal-content { width: 1120px; max-width: 95vw; display: flex; flex-direction: column; max-height: 85vh; padding: 25px;}
         .qa-rows-container { overflow-y: auto; overflow-x: auto; flex: 1; padding-right: 5px; margin-bottom: 15px; min-height: 400px;}
-        .qa-row-grid { display: grid; grid-template-columns: 60px 60px 2.5fr 1.5fr 1.5fr; gap: 10px; align-items: center; min-width: 750px; margin-bottom: 10px; text-align: center;}
+        .qa-row-grid { display: grid; grid-template-columns: 78px 60px 2.2fr 60px 70px 70px 1.4fr 84px 66px 36px; gap: 8px; align-items: center; min-width: 1090px; margin-bottom: 10px; text-align: center;}
         .qa-input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.95rem; font-weight: 500; outline: none; transition: 0.2s; width: 100%; box-sizing: border-box;}
         
         .qz-filter-group { margin-bottom: 20px; }
@@ -1182,7 +1182,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             <h3 style="font-family:'Montserrat', sans-serif !important; font-weight:800; margin-bottom:20px; text-align:center; font-size:1.5rem; color:var(--primary-blue);">Quick Add</h3>
             <div class="qa-rows-container" id="qa-scroll-area">
                 <div class="qa-row-grid" style="font-weight:700; color:var(--grey-text); border-bottom:1px solid #ccc; padding-bottom:8px;">
-                    <div>연도</div><div>월.일</div><div>이름 (필수)</div><div>키워드(콤마)</div><div>과목</div>
+                    <div>연도</div><div>월.일</div><div>이름 (필수)</div><div>발효</div><div>한국가입</div><div>한국발효</div><div>키워드(콤마)</div><div>중요도</div><div>과목</div><div>암기</div>
                 </div>
                 <div id="qa-rows-container-inner"></div>
             </div>
@@ -2045,14 +2045,14 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         function addInlineTag() { let v = document.getElementById('inline-tag-new').value.trim(); if(!v) return; toggleInlineTag(v); document.getElementById('inline-tag-new').value=''; }
 
         function openQuickAdd(e) { if(e) e.stopPropagation(); let c = document.getElementById('qa-rows-container-inner'); c.innerHTML=''; for(let i=0; i<3; i++) addQaRow(); document.getElementById('quick-add-modal').style.display='flex'; }
-        function addQaRow() { let c = document.getElementById('qa-rows-container-inner'); if(c.children.length>=15) return alert("너무 많으면 느려질 수 있습니다."); c.innerHTML += `<div class="qa-row-grid"><input type="number" class="qa-input qa-yr" placeholder="연도"><input type="text" class="qa-input qa-dt" placeholder="월.일"><input type="text" class="qa-input qa-nm" placeholder="이름 (필수)"><input type="text" class="qa-input qa-kw" placeholder="키워드"><input type="text" class="qa-input qa-sb" placeholder="과목" value="국제정치학"></div>`; }
+        function addQaRow() { let c = document.getElementById('qa-rows-container-inner'); if(c.children.length>=15) return alert("너무 많으면 느려질 수 있습니다."); c.insertAdjacentHTML('beforeend', `<div class="qa-row-grid"><input type="number" class="qa-input qa-yr" placeholder="연도"><input type="text" class="qa-input qa-dt" placeholder="월.일"><input type="text" class="qa-input qa-nm" placeholder="이름 (필수)"><input type="text" class="qa-input qa-ef" placeholder="발효"><input type="text" class="qa-input qa-kj" placeholder="가입"><input type="text" class="qa-input qa-kf" placeholder="발효"><input type="text" class="qa-input qa-kw" placeholder="키워드"><select class="qa-input qa-im"><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option></select><select class="qa-input qa-sb"><option>IR</option><option>IL</option></select><input type="checkbox" class="qa-tg" checked style="width:18px;height:18px;justify-self:center;"></div>`); }
         function submitQuickAdd() { 
             pushUndoState(); let count = 0; 
             document.querySelectorAll('.qa-row-grid').forEach(row => { 
                 let yInput = row.querySelector('.qa-yr'); let nInput = row.querySelector('.qa-nm');
                 if(!yInput || !nInput) return;
                 let y = yInput.value; let n = nInput.value; 
-                if(y && n) { chronoEvents.push({ id: Date.now()+Math.random(), year: parseInt(y), date: row.querySelector('.qa-dt').value, name: n, keywords: row.querySelector('.qa-kw').value, subject: row.querySelector('.qa-sb').value, importance:1, correctCount:0, target:true }); count++; } 
+                if(y && n) { chronoEvents.push({ id: Date.now()+Math.random(), year: parseInt(y), date: row.querySelector('.qa-dt').value, name: n, keywords: row.querySelector('.qa-kw').value.trim(), subject: row.querySelector('.qa-sb').value, effect: row.querySelector('.qa-ef').value.trim(), korJoin: row.querySelector('.qa-kj').value.trim(), korEffect: row.querySelector('.qa-kf').value.trim(), importance: parseInt(row.querySelector('.qa-im').value)||1, correctCount:0, target: row.querySelector('.qa-tg').checked }); count++; } 
             }); 
             if(count > 0) { saveDataToFirebase(); renderTimeline(); } closeAllModals(); 
         }
