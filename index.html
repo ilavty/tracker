@@ -1038,6 +1038,11 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                     <h3 style="font-weight:700; margin-bottom:10px;">CSV 대량 업로드</h3>
                     <p style="font-size:0.85rem; color:#666; margin-bottom:15px;">이름, 연도, 월.일, 발효, 한국가입, 한국발효, 과목, 키워드, 중요도, 암기대상 자동인식 · 올리기 전에 미리보기에서 과목·키워드·암기대상 수정 가능<br>암기대상 칸: 비우거나 O → 암기대상 / No·X·0 → 제외 (칸이 없으면 전부 암기대상)</p>
                     <input type="file" id="csv-upload" accept=".csv" style="font-size:0.9rem;">
+                    <div style="margin-top:14px; border-top:1px dashed #ddd; padding-top:14px;">
+                        <div style="font-size:0.85rem; font-weight:700; margin-bottom:6px;">엑셀·넘버스에서 복사해서 붙여넣기</div>
+                        <textarea id="csv-paste" rows="4" style="width:100%; border:1px solid #ccc; border-radius:4px; padding:8px; font-size:0.82rem; resize:vertical; box-sizing:border-box; font-family:inherit;"></textarea>
+                        <div style="margin-top:8px;"><button class="chrono-btn primary" style="font-size:0.8rem; padding:0 16px; height:30px;" onclick="readCSVPaste()">읽기</button></div>
+                    </div>
                 </div>
                 
                 <div style="background:rgba(0,0,0,0.02); padding:20px; border-radius:8px; border:1px dashed #ccc;">
@@ -2206,7 +2211,9 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         function processCSVText(text) {
             let lines = text.replace(/^\ufeff/, '').split(/\r?\n/).filter(x=>x.trim()!==''); 
             if(lines.length === 0) return;
-            let h = parseCSV(lines[0]);
+            const rowP = l => l.includes('\t') ? l.split('\t').map(x=>x.trim().replace(/^"(.*)"$/, '$1')) : parseCSV(l);
+            if (lines[0].includes('\t') && !(lines[0].includes('이름') && /연도|년도/.test(lines[0]))) lines.unshift('이름\t연도\t월.일\t발효\t한국가입\t한국발효\t키워드\t중요도\t과목\t암기대상');
+            let h = rowP(lines[0]);
             
             const findIdx = (kws) => h.findIndex(x => x && kws.some(k => x.includes(k)));
             
@@ -2222,7 +2229,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             pendingCSVData = { newItems: [], conflictItems: [] };
             
             for(let i=1; i<lines.length; i++) {
-                let c = parseCSV(lines[i]); if(c.length<2) continue; 
+                let c = rowP(lines[i]); if(c.length<2) continue; 
                 let n = c[m.nm]; let y = parseInt(c[m.yr]); 
                 if(!n||isNaN(y)) continue;
                 
@@ -2248,6 +2255,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         }
 
         // 암기대상 칸: 비워두거나 O/Yes/1 등 → 암기대상, No/X/0/아니오 → 제외
+        function readCSVPaste() { const ta = document.getElementById('csv-paste'); if (!ta || !ta.value.trim()) return; processCSVText(ta.value); ta.value = ''; }
         function csvTagOn(v) { v = String(v||'').trim().toLowerCase(); return !['no','n','x','×','✕','false','0','아니오','아니요','아니','제외','미대상'].includes(v); }
         function csvRows() { return [...pendingCSVData.newItems.map(it=>({it,isNew:true})), ...pendingCSVData.conflictItems.map(it=>({it,isNew:false}))]; }
         function csvEsc(v) { return String(v==null?'':v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
