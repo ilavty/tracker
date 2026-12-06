@@ -88,6 +88,7 @@ body.full .hint{display:none}
   #font{max-width:84px}
 }
 @media (max-width:900px){.tools{gap:4px}.seg button{padding:7px 8px}.zoom button{padding:7px 6px}.ctl input[type=range]{width:32px}#font{max-width:72px}}
+@media (max-width:900px){header{gap:5px;padding:8px 8px}header>.tabs,header>#tabs{flex:1 1 100%;order:9}.tools{flex-wrap:nowrap;gap:3px}.btn{padding:7px 8px}#modeSeg button,#bsel button{padding:7px 5px!important}.zoom button{padding:7px 3px!important}.zoom #zVal{min-width:30px!important}#more,.more,#share,#export,#fsBtn,#undo{padding-left:5px!important;padding-right:5px!important;min-width:0!important}#hca,#bcol,#hcb{width:22px}.zoom span,.zoom input{min-width:0}#lostBtn{padding:7px 6px}}
 .hint b{color:var(--brown);font-weight:700}
 #wrap{display:flex;align-items:flex-start}
 #tabs{flex-basis:100%;display:flex;align-items:flex-end;gap:4px;overflow-x:auto;margin:2px -14px -1px;padding:0 14px;position:relative;z-index:1}
@@ -137,8 +138,8 @@ body.text .ov{cursor:text}
 .pno{position:absolute;right:0;bottom:-19px;font-size:11px;color:#aaa}
 .blank{position:absolute;background:var(--bcol);cursor:move}
 .blank.hl{mix-blend-mode:multiply;opacity:.6}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
-#bsel .dot{margin:0}
+.dot{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0;vertical-align:-2px;border:1px solid rgba(0,0,0,.18)}
+#modeSeg button,#bsel button{padding:8px 11px}
 .hcs{gap:3px}
 .blank.cell{background:var(--bcol)}
 .pimg{position:absolute;cursor:move}
@@ -237,7 +238,7 @@ body.dragover #empty{background:var(--sky2)}
   <div id="fname" class="hidden"></div><div id="sync" title="저장 상태"></div>
   <div class="tools">
     <label class="btn">열기<input type="file" accept="application/pdf,.pdf" id="file" multiple hidden></label>
-    <div class="seg"><button data-m="box" class="on">▢ 빈칸</button><button data-m="hla"><i class="dot" style="background:var(--hca)"></i>학자</button><button data-m="hlb"><i class="dot" style="background:var(--hcb)"></i>문서·조약</button><button data-m="text">T 글자</button></div>
+    <div class="seg" id="modeSeg"><button data-m="box" class="on" title="빈칸 (B)"><i class="dot" style="background:var(--bcol)"></i></button><button data-m="hla" title="학자 형광펜 (H)"><i class="dot" style="background:var(--hca)"></i></button><button data-m="hlb" title="문서·조약 형광펜 (J)"><i class="dot" style="background:var(--hcb)"></i></button><button data-m="text" title="글자 (T)">T</button></div>
     <div class="seg" id="bsel" title="새 빈칸 색 (선택한 빈칸도 바뀜)"><button data-k="" class="on"><i class="dot" style="background:var(--bcol)"></i></button><button data-k="a"><i class="dot" style="background:var(--hca)"></i></button><button data-k="b"><i class="dot" style="background:var(--hcb)"></i></button></div>
     <label class="ctl hcs" title="색 설정 (빈칸 기본 · 학자 · 문서·조약)"><input type="color" id="bcol"><input type="color" id="hca"><input type="color" id="hcb"></label>
     <div class="more" id="setWrap"><button class="btn" id="setBtn" title="높이 · 여백 · 글자 설정">설정 ▾</button>
