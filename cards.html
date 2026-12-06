@@ -1426,7 +1426,7 @@ function parseBulk(text, mode) {
       let body = raw.replace(bullet, '');
       const t = parseTagsTail(body); body = t.text;
       let label = '', txt = body;
-      const m = body.match(/^([^:：]{1,24})\s*[:：]\s*([\s\S]*)$/);
+      const m = body.match(/^([\s\S]*?)\s*\$\$\s*([\s\S]*)$/);
       if (m) { label = m[1].trim(); txt = m[2].trim(); }
       last = { label, text: txt, tags: t.tags }; cur.items.push(last);
     } else if (/^\s{2,}|^\t/.test(raw) && last) {
