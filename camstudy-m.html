@@ -14,6 +14,7 @@
 @font-face{font-family:"Paperlogy";src:url("fonts/Paperlogy-5Medium.ttf") format("truetype");font-weight:500}
 @font-face{font-family:"Paperlogy";src:url("fonts/Paperlogy-6SemiBold.ttf") format("truetype");font-weight:600}
 @font-face{font-family:"Paperlogy";src:url("fonts/Paperlogy-7Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"Montserrat";src:url("fonts/Montserrat-SemiBold.ttf") format("truetype");font-weight:600}
 :root{--bg:#1c1713;--sky:#BEE9F2;--card:#2a211b;--line:#4a4039}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:none}
 *::-webkit-scrollbar{display:none}
@@ -68,6 +69,8 @@ video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;bac
 select,textarea,input[type=text]{width:100%;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:10px 12px;color:#fff;font:inherit;font-size:14px}
 select option{color:#000}
 textarea{resize:none;height:64px}
+input[type=number]{width:72px;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:9px 10px;color:#fff;font:inherit;font-size:14px;text-align:center}
+input[type=color]{width:44px;height:38px;border:0;padding:0;background:none;flex:none}
 input[type=range]{flex:1;accent-color:var(--sky)}
 .dim{color:rgba(255,255,255,.6);font-size:12px;line-height:1.5}
 #prog{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;display:none;margin:10px 0}
@@ -87,6 +90,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
   <div id="bar">
     <div id="tm"><span id="dot"></span><span id="clock">00:00:00</span></div>
     <div id="sp"></div>
+    <button class="b" id="bTimer" aria-label="타이머" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6"/><path d="M10 11V7.5M8 3h4"/></svg></button>
     <button class="b" id="bAdj" aria-label="화면 보정" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 14h13"/><circle cx="7" cy="6" r="2" fill="#1c1713"/><circle cx="13" cy="14" r="2" fill="#1c1713"/></svg></button>
     <button class="b" id="bFs" aria-label="전체화면"><svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button>
   </div>
@@ -109,7 +113,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1203k";
+const BUILD = "1206a";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -130,6 +134,8 @@ if (!S.facing) S.facing = "user";
 if (!S.flay) S.flay = "off";
 if (!S.text.wt) S.text.wt = 700;
 if (S.keepClock == null) S.keepClock = true;
+if (!S.timer) S.timer = { on: false, study: 25, brk: 5, style: "dark", pick: "#2a211b", alpha: 1, same: true, wash: "dark", imgS: "", imgB: "" };
+if (!S.items.timer) S.items.timer = { fx: .5, fy: .5, fw: .44 };
 if (!S.adj) S.adj = { mirror: true, bright: 0, contrast: 100, sat: 100, warm: 0 };
 let DAYS = load("csm_days", {});          // { "2026-11-24": [144 cells of seconds] }
 function persistSettings() { save("csm_settings", S); }
@@ -353,6 +359,166 @@ function drawText(c, w, h) {
   c.restore();
   return { x, y, w: maxw, h: lines.length * px * 1.2 };
 }
+
+/* ───────── 타이머 (공부 / 쉬는 시간) ───────── */
+const TM_FONT = '"Montserrat", "Paperlogy", system-ui, sans-serif';
+const TM = { phase: "study", running: false, t0: 0, acc: 0, done: false };
+let fvEdit = false, tmHide = false, tmPicking = null;
+const tmDur = () => (TM.phase === "study" ? S.timer.study : S.timer.brk) * 60;
+const tmElapsed = () => Math.min(tmDur(), TM.acc + (TM.running ? (Date.now() - TM.t0) / 1000 : 0));
+const tmRemain = () => Math.max(0, tmDur() - tmElapsed());
+let audioCtx = null;
+function unlockAudio() { try { const A = window.AudioContext || window.webkitAudioContext; if (!audioCtx && A) audioCtx = new A(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }
+function ding() {
+  try {
+    if (audioCtx) {
+      const t = audioCtx.currentTime;
+      [[1046, 0], [1568, .16]].forEach(([f, d]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + 1.1);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 1.2);
+      });
+    }
+  } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([220, 110, 220]); } catch (e) {}
+}
+function tmStarted(phase) {     // 공부 타이머 시작 → 기록 꺼져 있으면 시작 / 휴식 타이머 시작 → 기록 켜져 있으면 끝
+  if (phase === "study" && !running) setRun(true);
+  else if (phase === "break" && running) setRun(false);
+}
+function tmToggle() {
+  if (TM.done) { TM.done = false; return; }
+  if (TM.running) { TM.acc = tmElapsed(); TM.running = false; }
+  else { TM.t0 = Date.now(); TM.running = true; unlockAudio(); tmStarted(TM.phase); }
+}
+function tmSkip() { TM.done = false; TM.phase = TM.phase === "study" ? "break" : "study"; TM.acc = 0; TM.t0 = Date.now(); if (TM.running) tmStarted(TM.phase); }
+function tmReset() { TM.done = false; TM.phase = "study"; TM.running = false; TM.acc = 0; }
+function tmTick() {     // 시간이 다 되면 멈추고 다음 단계를 준비해 둔다 (눌러야 시작)
+  if (TM.running && tmElapsed() >= tmDur()) {
+    TM.phase = TM.phase === "study" ? "break" : "study"; TM.acc = 0; TM.running = false; TM.done = true; ding(); return true;
+  }
+  return false;
+}
+function tmData() {
+  if (TM.done) { const k = .5 - .5 * Math.cos(Date.now() / 1000 * 2 * Math.PI / 1.6); return { txt: "00:00", label: "DONE", frac: 0, brk: TM.phase === "study", done: true, pulse: Math.round(k * 8) / 8 }; }
+  const rem = tmRemain(), sec = Math.ceil(rem - 1e-6), brk = TM.phase === "break";
+  const label = !TM.running && tmElapsed() <= .01 ? "READY" : !TM.running ? "PAUSED" : brk ? "BREAK" : "STUDYING";
+  return { txt: String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"), label, frac: rem / Math.max(1, tmDur()), brk };
+}
+function hexRgb(h) { h = String(h || "#000000").replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0); }
+function tmPalette(style, pick, img, wash) {
+  const st = img ? (wash === "white" ? "white" : "dark") : style;
+  let card = "#261e19", light = false;
+  if (st === "white") { card = "#fcfaf6"; light = true; }
+  else if (st === "pick") { card = pick; const [r, g, b] = hexRgb(pick); light = (.299 * r + .587 * g + .114 * b) / 255 > .55; }
+  return { card, light, fg: light ? "#3e3026" : "#fff4e2", sky: light ? "#7fc8de" : "#bfe8f2", org: light ? "#f08a1c" : "#f7941d" };
+}
+const tmImgs = { s: null, b: null, ss: "", bs: "" };
+function tmImg() {
+  const k = TM.phase === "break" && !S.timer.same ? "b" : "s", src = k === "b" ? S.timer.imgB : S.timer.imgS;
+  if (!src) return null;
+  if (tmImgs[k + "s"] !== src) { tmImgs[k + "s"] = src; tmImgs[k] = null; const im = new Image(); im.onload = () => { tmImgs[k] = im; render(); }; im.src = src; }
+  return tmImgs[k];
+}
+function drawTimer(c, x, y, S0, d, img) {
+  const s = S0 / 316, P = tmPalette(S.timer.style, S.timer.pick, !!img, S.timer.wash), alpha = Math.max(.2, Math.min(1, S.timer.alpha));
+  c.save(); c.translate(x, y);
+  rr(c, 0, 0, S0, S0, 58 * s); c.clip();
+  c.globalAlpha = alpha;
+  if (img) {
+    const sc = Math.max(S0 / img.width, S0 / img.height), iw = img.width * sc, ih = img.height * sc;
+    c.drawImage(img, (S0 - iw) / 2, (S0 - ih) / 2, iw, ih);
+    c.fillStyle = S.timer.wash === "white" ? "rgba(252,250,246,.59)" : "rgba(24,18,14,.59)"; c.fillRect(0, 0, S0, S0);
+  } else { c.fillStyle = P.card; c.fillRect(0, 0, S0, S0); }
+  c.globalAlpha = 1;
+  const dn = !!d.done, da = dn ? d.pulse : 1, col = d.brk ? P.org : P.sky, fg = dn ? col : P.fg, N = 36;
+  const gone = N - Math.max(0, Math.min(N, Math.ceil(d.frac * N - 1e-6)));
+  const cx = S0 / 2, cy = S0 / 2;
+  for (let i = 0; i < N; i++) {
+    const a = (-90 + i * 360 / N) * Math.PI / 180;
+    c.globalAlpha = dn ? da : (i < gone ? (P.light ? .2 : .13) : i === gone ? .4 : 1);
+    c.fillStyle = col; c.beginPath(); c.arc(cx + 118 * s * Math.cos(a), cy + 118 * s * Math.sin(a), 6.6 * s, 0, 7); c.fill();
+  }
+  c.textBaseline = "alphabetic"; c.fillStyle = fg;
+  c.font = `600 ${50 * s}px ${TM_FONT}`;
+  const cell = Math.max(...[..."0123456789"].map(ch => c.measureText(ch).width)), colon = c.measureText(":").width;
+  const w1 = [...d.txt].reduce((a, ch) => a + (ch === ":" ? colon : cell), 0);
+  let xx = cx - w1 / 2; c.globalAlpha = .95 * da;     // 숫자는 칸 폭을 똑같이 (숫자가 바뀌어도 안 흔들리게)
+  for (const ch of d.txt) { if (ch === ":") { c.fillText(ch, xx, cy + 16 * s); xx += colon; } else { c.fillText(ch, xx + (cell - c.measureText(ch).width) / 2, cy + 16 * s); xx += cell; } }
+  c.font = `600 ${15 * s}px ${TM_FONT}`; c.globalAlpha = (dn ? .95 : img ? .75 : .65) * da;
+  const sp = 1.5 * s, w2 = [...d.label].reduce((a, ch) => a + c.measureText(ch).width + sp, -sp);
+  xx = cx - w2 / 2; for (const ch of d.label) { c.fillText(ch, xx, cy + 48 * s); xx += c.measureText(ch).width + sp; }
+  c.restore();
+}
+function tmPickAt(e) {        // 스포이드: 누른 채 끌면 그 자리 색이 바로 반영, 떼면 확정
+  const q = tmPicking; if (!q || !q.px) return;
+  const x = Math.max(0, Math.min(W - 1, Math.round(e.clientX))), y = Math.max(0, Math.min(H - 1, Math.round(e.clientY)));
+  const d = q.ctx.getImageData(x, y, 1, 1).data;
+  S.timer.pick = "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join(""); S.timer.style = "pick"; render();
+}
+function tmPickStart() {
+  closeSheet(); showBars(false);
+  const cv = document.createElement("canvas"); cv.width = Math.round(W); cv.height = Math.round(H);
+  const ctx = cv.getContext("2d", { willReadFrequently: true }); tmHide = true;
+  try { paint(ctx, cv.width, cv.height, true, false); } catch (e) {} tmHide = false;
+  tmPicking = { ctx, px: true, prev: { pick: S.timer.pick, style: S.timer.style } };
+  toast("누른 채로 끌어서 색을 고르세요 · 떼면 확정");
+}
+async function tmReadImage(file) {
+  const blob = await normalizeImage(file, false), bmp = await createImageBitmap(blob);
+  const sc = Math.min(1, 640 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close && bmp.close();
+  return cv.toDataURL("image/jpeg", .85);
+}
+function openTimerSheet() {
+  const T = S.timer, sty = [["dark", "어둡게"], ["white", "흰색"], ["pick", "고른 색"]];
+  openSheet(`<div class="h">타이머</div>
+    <div class="row"><button class="pill ${T.on ? "on" : ""}" data-a="on">${T.on ? "끄기" : "켜기"}</button><button class="pill go" data-a="go">${TM.done ? "확인" : TM.running ? "일시정지" : "시작"}</button></div>
+    <div class="row"><button class="pill" data-a="skip">다음 단계로</button><button class="pill" data-a="reset">처음으로</button></div>
+    <div class="h">시간 (분)</div>
+    <div class="row"><span class="dim">공부</span><input type="number" id="tmS" min="1" max="180" value="${T.study}"><span class="dim">휴식</span><input type="number" id="tmB" min="1" max="180" value="${T.brk}"></div>
+    <div class="h">카드 색</div>
+    <div class="row">${sty.map(([k, t]) => `<button class="pill ${T.style === k ? "on" : ""}" data-st="${k}">${t}</button>`).join("")}<input type="color" id="tmC" value="${T.pick}"><button class="pill" data-a="eye">스포이드</button></div>
+    <div class="h">투명도</div>
+    <div class="row">${[100, 85, 70, 55, 40].map(v => `<button class="pill ${Math.round(T.alpha * 100) === v ? "on" : ""}" data-al="${v}">${v}%</button>`).join("")}</div>
+    <div class="h">사진</div>
+    <div class="row"><button class="pill ${T.imgS ? "on" : ""}" data-a="imgS">${T.same ? "사진 고르기" : "공부 사진"}</button>${T.same ? "" : `<button class="pill ${T.imgB ? "on" : ""}" data-a="imgB">쉬는 시간 사진</button>`}</div>
+    <div class="row"><button class="pill ${T.same ? "on" : ""}" data-a="same">공부·쉬는 시간 같은 사진</button></div>
+    <div class="row"><button class="pill ${T.wash === "dark" ? "on" : ""}" data-w="dark">사진 위에 어둡게</button><button class="pill ${T.wash === "white" ? "on" : ""}" data-w="white">사진 위에 하얗게</button><button class="pill" data-a="noimg">사진 빼기</button></div>
+    <input type="file" id="tmF" accept="image/*" hidden>`);
+  const clampM = v => Math.max(1, Math.min(180, Math.round(+v) || 1));
+  $("#tmS").oninput = e => { T.study = clampM(e.target.value); TM.acc = Math.min(TM.acc, tmDur()); persistSettings(); render(); };
+  $("#tmB").oninput = e => { T.brk = clampM(e.target.value); TM.acc = Math.min(TM.acc, tmDur()); persistSettings(); render(); };
+  $("#tmC").oninput = e => { T.pick = e.target.value; T.style = "pick"; persistSettings(); render(); sheet.querySelectorAll("[data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === "pick")); };
+  let which = "s";
+  const gotFiles = async fl => {
+    if (!fl.length) return;
+    try { const u = await tmReadImage(fl[0]); if (T.same || which === "s") T.imgS = u; else T.imgB = u; persistSettings(); render(); openTimerSheet(); }
+    catch (e) { toast("사진을 넣지 못했어요"); }
+  };
+  $("#tmF").onchange = e => gotFiles([...e.target.files]);
+  sheet.onclick = async e => {
+    const t = e.target.dataset || {};
+    if (t.st) { T.style = t.st; persistSettings(); render(); openTimerSheet(); }
+    else if (t.al) { T.alpha = +t.al / 100; persistSettings(); render(); openTimerSheet(); }
+    else if (t.w) { T.wash = t.w; persistSettings(); render(); openTimerSheet(); }
+    else if (t.a === "on") { T.on = !T.on; persistSettings(); $("#bTimer").classList.toggle("on", T.on); render(); openTimerSheet(); }
+    else if (t.a === "go") { if (!T.on) { T.on = true; $("#bTimer").classList.add("on"); } tmToggle(); persistSettings(); render(); openTimerSheet(); }
+    else if (t.a === "skip") { tmSkip(); render(); openTimerSheet(); }
+    else if (t.a === "reset") { tmReset(); render(); openTimerSheet(); }
+    else if (t.a === "same") { T.same = !T.same; persistSettings(); render(); openTimerSheet(); }
+    else if (t.a === "noimg") { T.imgS = ""; T.imgB = ""; persistSettings(); render(); openTimerSheet(); }
+    else if (t.a === "eye") { if (!T.on) { T.on = true; $("#bTimer").classList.add("on"); } persistSettings(); render(); tmPickStart(); }
+    else if (t.a === "imgS" || t.a === "imgB") {
+      which = t.a === "imgS" ? "s" : "b";
+      if (NATIVE && FD()) { let fl = null; try { fl = await nativePick(); } catch (er) { return $("#tmF").click(); } gotFiles(fl); }
+      else $("#tmF").click();
+    }
+  };
+}
+$("#bTimer").onclick = openTimerSheet;
+$("#bTimer").classList.toggle("on", S.timer.on);
 
 const CANVAS_FILTER = "filter" in CanvasRenderingContext2D.prototype;
 function adjFilter() { const a = S.adj; return `brightness(${1 + a.bright / 100}) contrast(${a.contrast / 100}) saturate(${a.sat / 100})`; }
@@ -738,8 +904,18 @@ function paint(c, w, h, withVideo, ui) {
   if (S.plan !== "off" && planData) {
     const it = S.items.plan, ww = it.fw * w; b.plan = { x: it.fx * w, y: it.fy * h, w: ww, h: drawPlan(c, it.fx * w, it.fy * h, ww) };
   }
+  if (S.timer.on && !tmHide) {
+    const it = S.items.timer, ww = it.fw * w, x = it.fx * w, y = it.fy * h;
+    if (ui || (x + ww / 2 >= 0 && x + ww / 2 <= w && y + ww / 2 >= 0 && y + ww / 2 <= h)) drawTimer(c, x, y, ww, tmData(), tmImg());
+    b.timer = { x, y, w: ww, h: ww };
+  }
   const t = drawText(c, w, h); if (t) b.text = t;
   b.cam = cr; if (split) b.cells = splitCells;
+  if (ui && fvEdit) {      // 친구 그림 위치·크기 수정 중: 하늘색 테두리
+    c.save(); c.strokeStyle = SKY; c.lineWidth = 3;
+    (split ? splitCells : (b.friend ? [b.friend] : [])).forEach(q => { rr(c, q.x, q.y, q.w, q.h, 10); c.stroke(); });
+    c.restore();
+  }
   return b;
 }
 function render() {
@@ -761,10 +937,11 @@ function tabHs(w, h) {
   return Math.min(Math.max(.25, want), hsMax);
 }
 function hit(x, y) {
-  for (const k of ["text", "friend", "plan", "tab"]) { const b = boxes[k]; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return k; }
+  for (const k of ["timer", "text", "friend", "plan", "tab"]) { const b = boxes[k]; if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return k; }
   return null;
 }
 ov.addEventListener("pointerdown", e => {
+  if (tmPicking) { ov.setPointerCapture(e.pointerId); tmPicking.down = true; tmPickAt(e); return; }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   ov.setPointerCapture(e.pointerId);
   if (ptrs.size === 1) {
@@ -779,30 +956,34 @@ ov.addEventListener("pointerdown", e => {
       }
     }
     const k = hit(e.clientX, e.clientY);
-    if (!k && boxes.cells) {      // 나눠 보기: 친구 칸을 끌면 그림 위치, 두 손가락이면 확대
+    if (!k && boxes.cells && fvEdit) {      // 나눠 보기: 친구 칸을 끌면 그림 위치, 두 손가락이면 확대
       const cell = boxes.cells.find(q => e.clientX >= q.x && e.clientX <= q.x + q.w && e.clientY >= q.y && e.clientY <= q.y + q.h);
       if (cell) { drag = { k: "fv", cell, sx: e.clientX, sy: e.clientY }; fvBase(); return; }
     }
     if (k === "friend") {
+      if (fvEdit && repFriend()) { drag = { k: "fv", cell: Object.assign({ id: repFriend().id }, boxes.friend), sx: e.clientX, sy: e.clientY }; fvBase(); return; }
       drag = { k, sx: e.clientX, sy: e.clientY, ox: S.items.friend.fx, oy: S.items.friend.fy };
-      const d0 = drag; clearTimeout(lpT);      // 작게 보기: 길게 누르면 상자 안의 그림 위치·확대를 맞추는 모드
-      lpT = setTimeout(() => { if (drag === d0 && !d0.moved && ptrs.size === 1 && repFriend()) { drag = { k: "fv", cell: Object.assign({ id: repFriend().id }, boxes.friend), sx: d0.sx, sy: d0.sy }; fvBase(); toast("안쪽 그림 맞추기 · 끌어서 위치, 두 손가락으로 확대"); } }, 450);
     }
-    else if (k) { drag = { k, sx: e.clientX, sy: e.clientY, ox: (k === "text" ? S.text.fx : S.items[k].fx), oy: (k === "text" ? S.text.fy : S.items[k].fy) }; }
+    else if (k) {
+      drag = { k, sx: e.clientX, sy: e.clientY, ox: (k === "text" ? S.text.fx : S.items[k].fx), oy: (k === "text" ? S.text.fy : S.items[k].fy) };
+      if (k === "timer") { drag.t = Date.now(); const d0 = drag; clearTimeout(lpT); lpT = setTimeout(() => { if (drag === d0 && !d0.moved && ptrs.size === 1) { drag = null; ptrs.clear(); openTimerSheet(); } }, 550); }   // 짧게 누르면 시작/정지, 길게 누르면 설정
+    }
     else { drag = null; showBars($("#bar").classList.contains("hide")); }
   } else if (ptrs.size === 2 && drag && drag.k === "fv") {
     const [a, b] = [...ptrs.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y); fvBase();
   } else if (ptrs.size === 2 && drag) {
+    drag.pinched = true;
     const [a, b] = [...ptrs.values()]; drag.d0 = Math.hypot(a.x - b.x, a.y - b.y);
     drag.s0 = drag.k === "text" ? S.text.size : S.items[drag.k].fw;
     if (drag.k === "tab" && boxes.tab) drag.th0 = boxes.tab.h / H;
   }
 });
 ov.addEventListener("pointermove", e => {
+  if (tmPicking) { if (tmPicking.down) tmPickAt(e); return; }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!drag) return;
-  if (drag.k === "friend" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; clearTimeout(lpT); }
+  if ((drag.k === "friend" || drag.k === "timer") && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; clearTimeout(lpT); }
   if (drag.k === "fv") {
     const f = friendImgs.find(q => q.id === drag.cell.id); if (!f) return;
     const fr = fvFrac(f, drag.cell.w, drag.cell.h), o = drag.o;
@@ -832,7 +1013,14 @@ ov.addEventListener("pointermove", e => {
   }
   render();
 });
-function up(e) { ptrs.delete(e.pointerId); clearTimeout(lpT); if (ptrs.size === 0 && drag) { drag = null; persistSettings(); } else if (ptrs.size === 1 && drag && drag.k === "fv") { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.d0 = 0; fvBase(); } else if (ptrs.size === 1 && drag) { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.ox = drag.k === "text" ? S.text.fx : S.items[drag.k].fx; drag.oy = drag.k === "text" ? S.text.fy : S.items[drag.k].fy; drag.d0 = 0; } }
+function up(e) {
+  if (tmPicking) { if (tmPicking.down) { tmPickAt(e); tmPicking = null; persistSettings(); render(); toast("색을 정했어요"); } return; }
+  ptrs.delete(e.pointerId); clearTimeout(lpT);
+  if (ptrs.size === 0 && drag && drag.k === "timer") {      // 화면 밖으로 다 나가지 않게 40px는 남긴다
+    const it = S.items.timer, ww = it.fw * W; if (!drag.moved && Date.now() - drag.t < 450 && !drag.pinched) { tmToggle(); }
+    it.fx = Math.max((40 - ww) / W, Math.min((W - 40) / W, it.fx)); it.fy = Math.max((40 - ww) / H, Math.min((H - 40) / H, it.fy));
+  }
+  if (ptrs.size === 0 && drag) { drag = null; persistSettings(); render(); } else if (ptrs.size === 1 && drag && drag.k === "fv") { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.d0 = 0; fvBase(); } else if (ptrs.size === 1 && drag) { const p = [...ptrs.values()][0]; drag.sx = p.x; drag.sy = p.y; drag.ox = drag.k === "text" ? S.text.fx : S.items[drag.k].fx; drag.oy = drag.k === "text" ? S.text.fy : S.items[drag.k].fy; drag.d0 = 0; } }
 ov.addEventListener("pointerup", up); ov.addEventListener("pointercancel", up);
 
 /* ───────── 시간 재기 / 타임랩스 ───────── */
@@ -840,6 +1028,7 @@ let running = false, last = 0, lastShot = 0, wake = null;
 async function keepAwake() { try { if ("wakeLock" in navigator && running) wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && running) keepAwake(); });
 function setRun(on) {
+  if (!on && TM.running && TM.phase === "study") { TM.acc = tmElapsed(); TM.running = false; }      // 기록을 멈추면 돌던 공부 타이머도 정지 (휴식 타이머는 그대로)
   running = on; last = Date.now(); lastShot = 0;
   $("#dot").classList.toggle("on", on);
   $("#bRun").classList.toggle("on", on);
@@ -858,9 +1047,12 @@ setInterval(() => {
     if (++saveTick % 10 === 0) save("csm_days", DAYS);
   }
   last = now;
+  tmTick();
   $("#clock").textContent = hms(total(todayCells()));
   render();
 }, 1000);
+setInterval(() => { if (TM.done && S.timer.on) render(); }, 120);      // 끝났을 때 깜박임
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { tmTick(); render(); } });
 /* 컴퓨터처럼 저장: 왼쪽 카메라(+글씨·계획), 오른쪽 위 친구, 그 아래 타임테이블 */
 function drawCamInto(c, r) {
   c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
@@ -886,6 +1078,10 @@ function shotDesk() {
   drawCamInto(c, { x: 0, y: 0, w: cw, h: ch });
   if (S.plan !== "off" && planData) { const it = S.items.plan; drawPlan(c, it.fx * cw, it.fy * ch, it.fw * cw); }
   drawText(c, cw, ch);
+  if (S.timer.on) {      // 타이머가 내 카메라 칸 안에 있을 때만 저장 화면에 같이 (밖에 두면 내 화면에서만)
+    const it = S.items.timer, ww = it.fw * W, x0 = it.fx * W, y0 = it.fy * H, srx = sr.x || 0, sry = sr.y || 0, mx = x0 + ww / 2, my = y0 + ww / 2;
+    if (mx >= srx && mx <= srx + sr.w && my >= sry && my <= sry + sr.h) drawTimer(c, (x0 - srx) / sr.w * cw, (y0 - sry) / sr.h * ch, ww / sr.w * cw, tmData(), tmImg());
+  }
   let top = pad;
   const f = S.flay !== "off" ? repFriend() : null;
   if (f) {
@@ -1197,8 +1393,8 @@ function friendSheet() {
     <div class="row">${[["top", "위"], ["bottom", "아래"], ["left", "왼쪽"], ["right", "오른쪽"]].map(([k, t]) => `<button class="pill ${(S.mepos || (innerWidth > innerHeight * 1.1 ? "right" : "bottom")) === k ? "on" : ""}" data-m="${k}">${t}</button>`).join("")}</div>
     <div class="h">사진</div>
     <div id="fl" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">${thumbs()}</div>
-    <div class="row"><button class="pill go" id="fAdd">사진 추가</button></div>
-    <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기, 길게 누르면 안쪽 그림 맞추기). 분할: 친구 칸을 끌어 위치, 두 손가락으로 확대 — 세로·가로 따로 기억해요. 사진을 눌러 대표 친구를 바꿔요.</div>
+    <div class="row"><button class="pill go" id="fAdd">사진 추가</button><button class="pill ${fvEdit ? "on" : ""}" data-e="1">${fvEdit ? "수정 끝내기" : "그림 위치·크기 수정"}</button></div>
+    <div class="dim">작게: 대표 친구 한 명이 작게 떠요 (끌어서 이동, 두 손가락으로 크기). 안쪽 그림의 위치·확대는 '그림 위치·크기 수정'을 켰을 때만 바뀌어요 (끌어서 위치, 두 손가락으로 확대 — 세로·가로 따로 기억). 사진을 눌러 대표 친구를 바꿔요.</div>
     <input type="file" id="fFile" accept="image/*,video/*,.gif" multiple hidden>`);
   const refresh = () => { $("#fl").innerHTML = thumbs(); };
   const afterAdd = async fl => { for (const f of fl) await addFriend(f); if (S.flay === "off" && friendImgs.length) { S.flay = "pip"; persistSettings(); } friendSheet(); render(); };
@@ -1211,7 +1407,8 @@ function friendSheet() {
   $("#fFile").onchange = e => afterAdd([...e.target.files]);
   sheet.onclick = async e => {
     const t = e.target.dataset || {};
-    if (t.l) { S.flay = t.l; persistSettings(); render(); friendSheet(); }
+    if (t.e) { fvEdit = !fvEdit; closeSheet(); render(); toast(fvEdit ? "친구 그림 수정 중" : "수정 끝"); }
+    else if (t.l) { S.flay = t.l; persistSettings(); render(); friendSheet(); }
     else if (t.m) { S.mepos = t.m; if (S.flay !== "split") S.flay = "split"; persistSettings(); render(); friendSheet(); }
     else if (t.r) { S.rep = t.r; persistSettings(); render(); friendSheet(); }
     else if (t.d) { await delFriend(t.d); render(); friendSheet(); }
@@ -1239,6 +1436,7 @@ $("#bPlan").classList.toggle("on", S.plan !== "off");
 $("#clock").textContent = hms(total(todayCells()));
 if (S.plan !== "off") fetchPlan();
 [300, 400, 500, 600, 700].forEach(w => document.fonts && document.fonts.load(`${w} 20px ${FONT}`, "가Aa").then(render).catch(() => {}));
+document.fonts && document.fonts.load('600 40px Montserrat', '0123456789:ABC').then(render).catch(() => {});
 loadFriends();
 applyAdj();
 render();
