@@ -113,7 +113,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1206e";
+const BUILD = "1206f";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -421,7 +421,7 @@ function tmImg() {
   return tmImgs[k];
 }
 function drawTimer(c, x, y, S0, d, img) {
-  const s = S0 / 316, P = tmPalette(S.timer.style, S.timer.pick, !!img, S.timer.wash), alpha = Math.max(.2, Math.min(1, S.timer.alpha));
+  const s = S0 / 316, P = tmPalette(S.timer.style, S.timer.pick, !!img, S.timer.wash), alpha = Math.max(.03, Math.min(1, S.timer.alpha));
   c.save(); c.translate(x, y);
   rr(c, 0, 0, S0, S0, 58 * s); c.clip();
   c.globalAlpha = alpha;
@@ -483,7 +483,7 @@ function openTimerSheet() {
     <div class="h">내 화면에서 크게 보기 (저장 크기는 그대로)</div>
     <div class="row">${[100, 150, 200, 250, 300].map(v => `<button class="pill ${Math.round((T.view || 1) * 100) === v ? "on" : ""}" data-vw="${v}">${v}%</button>`).join("")}</div>
     <div class="h">투명도</div>
-    <div class="row">${[100, 85, 70, 55, 40].map(v => `<button class="pill ${Math.round(T.alpha * 100) === v ? "on" : ""}" data-al="${v}">${v}%</button>`).join("")}</div>
+    <div class="row">${[100, 85, 70, 55, 40, 30, 20, 10].map(v => `<button class="pill ${Math.round(T.alpha * 100) === v ? "on" : ""}" data-al="${v}">${v}%</button>`).join("")}</div>
     <div class="h">사진</div>
     <div class="row"><button class="pill ${T.imgS ? "on" : ""}" data-a="imgS">${T.same ? "사진 고르기" : "공부 사진"}</button>${T.same ? "" : `<button class="pill ${T.imgB ? "on" : ""}" data-a="imgB">쉬는 시간 사진</button>`}</div>
     <div class="row"><button class="pill ${T.same ? "on" : ""}" data-a="same">공부·쉬는 시간 같은 사진</button></div>
