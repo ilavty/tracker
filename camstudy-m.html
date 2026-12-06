@@ -113,7 +113,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1206d";
+const BUILD = "1206e";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -908,7 +908,9 @@ function paint(c, w, h, withVideo, ui) {
     const it = S.items.plan, ww = it.fw * w; b.plan = { x: it.fx * w, y: it.fy * h, w: ww, h: drawPlan(c, it.fx * w, it.fy * h, ww) };
   }
   if (S.timer.on && !tmHide) {
-    const it = S.items.timer, base = it.fw * w, ww = base * (ui ? (S.timer.view || 1) : 1), x = it.fx * w, y = it.fy * h;      // 내 화면에서만 배율로 크게 (저장 크기는 그대로)
+    const it = S.items.timer, base = it.fw * w, ww = base * (ui ? (S.timer.view || 1) : 1), bx = it.fx * w, by = it.fy * h;      // 내 화면에서만 배율로 크게 (저장 크기는 그대로)
+    const cxf = Math.max(0, Math.min(1, (bx + base / 2) / w)), cyf = Math.max(0, Math.min(1, (by + base / 2) / h));      // 모퉁이 쪽에 두면 바깥쪽은 고정하고 안쪽으로 커진다
+    const x = bx - (ww - base) * cxf, y = by - (ww - base) * cyf;
     if (ui || (x + base / 2 >= 0 && x + base / 2 <= w && y + base / 2 >= 0 && y + base / 2 <= h)) drawTimer(c, x, y, ww, tmData(), tmImg());
     b.timer = { x, y, w: ww, h: ww };
   }
