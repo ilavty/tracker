@@ -113,7 +113,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1206c";
+const BUILD = "1206d";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -480,6 +480,8 @@ function openTimerSheet() {
     <div class="row"><span class="dim">공부</span><input type="number" id="tmS" min="1" max="180" value="${T.study}"><span class="dim">휴식</span><input type="number" id="tmB" min="1" max="180" value="${T.brk}"></div>
     <div class="h">카드 색</div>
     <div class="row">${sty.map(([k, t]) => `<button class="pill ${T.style === k ? "on" : ""}" data-st="${k}">${t}</button>`).join("")}<input type="color" id="tmC" value="${T.pick}"><button class="pill" data-a="eye">스포이드</button></div>
+    <div class="h">내 화면에서 크게 보기 (저장 크기는 그대로)</div>
+    <div class="row">${[100, 150, 200, 250, 300].map(v => `<button class="pill ${Math.round((T.view || 1) * 100) === v ? "on" : ""}" data-vw="${v}">${v}%</button>`).join("")}</div>
     <div class="h">투명도</div>
     <div class="row">${[100, 85, 70, 55, 40].map(v => `<button class="pill ${Math.round(T.alpha * 100) === v ? "on" : ""}" data-al="${v}">${v}%</button>`).join("")}</div>
     <div class="h">사진</div>
@@ -501,6 +503,7 @@ function openTimerSheet() {
   sheet.onclick = async e => {
     const t = e.target.dataset || {};
     if (t.st) { T.style = t.st; persistSettings(); render(); openTimerSheet(); }
+    else if (t.vw) { T.view = +t.vw / 100; persistSettings(); render(); openTimerSheet(); }
     else if (t.al) { T.alpha = +t.al / 100; persistSettings(); render(); openTimerSheet(); }
     else if (t.w) { T.wash = t.w; persistSettings(); render(); openTimerSheet(); }
     else if (t.a === "on") { T.on = !T.on; persistSettings(); $("#bTimer").classList.toggle("on", T.on); render(); openTimerSheet(); }
@@ -905,8 +908,8 @@ function paint(c, w, h, withVideo, ui) {
     const it = S.items.plan, ww = it.fw * w; b.plan = { x: it.fx * w, y: it.fy * h, w: ww, h: drawPlan(c, it.fx * w, it.fy * h, ww) };
   }
   if (S.timer.on && !tmHide) {
-    const it = S.items.timer, ww = it.fw * w, x = it.fx * w, y = it.fy * h;
-    if (ui || (x + ww / 2 >= 0 && x + ww / 2 <= w && y + ww / 2 >= 0 && y + ww / 2 <= h)) drawTimer(c, x, y, ww, tmData(), tmImg());
+    const it = S.items.timer, base = it.fw * w, ww = base * (ui ? (S.timer.view || 1) : 1), x = it.fx * w, y = it.fy * h;      // 내 화면에서만 배율로 크게 (저장 크기는 그대로)
+    if (ui || (x + base / 2 >= 0 && x + base / 2 <= w && y + base / 2 >= 0 && y + base / 2 <= h)) drawTimer(c, x, y, ww, tmData(), tmImg());
     b.timer = { x, y, w: ww, h: ww };
   }
   const t = drawText(c, w, h); if (t) b.text = t;
