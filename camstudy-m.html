@@ -90,6 +90,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
   <div id="bar">
     <div id="tm"><span id="dot"></span><span id="clock">00:00:00</span></div>
     <div id="sp"></div>
+    <button class="b" id="bMode" aria-label="시간만 기록" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg></button>
     <button class="b" id="bTimer" aria-label="타이머" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6"/><path d="M10 11V7.5M8 3h4"/></svg></button>
     <button class="b" id="bAdj" aria-label="화면 보정" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 14h13"/><circle cx="7" cy="6" r="2" fill="#1c1713"/><circle cx="13" cy="14" r="2" fill="#1c1713"/></svg></button>
     <button class="b" id="bFs" aria-label="전체화면"><svg viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button>
@@ -113,7 +114,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1206f";
+const BUILD = "1208b";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -149,6 +150,14 @@ function cellIndex(d = new Date()) {
   return Math.min(143, Math.floor(m / 10));
 }
 function todayCells() { const k = dayKey(); if (!DAYS[k]) DAYS[k] = new Array(144).fill(0); return DAYS[k]; }
+function creditSpan(t0, t1) {            // 화면이 꺼져 있던 시간처럼 한꺼번에 흐른 시간을 10분 칸마다 나눠서 넣는다
+  let t = t0;
+  while (t < t1) {
+    const d = new Date(t), m = d.getMinutes() % 10, nx = Math.min(t1, t + ((10 - m) * 60 - d.getSeconds()) * 1000 - d.getMilliseconds());
+    const k = dayKey(d); if (!DAYS[k]) DAYS[k] = new Array(144).fill(0);
+    DAYS[k][cellIndex(d)] += Math.max(0, (nx - t) / 1000); t = Math.max(nx, t + 1);
+  }
+}
 function total(cells) { return cells.reduce((a, b) => a + b, 0); }
 function hms(s) {
   s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -219,6 +228,7 @@ async function startCam(idx) {
 }
 function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; camOn = false; }
 $("#camBtn").onclick = async () => {
+  if (S.tonly) return;
   try { await startCam(S.cam); } catch (e) { toast("카메라를 켤 수 없어요. 권한을 확인해주세요"); }
 };
 let flipTimer = 0, flipLong = false;
@@ -240,6 +250,7 @@ $("#bFlip").addEventListener("pointerdown", () => {
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("#bFlip").addEventListener(ev, () => clearTimeout(flipTimer)));
 $("#bFlip").onclick = async () => {
   if (flipLong) return;
+  if (S.tonly) { toast("시간만 기록 모드에서는 카메라를 안 써요"); return; }
   try {
     if (!camOn) { await startCam(S.cam); return; }
     S.facing = S.facing === "user" ? "environment" : "user"; S.cam = -1; S.adj.mirror = S.facing === "user"; persistSettings();
@@ -521,6 +532,16 @@ function openTimerSheet() {
   };
 }
 $("#bTimer").onclick = openTimerSheet;
+function applyTonly() {
+  $("#bMode").classList.toggle("on", !!S.tonly);
+  if (S.tonly) { stopCam(); $("#start").style.display = "none"; }
+  else if (!camOn) $("#start").style.display = "";
+  render();
+}
+$("#bMode").onclick = () => {
+  S.tonly = !S.tonly; persistSettings(); applyTonly();
+  toast(S.tonly ? "시간만 기록 모드 · 카메라 없이 타임테이블만 저장돼요" : "카메라 모드로 돌아왔어요");
+};
 $("#bTimer").classList.toggle("on", S.timer.on);
 
 const CANVAS_FILTER = "filter" in CanvasRenderingContext2D.prototype;
@@ -736,8 +757,9 @@ function fvFrac(f, w, h) {   // 확대 1배일 때 칸에 보이는 그림의 �
 }
 function fvSetV(id, o) { S.fv = S.fv || {}; S.fv[fvKey(id)] = o; }
 /* 칸을 채우되(cover), 친구마다 정한 확대(z)·위치(x,y)를 따른다 */
+function fstill(f) { return f.bmp || (f.anim && f.anim.frames[0].bmp) || f.img || f.vid; }
 function coverF(c, f, x, y, w, h) {
-  const b = fcur(f), bw = b.naturalWidth || b.videoWidth || b.width, bh = b.naturalHeight || b.videoHeight || b.height;
+  const b = S.tonly ? fstill(f) : fcur(f), bw = b.naturalWidth || b.videoWidth || b.width, bh = b.naturalHeight || b.videoHeight || b.height;
   if (!bw || !bh) return;
   const v = fvGet(f.id), z = Math.max(1, v.z || 1), ir = bw / bh, rr_ = w / h;
   let sw, sh; if (ir > rr_) { sh = bh; sw = sh * rr_; } else { sw = bw; sh = sw / rr_; }
@@ -851,7 +873,31 @@ function splitRects(w, h) {   // 내 위치(mepos)에 따라 내 카메라와 �
 
 /* 한 장 합성 (화면용 / 저장용 공통) */
 let boxes = {}, splitCells = [];
+function paintTonly(c, w, h, ui) {      // 시간만 기록 모드: 카메라 없이 타임테이블(+멈춰 있는 친구 사진)만
+  c.fillStyle = BG; c.fillRect(0, 0, w, h);
+  const b = { cam: { x: 0, y: 0, w: 0, h: 0 } }, pad = Math.min(w, h) * .04, bottom = 84;
+  let top = 60;
+  const f = S.flay !== "off" ? repFriend() : null;
+  if (f) {
+    const fw = Math.min(w - 2 * pad, h * .28 * 4 / 3), fh = fw * 3 / 4, x = (w - fw) / 2;
+    c.save(); rr(c, x, top, fw, fh, 14); c.clip(); coverF(c, f, x, top, fw, fh); c.restore();
+    top += fh + pad;
+  }
+  const avail = Math.max(120, h - top - bottom);
+  let ww = w - 2 * pad; const sc0 = avail / (46 + 24 * 11.2 * .6) ; ww = Math.min(ww, sc0 * 300);
+  const sc = ww / 300, hs = Math.max(.25, (avail / sc - 46) / (24 * 11.2));
+  drawTable(c, (w - ww) / 2, top, ww, Math.min(hs, 1.6));
+  if (S.timer.on && !tmHide) {
+    const it = S.items.timer, base = it.fw * w, ww2 = base * (ui ? (S.timer.view || 1) : 1), bx = it.fx * w, by = it.fy * h;
+    const cxf = Math.max(0, Math.min(1, (bx + base / 2) / w)), cyf = Math.max(0, Math.min(1, (by + base / 2) / h));
+    const x = bx - (ww2 - base) * cxf, y = by - (ww2 - base) * cyf;
+    drawTimer(c, x, y, ww2, tmData(), tmImg()); b.timer = { x, y, w: ww2, h: ww2 };
+  }
+  const t = drawText(c, w, h); if (t) b.text = t;
+  return b;
+}
 function paint(c, w, h, withVideo, ui) {
+  if (S.tonly) return paintTonly(c, w, h, ui);
   c.clearRect(0, 0, w, h);
   const split = S.flay === "split" && friendImgs.length > 0;
   const R = split ? splitRects(w, h) : { f: null, c: { x: 0, y: 0, w, h } }, cr = R.c;
@@ -927,6 +973,7 @@ function render() {
   octx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const split = S.flay === "split" && friendImgs.length > 0, cr = split ? splitRects(W, H).c : { x: 0, y: 0, w: W, h: H };
   v.style.left = cr.x + "px"; v.style.top = cr.y + "px"; v.style.width = cr.w + "px"; v.style.height = cr.h + "px";
+  v.style.display = S.tonly ? "none" : "";
   const bar = $("#bar"); bar.style.left = cr.x + "px"; bar.style.width = cr.w + "px"; bar.style.right = "auto"; bar.style.top = cr.y + "px";
   const t = $("#tint"); t.style.left = v.style.left; t.style.top = v.style.top; t.style.width = v.style.width; t.style.height = v.style.height;
   boxes = paint(octx, W, H, false, true);
@@ -1046,8 +1093,9 @@ let saveTick = 0;
 setInterval(() => {
   const now = Date.now();
   if (running) {
-    const d = Math.min(60, (now - last) / 1000);
-    todayCells()[cellIndex()] += d;
+    const gap = (now - last) / 1000;
+    if (gap > 60) creditSpan(last, Math.min(now, last + 6 * 3600 * 1000));      // 화면을 꺼 둔 동안도 시간은 기록 (최대 6시간)
+    else todayCells()[cellIndex()] += gap;
     if (now - lastShot >= S.interval * 1000) { lastShot = now; shot(); }
     if (++saveTick % 10 === 0) save("csm_days", DAYS);
   }
@@ -1058,6 +1106,11 @@ setInterval(() => {
 }, 1000);
 setInterval(() => { if (TM.done && S.timer.on) render(); }, 120);      // 끝났을 때 깜박임
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { tmTick(); render(); } });
+document.addEventListener("visibilitychange", () => {      // 켜자마자 꺼져 있던 시간을 바로 더한다
+  if (document.visibilityState !== "visible" || !running) return;
+  const now = Date.now(), gap = (now - last) / 1000;
+  if (gap > 3) { if (gap > 60) creditSpan(last, Math.min(now, last + 6 * 3600 * 1000)); else todayCells()[cellIndex()] += gap; last = now; save("csm_days", DAYS); $("#clock").textContent = hms(total(todayCells())); }
+});
 /* 컴퓨터처럼 저장: 왼쪽 카메라(+글씨·계획), 오른쪽 위 친구, 그 아래 타임테이블 */
 function drawCamInto(c, r) {
   c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
@@ -1073,7 +1126,18 @@ function drawCamInto(c, r) {
     c.fillStyle = S.adj.warm > 0 ? `rgba(255,140,40,${a})` : `rgba(60,140,255,${a})`; c.fillRect(r.x, r.y, r.w, r.h); c.restore();
   }
 }
+function shotTonly() {      // 시간만 기록 모드의 저장 장면: 타임테이블만 (친구는 멈춘 사진으로 넣거나 빼기)
+  const ch = 640, tw = Math.max(240, Math.round(ch * 0.4)), pad = 10;
+  const cv = document.createElement("canvas"); cv.width = tw; cv.height = ch;
+  const c = cv.getContext("2d"); c.fillStyle = BG; c.fillRect(0, 0, tw, ch);
+  let top = pad; const f = S.flay !== "off" ? repFriend() : null;
+  if (f) { const fw = tw - pad * 2, fh = Math.round(fw * 3 / 4); c.save(); rr(c, pad, top, fw, fh, 14); c.clip(); coverF(c, f, pad, top, fw, fh); c.restore(); top += fh + pad; }
+  const tww = tw - pad * 2, sc = tww / 300, hs = Math.max(.25, ((ch - top - pad) / sc - 46) / (24 * 11.2));
+  drawTable(c, pad, top, tww, hs);
+  cv.toBlob(b => { if (b) putFrame(dayKey(), b, [0, 0, 0, 0]).catch(() => {}); }, "image/jpeg", .82);
+}
 function shotDesk() {
+  if (S.tonly) { shotTonly(); return; }
   const split = S.flay === "split" && friendImgs.length > 0;
   const sr = split ? splitRects(W, H).c : { w: W, h: H };       // 내 카메라 칸의 비율을 그대로 쓴다
   const ch = 640, cw = Math.max(2, Math.round(ch * sr.w / sr.h / 2) * 2), tw = Math.max(240, Math.round(ch * 0.4)), pad = 10;
@@ -1100,6 +1164,7 @@ function shotDesk() {
   cv.toBlob(b => { if (b) putFrame(dayKey(), b, [0, 0, cw / cv.width, 1]).catch(() => {}); }, "image/jpeg", .82);
 }
 function shot() {
+  if (S.tonly) { shotTonly(); return; }
   if ((S.saveLay || "desk") === "desk") { shotDesk(); return; }
   const w = 540, h = Math.round(540 * H / W), cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
@@ -1175,9 +1240,11 @@ $("#bSave").onclick = () => {
   $("#iv").oninput = e => { S.interval = +e.target.value; $("#ivl").textContent = S.interval + "초"; persistSettings(); };
   $("#sPng").onclick = () => {
     const c = document.createElement("canvas"), w = 900; c.width = w; const cx = c.getContext("2d");
-    c.height = Math.ceil(34 / 300 * w + 24 * 11.2 / 300 * w + 12 / 300 * w);
+    const f_ = S.tonly && S.flay !== "off" ? repFriend() : null, fh_ = f_ ? Math.round(w * 3 / 4) + 30 : 0;
+    c.height = Math.ceil(34 / 300 * w + 24 * 11.2 / 300 * w + 12 / 300 * w) + fh_;
     cx.fillStyle = BG; cx.fillRect(0, 0, c.width, c.height);
-    drawTable(cx, 0, 0, w);
+    if (f_) { cx.save(); rr(cx, 0, 0, w, fh_ - 30, 28); cx.clip(); coverF(cx, f_, 0, 0, w, fh_ - 30); cx.restore(); }
+    drawTable(cx, 0, fh_, w);
     c.toBlob(async b => { try { await saveBlob(b, `timetable_${dayKey()}.png`); toast(NATIVE ? "사진 폴더에 저장했어요" : "저장했어요"); } catch (e) { toast("저장하지 못했어요"); } closeSheet(); });
   };
   $("#sVid").onclick = openExport;
@@ -1444,7 +1511,7 @@ if (S.plan !== "off") fetchPlan();
 document.fonts && document.fonts.load('600 40px Montserrat', '0123456789:ABC').then(render).catch(() => {});
 loadFriends();
 applyAdj();
-render();
+render(); applyTonly();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("camstudy-m-sw.js").catch(() => {});
 </script>
 </body>
