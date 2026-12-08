@@ -472,6 +472,7 @@ body:has(#quiz.open) .ftools,body:has(#ov.open) .ftools,body:has(#quiz.open) .hl
 mark.hl{color:inherit;border-radius:2px;padding:0 1px;-webkit-print-color-adjust:exact;print-color-adjust:exact;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.hl.hy{background:var(--hl-y,#fff1a1)}mark.hl.hb{background:var(--hl-b,#cfe7f9)}mark.hl.hp{background:var(--hl-p,#fbd5de)}mark.hl.ho{background:var(--hl-o,#ecd9c6)}
 mark.hl .bl,mark.hl .fill{background:transparent}
+b.bd{font-weight:800}
 u.ul{text-decoration:underline;text-decoration-color:var(--ink);text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-skip-ink:none}
 body.hlon.hlerase .hbed u.ul{cursor:pointer}
 body.hlon .hbed{cursor:text}
@@ -677,16 +678,16 @@ let cur = (() => { try { return localStorage.getItem(KEY + ':cur'); } catch (e) 
 let editing = false;
 /* 연도 */
 /* **굵게** → 별표를 떼고 밑줄(ul) 범위로 (범위는 [[ ]] 뺀 화면 글자 기준) */
-function boldToUl(t) {
+function boldToUl(t) { /* 반환 ul 은 굵게(bd) 범위 [시작,끝] */
   if (!t.includes('**')) return { t, ul: [] };
   let out = '', disp = 0, open = -1; const ul = [];
   for (const tok of t.split(/(\*\*|\[\[|\]\])/)) {
-    if (tok === '**') { if (open < 0) open = disp; else { if (disp > open) ul.push([open, disp, 'u']); open = -1; } continue; }
+    if (tok === '**') { if (open < 0) open = disp; else { if (disp > open) ul.push([open, disp]); open = -1; } continue; }
     out += tok; if (tok !== '[[' && tok !== ']]') disp += tok.length;
   }
   return { t: out, ul };
 }
-function migrate() { DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(sc => sc.items.forEach(it => { if (typeof it.t === 'string' && it.t.includes('**')) { const bd = boldToUl(it.t); it.t = bd.t; if (bd.ul.length) it.ul = (it.ul || []).concat(bd.ul); } }))))); if (!Array.isArray(DB.years) || !DB.years.length) DB.years = ['26', '27']; if (!DB.docs.some(d => d.id === 'rv') && !(DB.del && DB.del.rv)) DB.docs.push({ id: 'rv', name: '복습문제', parts: [{ id: 'rv_p', title: '월별 복습문제', chapters: [{ id: 'rv_c2611', title: '2026년 11월', secs: [] }] }] }); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => { if (s.fd) return; let m = String(s.id || '').match(/^k27s_(\d{2})(\d{2})(\d{2})_/), fd = ''; if (m) fd = `20${m[1]}-${m[2]}-${m[3]}`; else if ((m = String(s.title || '').match(/\((\d{1,2})\.(\d{1,2})\)\s*$/))) fd = `${new Date().getFullYear()}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; if (fd) s.fd = fd; })))); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => s.items.forEach(it => { if (!it.y) it.y = DB.years[0]; }))))); }
+function migrate() { DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(sc => sc.items.forEach(it => { if (typeof it.t === 'string' && it.t.includes('**')) { const bd = boldToUl(it.t); it.t = bd.t; if (bd.ul.length) it.bd = (it.bd || []).concat(bd.ul); } }))))); if (!Array.isArray(DB.years) || !DB.years.length) DB.years = ['26', '27']; if (!DB.docs.some(d => d.id === 'rv') && !(DB.del && DB.del.rv)) DB.docs.push({ id: 'rv', name: '복습문제', parts: [{ id: 'rv_p', title: '월별 복습문제', chapters: [{ id: 'rv_c2611', title: '2026년 11월', secs: [] }] }] }); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => { if (s.fd) return; let m = String(s.id || '').match(/^k27s_(\d{2})(\d{2})(\d{2})_/), fd = ''; if (m) fd = `20${m[1]}-${m[2]}-${m[3]}`; else if ((m = String(s.title || '').match(/\((\d{1,2})\.(\d{1,2})\)\s*$/))) fd = `${new Date().getFullYear()}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; if (fd) s.fd = fd; })))); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => s.items.forEach(it => { if (!it.y) it.y = DB.years[0]; }))))); }
 migrate();
 
 /* 한 번만 넣는 자료 묶음 (기기·클라우드 어느 쪽에 먼저 들어가도 id로 합쳐져서 중복 안 됨) */
@@ -945,16 +946,17 @@ function guessFd(name, lm) {
 }
 let filled = (() => { try { return localStorage.getItem(KEY + ':filled') === '1'; } catch (e) { return false; } })();
 const dispOf = t => t.replace(/\[\[(.+?)\]\]/g, '$1');
-function hlHtmlT(t, hl, ul, blankFn) {
-  hl = hl || []; ul = ul || []; let o = 0; const P = [];
+function hlHtmlT(t, hl, ul, blankFn, bd) {
+  hl = hl || []; ul = ul || []; bd = bd || [];
+  const bw = (h, on) => on ? `<b class="bd">${h}</b>` : h; let o = 0; const P = [];
   const at = (L, a, b) => L.find(r => r[0] <= a && r[1] >= b) || null, ov = (L, a, b) => L.find(r => r[0] < b && r[1] > a) || null;
   for (const tok of (t || '').split(/(\[\[.+?\]\])/)) {
     if (!tok) continue;
     const m = tok.match(/^\[\[(.+?)\]\]$/), txt = m ? m[1] : tok, s = o, e = o + txt.length; o = e;
-    if (m) { P.push([ov(hl, s, e), ov(ul, s, e), blankFn(esc(txt))]); continue; }
-    const cuts = new Set([s, e]); [...hl, ...ul].forEach(r => { if (r[0] > s && r[0] < e) cuts.add(r[0]); if (r[1] > s && r[1] < e) cuts.add(r[1]); });
+    if (m) { P.push([ov(hl, s, e), ov(ul, s, e), bw(blankFn(esc(txt)), ov(bd, s, e))]); continue; }
+    const cuts = new Set([s, e]); [...hl, ...ul, ...bd].forEach(r => { if (r[0] > s && r[0] < e) cuts.add(r[0]); if (r[1] > s && r[1] < e) cuts.add(r[1]); });
     const cs = [...cuts].sort((a, b) => a - b);
-    for (let i = 0; i < cs.length - 1; i++) P.push([at(hl, cs[i], cs[i + 1]), at(ul, cs[i], cs[i + 1]), esc(txt.slice(cs[i] - s, cs[i + 1] - s))]);
+    for (let i = 0; i < cs.length - 1; i++) P.push([at(hl, cs[i], cs[i + 1]), at(ul, cs[i], cs[i + 1]), bw(esc(txt.slice(cs[i] - s, cs[i + 1] - s)), at(bd, cs[i], cs[i + 1]))]);
   }
   // 같은 형광펜 구간은 빈칸·밑줄이 끼어도 한 덩어리로 (중간에 끊겨 보이지 않게)
   let h = '';
@@ -965,7 +967,7 @@ function hlHtmlT(t, hl, ul, blankFn) {
   }
   return h;
 }
-const hlHtml = (it, blankFn) => hlHtmlT(it.t, it.hl, it.ul, blankFn);
+const hlHtml = (it, blankFn) => hlHtmlT(it.t, it.hl, it.ul, blankFn, it.bd);
 const FILLF = x => filled ? `<span class="fill">${x}</span>` : `<span class="hbk"><span class="hbt">${x}</span></span>`;   // 형광펜 모드: 빈칸 유지(괄호는 CSS라 글자 위치 계산에 안 끼어듦)
 function qHtml(it, fill, noFront) {
   const tag = (!noFront && it.q ? `<div class="qfront">Q. ${esc(it.q)}</div>` : '') + (it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : '');
@@ -1627,7 +1629,7 @@ function openImport() {
         const ox = t.match(/^(.*?)\s*(?:=>|→)\s*(.+)$/); if (ox) { t = ox[1].trim(); a = ox[2].trim(); }
         t = t.replace(/【\s*】|《\s*》|\(\s*\)|\[\[\s*\]\]/g, '[[??]]');
         const bd = boldToUl(t); t = bd.t;
-        const o = a ? { t, a } : { t }; if (bd.ul.length) o.ul = bd.ul; cur.items.push(o); continue;
+        const o = a ? { t, a } : { t }; if (bd.ul.length) o.bd = bd.ul; cur.items.push(o); continue;
       }
       if (cur.items.length) cur.items[cur.items.length - 1].t += ' ' + l; else cur.note += (cur.note ? ' ' : '') + l;
     }
@@ -1645,7 +1647,7 @@ function openImport() {
         <div class="imp-head imp-new"${g === '__new__' ? '' : ' hidden'}><span class="imp-k">새 챕터</span><label class="imp-sub"><small>파트</small><select class="imp-part">${doc().parts.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}<option value="__newpart__">＋ 새 파트</option></select></label><label class="imp-sub imp-np" hidden><small>새 파트 이름</small><input class="imp-pname" value=""></label><label class="imp-sub grow"><small>챕터 이름</small><input class="imp-chname" value=""></label></div>
         ${s.note ? `<div class="imp-noterow"><label><input type="checkbox" class="imp-noteon" checked> Add as note box</label><textarea class="imp-note">${esc(s.note)}</textarea></div>` : ''}
         <div class="imp-bar"><label><input type="checkbox" class="imp-all" checked> Select all</label><span>${s.items.length} items</span></div>
-        ${s.items.map(it => `<div class="imp-it${it.t.includes('[[??]]') ? ' warn' : ''}" data-a="${esc(it.a || '')}"${it.ul ? ` data-ul="${esc(JSON.stringify(it.ul))}" data-ut="${esc(dispOf(it.t))}"` : ''}><input type="checkbox" class="imp-on" checked><div class="imp-body">${it.tag ? `<input class="imp-tag" value="${esc(it.tag)}" title="Tag">` : '<input class="imp-tag" value="" placeholder="Tag" title="Tag">'}<div class="bed sm" contenteditable="true" data-t="${esc(it.t)}"></div><div class="prev"></div></div></div>`).join('')}
+        ${s.items.map(it => `<div class="imp-it${it.t.includes('[[??]]') ? ' warn' : ''}" data-a="${esc(it.a || '')}"${it.bd ? ` data-bd="${esc(JSON.stringify(it.bd))}" data-ut="${esc(dispOf(it.t))}"` : ''}><input type="checkbox" class="imp-on" checked><div class="imp-body">${it.tag ? `<input class="imp-tag" value="${esc(it.tag)}" title="Tag">` : '<input class="imp-tag" value="" placeholder="Tag" title="Tag">'}<div class="bed sm" contenteditable="true" data-t="${esc(it.t)}"></div><div class="prev"></div></div></div>`).join('')}
       </div>`;
       }).join('');
     out.querySelectorAll('.bed').forEach(ed => { setBed(ed, ed.dataset.t); initBed(ed, ed.nextElementSibling); });
@@ -1668,7 +1670,7 @@ function openImport() {
     out.querySelectorAll('.imp-sheet').forEach(sh => {
       const picked = [...sh.querySelectorAll('.imp-it')].filter(r => r.querySelector('.imp-on').checked);
       const fd = (sh.querySelector('.imp-fd') || {}).value || '', kd = (sh.querySelector('.imp-kind') || {}).value || '';
-      const items = picked.map(r => { const t = serBed(r.querySelector('.bed')); const tag = r.querySelector('.imp-tag').value.trim(); if (t.includes('[[??]]')) warn++; const a = r.dataset.a || ''; return t ? absorbA(Object.assign({ id: nid(), t, y: impY }, tag ? { tag } : {}, fd ? { fd } : {}, a ? { a } : {}, r.dataset.ul && dispOf(t) === r.dataset.ut ? { ul: JSON.parse(r.dataset.ul) } : {})) : null; }).filter(Boolean);
+      const items = picked.map(r => { const t = serBed(r.querySelector('.bed')); const tag = r.querySelector('.imp-tag').value.trim(); if (t.includes('[[??]]')) warn++; const a = r.dataset.a || ''; return t ? absorbA(Object.assign({ id: nid(), t, y: impY }, tag ? { tag } : {}, fd ? { fd } : {}, a ? { a } : {}, r.dataset.bd && dispOf(t) === r.dataset.ut ? { bd: JSON.parse(r.dataset.bd) } : {})) : null; }).filter(Boolean);
       const noteOn = sh.querySelector('.imp-noteon')?.checked, note = noteOn ? sh.querySelector('.imp-note').value.trim() : '';
       if (!items.length && !note) return;
       let chId = sh.querySelector('.imp-ch').value, chObj;
@@ -1749,7 +1751,7 @@ const itemFields = it => [
 ];
 function itemObj(v, base) {
   if (!v.t) { toast('Enter a sentence'); return null; }
-  const o = base || { id: nid() }; if (o.hl && (!o.t || dispOf(o.t) !== dispOf(v.t))) delete o.hl; o.t = v.t; o.y = v.y || defYear();
+  const o = base || { id: nid() }; if (o.hl && (!o.t || dispOf(o.t) !== dispOf(v.t))) delete o.hl; if (o.bd && (!o.t || dispOf(o.t) !== dispOf(v.t))) delete o.bd; o.t = v.t; o.y = v.y || defYear();
   if (v.a) o.a = v.a; else delete o.a;
   absorbA(o);
   if (v.q) o.q = v.q.trim(); else delete o.q;
@@ -1904,7 +1906,7 @@ function secEdit(id) {
         const t = serBed(el.querySelector('.bed')), av = el.querySelector('.se-a').value.trim();
         if (!t) return;
         let it = byId[el.dataset.id];
-        if (it) { if (dispOf(it.t) !== dispOf(t)) { delete it.hl; delete it.ul; } it.t = t; }
+        if (it) { if (dispOf(it.t) !== dispOf(t)) { delete it.hl; delete it.ul; delete it.bd; } it.t = t; }
         else it = { id: nid(), t, y: yy };
         const inp = el.querySelector('.se-a');
         if (blanks(it.t).length) { if (av !== (inp.dataset.v0 || '').trim() || (av && it.a === av)) it.t = fillBlanksFrom(it.t, av); delete it.a; }
