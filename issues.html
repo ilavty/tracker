@@ -676,7 +676,17 @@ const idbReady = IDBS.get(KEY).then(rec => {
 let cur = (() => { try { return localStorage.getItem(KEY + ':cur'); } catch (e) { return null; } })() || DB.docs[0].id;
 let editing = false;
 /* 연도 */
-function migrate() { if (!Array.isArray(DB.years) || !DB.years.length) DB.years = ['26', '27']; if (!DB.docs.some(d => d.id === 'rv') && !(DB.del && DB.del.rv)) DB.docs.push({ id: 'rv', name: '복습문제', parts: [{ id: 'rv_p', title: '월별 복습문제', chapters: [{ id: 'rv_c2611', title: '2026년 11월', secs: [] }] }] }); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => { if (s.fd) return; let m = String(s.id || '').match(/^k27s_(\d{2})(\d{2})(\d{2})_/), fd = ''; if (m) fd = `20${m[1]}-${m[2]}-${m[3]}`; else if ((m = String(s.title || '').match(/\((\d{1,2})\.(\d{1,2})\)\s*$/))) fd = `${new Date().getFullYear()}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; if (fd) s.fd = fd; })))); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => s.items.forEach(it => { if (!it.y) it.y = DB.years[0]; }))))); }
+/* **굵게** → 별표를 떼고 밑줄(ul) 범위로 (범위는 [[ ]] 뺀 화면 글자 기준) */
+function boldToUl(t) {
+  if (!t.includes('**')) return { t, ul: [] };
+  let out = '', disp = 0, open = -1; const ul = [];
+  for (const tok of t.split(/(\*\*|\[\[|\]\])/)) {
+    if (tok === '**') { if (open < 0) open = disp; else { if (disp > open) ul.push([open, disp, 'u']); open = -1; } continue; }
+    out += tok; if (tok !== '[[' && tok !== ']]') disp += tok.length;
+  }
+  return { t: out, ul };
+}
+function migrate() { DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(sc => sc.items.forEach(it => { if (typeof it.t === 'string' && it.t.includes('**')) { const bd = boldToUl(it.t); it.t = bd.t; if (bd.ul.length) it.ul = (it.ul || []).concat(bd.ul); } }))))); if (!Array.isArray(DB.years) || !DB.years.length) DB.years = ['26', '27']; if (!DB.docs.some(d => d.id === 'rv') && !(DB.del && DB.del.rv)) DB.docs.push({ id: 'rv', name: '복습문제', parts: [{ id: 'rv_p', title: '월별 복습문제', chapters: [{ id: 'rv_c2611', title: '2026년 11월', secs: [] }] }] }); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => { if (s.fd) return; let m = String(s.id || '').match(/^k27s_(\d{2})(\d{2})(\d{2})_/), fd = ''; if (m) fd = `20${m[1]}-${m[2]}-${m[3]}`; else if ((m = String(s.title || '').match(/\((\d{1,2})\.(\d{1,2})\)\s*$/))) fd = `${new Date().getFullYear()}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; if (fd) s.fd = fd; })))); DB.docs.forEach(d => d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => s.items.forEach(it => { if (!it.y) it.y = DB.years[0]; }))))); }
 migrate();
 
 /* 한 번만 넣는 자료 묶음 (기기·클라우드 어느 쪽에 먼저 들어가도 id로 합쳐져서 중복 안 됨) */
@@ -1595,18 +1605,8 @@ function openImport() {
   dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); };
   dr.ondragleave = () => dr.classList.remove('over');
   dr.ondrop = e => { e.preventDefault(); dr.classList.remove('over'); const f = [...e.dataTransfer.files]; if (f.length) go(f); };
-  $('#impTextGo').onclick = () => { const t = $('#impText').value; if (!t.trim()) return; if (/^\s*#\s*\S/m.test(t) || /\[\[.+?\]\]/.test(t)) { showSheets(parseMarked(t)); return; } const ss = toSheets([t.split(/\r?\n/)]); ss.forEach(s => s.theme ||= 'Pasted text'); showSheets(ss); };
+  $('#impTextGo').onclick = () => { const t = $('#impText').value; if (!t.trim()) return; if (/^\s*#\s*\S/m.test(t) || /\[\[.+?\]\]/.test(t) || /\*\*.+?\*\*/.test(t) || /^\s*@(날짜|구분)/m.test(t)) { showSheets(parseMarked(t)); return; } const ss = toSheets([t.split(/\r?\n/)]); ss.forEach(s => s.theme ||= 'Pasted text'); showSheets(ss); };
 
-  /* **굵게** → 별표를 떼고 밑줄(ul) 범위로 (범위는 [[ ]] 뺀 화면 글자 기준) */
-  function boldToUl(t) {
-    if (!t.includes('**')) return { t, ul: [] };
-    let out = '', disp = 0, open = -1; const ul = [];
-    for (const tok of t.split(/(\*\*|\[\[|\]\])/)) {
-      if (tok === '**') { if (open < 0) open = disp; else { if (disp > open) ul.push([open, disp, 'u']); open = -1; } continue; }
-      out += tok; if (tok !== '[[' && tok !== ']]') disp += tok.length;
-    }
-    return { t: out, ul };
-  }
   /* AI가 정리해 준 형식 붙여넣기:  # 소제목 / @날짜 2026-10-29 / @구분 진도|이슈 / > 안내 박스 / - 문장 [[정답]] / - 문장 => O */
   function parseMarked(text) {
     const out = []; let cur = null, date = '', kind = '';
