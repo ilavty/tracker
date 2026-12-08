@@ -70,7 +70,10 @@ select,textarea,input[type=text]{width:100%;background:rgba(255,255,255,.12);bor
 select option{color:#000}
 textarea{resize:none;height:64px}
 input[type=number]{width:72px;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:9px 10px;color:#fff;font:inherit;font-size:14px;text-align:center}
-input[type=color]{width:44px;height:38px;border:0;padding:0;background:none;flex:none}
+input[type=color]{width:44px;height:38px;border:0;padding:0;background:none;flex:none;border-radius:12px;overflow:hidden}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:12px}
+input[type=color]::-moz-color-swatch{border:0;border-radius:12px}
 input[type=range]{flex:1;accent-color:var(--sky)}
 .dim{color:rgba(255,255,255,.6);font-size:12px;line-height:1.5}
 #prog{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;display:none;margin:10px 0}
@@ -115,7 +118,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1208d";
+const BUILD = "1208e";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -283,7 +286,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w
 function drawTable(c, x, y, w, hs = 1) {
   const s = w / 300, pad = 12 * s, head = 34 * s;
   const cells = todayCells(), sd = SUBD[dayKey()] || {};
-  const used = S.subjects.filter(q => sd[q.id] && total(sd[q.id]) >= 1);
+  const used = S.subjShow === false ? [] : S.subjects.filter(q => sd[q.id] && total(sd[q.id]) >= 1);
   const h = head + 24 * 11.2 * s * hs + pad;
   let lg = [], lgH = 0;                                  // 과목별 합계 줄 (표 높이는 그대로, 칸을 조금 줄여서 자리를 만든다)
   if (used.length) {
@@ -1218,11 +1221,17 @@ function subjBtn() {
 function pickSubj(id) { S.curSubj = id || null; persistSettings(); subjBtn(); render(); }
 function openSubjSheet(edit) {
   if (!edit) {
+    const sd = SUBD[dayKey()] || {}, tm = id => { const t = Math.floor(sd[id] ? total(sd[id]) : 0); return t >= 1 ? " " + Math.floor(t / 3600) + ":" + String(Math.floor(t % 3600 / 60)).padStart(2, "0") : ""; };
     openSheet(`<div class="h">과목</div>
-      <div class="row" style="flex-wrap:wrap"><button class="pill ${!S.curSubj ? "on" : ""}" data-sj="">통합</button>${S.subjects.map(q => `<button class="pill ${S.curSubj === q.id ? "on" : ""}" data-sj="${q.id}" style="flex:none;padding:0 14px"><span style="color:${S.curSubj === q.id ? "inherit" : q.c}">●</span> ${q.n}</button>`).join("")}</div>
-      <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요.</div>
+      <div class="row" style="flex-wrap:wrap"><button class="pill ${!S.curSubj ? "on" : ""}" data-sj="">통합</button>${S.subjects.map(q => `<button class="pill ${S.curSubj === q.id ? "on" : ""}" data-sj="${q.id}" style="flex:none;padding:0 14px"><span style="color:${S.curSubj === q.id ? "inherit" : q.c}">●</span> ${q.n}${tm(q.id)}</button>`).join("")}</div>
+      <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요. 오른쪽 숫자는 오늘 쌓은 시간이에요.</div>
+      <div class="h">표 보기 · 저장</div>
+      <div class="row"><button class="pill ${S.subjShow === false ? "" : "on"}" data-sv="1">과목별 색</button><button class="pill ${S.subjShow === false ? "on" : ""}" data-sv="0">통합</button></div>
       <div class="row"><button class="pill" id="sjEdit">과목 편집</button></div>`);
-    sheet.onclick = e => { const b = e.target.closest("[data-sj]"); if (b) { pickSubj(b.dataset.sj); closeSheet(); } };
+    sheet.onclick = e => {
+      const b = e.target.closest("[data-sj]"); if (b) { pickSubj(b.dataset.sj); closeSheet(); return; }
+      const v = e.target.closest("[data-sv]"); if (v) { S.subjShow = v.dataset.sv === "1"; persistSettings(); render(); sheet.querySelectorAll("[data-sv]").forEach(x => x.classList.toggle("on", x === v)); }
+    };
     $("#sjEdit").onclick = () => openSubjSheet(true);
     return;
   }
