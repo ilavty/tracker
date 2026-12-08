@@ -118,7 +118,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1208e";
+const BUILD = "1208f";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -289,7 +289,8 @@ function drawTable(c, x, y, w, hs = 1) {
   const used = S.subjShow === false ? [] : S.subjects.filter(q => sd[q.id] && total(sd[q.id]) >= 1);
   const h = head + 24 * 11.2 * s * hs + pad;
   let lg = [], lgH = 0;                                  // 과목별 합계 줄 (표 높이는 그대로, 칸을 조금 줄여서 자리를 만든다)
-  if (used.length) {
+  const side = used.length > 0 && S.subjLayout !== "legend", listW = side ? (w - pad * 2) * .40 : 0;      // 왼쪽 과목·시간 열
+  if (used.length && !side) {
     c.font = `600 ${7.4 * s}px ${FONT}`;
     let line = [], lw = 0; const maxW = w - pad * 2;
     for (const q of used) {
@@ -309,18 +310,39 @@ function drawTable(c, x, y, w, hs = 1) {
   c.fillText(`${d.getMonth() + 1}월 ${d.getDate()}일`, x + pad, y + head / 2 + 1 * s);
   c.textAlign = "right"; c.fillStyle = SKY; c.fillText(hms(total(cells)), x + w - pad, y + head / 2 + 1 * s);
   c.textAlign = "left";
-  const gx = x + pad + 18 * s, gw = w - pad * 2 - 18 * s, cw = gw / 6;
+  const tx = x + pad + listW, gx = tx + 18 * s, gw = x + w - pad - gx, cw = gw / 6;
+  if (side) {
+    const uni = Math.max(0, total(cells) - used.reduce((a, q) => a + total(sd[q.id]), 0)), rows = used.map(q => ({ c: q.c, n: q.n, t: total(sd[q.id]) }));
+    if (uni >= 60) rows.push({ c: SKY, n: "통합", t: uni });
+    const lh = 34 * s; let ly = y + head + 2 * s;
+    for (const r of rows) {
+      if (ly + lh > y + head + 24 * rowH) break;
+      c.fillStyle = r.c; rr(c, x + pad, ly + 5 * s, 2.6 * s, 24 * s, 1.3 * s); c.fill();
+      c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "rgba(255,255,255,.92)"; c.font = `700 ${10.5 * s}px ${FONT}`; c.fillText(r.n, x + pad + 7 * s, ly + 11 * s);
+      c.fillStyle = "rgba(255,255,255,.55)"; c.font = `${9 * s}px ${FONT}`; const sec = Math.floor(r.t); c.fillText(Math.floor(sec / 3600) + ":" + String(Math.floor(sec % 3600 / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"), x + pad + 7 * s, ly + 24 * s);
+      c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(x + pad, ly + lh - 1.5 * s, listW - 8 * s, Math.max(1, .7 * s));
+      ly += lh;
+    }
+  }
   for (let r = 0; r < 24; r++) {
     const yy = y + head + r * rowH, hr = (5 + r) % 24;
     c.fillStyle = "rgba(255,255,255,.5)"; c.font = `${7 * s}px ${FONT}`;
-    c.fillText(String(hr).padStart(2, "0"), x + pad, yy + rowH / 2);
+    c.fillText(String(hr).padStart(2, "0"), tx, yy + rowH / 2);
     for (let k = 0; k < 6; k++) {
       const cx = gx + k * cw, i = r * 6 + k, f = Math.min(1, (cells[i] || 0) / 600), bw = cw - 1 * s;
       c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(cx + .5 * s, yy + .5 * s, bw, rowH - 1 * s);
       if (f > 0) {
         let off = 0;
+        if (S.subjStyle === "cols") {      // 칸을 2열로: 왼쪽 시간(하늘색), 오른쪽 얇은 열에 과목색을 시간 비율로 쌓기
+          const tw = bw * .74; c.fillStyle = SKY; c.fillRect(cx + .5 * s, yy + .5 * s, tw * f, rowH - 1 * s);
+          let oy = 0; for (const q of used) { const hh = Math.min(1 - oy, (sd[q.id][i] || 0) / 600); if (hh > 0) { c.fillStyle = q.c; c.fillRect(cx + .5 * s + bw * .78, yy + .5 * s + (rowH - 1 * s) * oy, bw * .22, (rowH - 1 * s) * hh); oy += hh; } }
+        } else if (S.subjStyle === "strip") {      // 칸은 하늘색 그대로, 아래쪽 얇은 띠만 과목색
+          c.fillStyle = SKY; c.fillRect(cx + .5 * s, yy + .5 * s, bw * f, rowH - 1 * s);
+          for (const q of used) { const fs = Math.min(f - off, (sd[q.id][i] || 0) / 600); if (fs > 0) { c.fillStyle = q.c; c.fillRect(cx + .5 * s + bw * off, yy + .5 * s + (rowH - 1 * s) * .62, bw * fs, (rowH - 1 * s) * .38); off += fs; } }
+        } else {
         for (const q of used) { const fs = Math.min(f - off, (sd[q.id][i] || 0) / 600); if (fs > 0) { c.fillStyle = q.c; c.fillRect(cx + .5 * s + bw * off, yy + .5 * s, bw * fs, rowH - 1 * s); off += fs; } }
         if (f - off > 0.002) { c.fillStyle = SKY; c.fillRect(cx + .5 * s + bw * off, yy + .5 * s, bw * (f - off), rowH - 1 * s); }
+        }
       }
     }
   }
@@ -1227,9 +1249,11 @@ function openSubjSheet(edit) {
       <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요. 오른쪽 숫자는 오늘 쌓은 시간이에요.</div>
       <div class="h">표 보기 · 저장</div>
       <div class="row"><button class="pill ${S.subjShow === false ? "" : "on"}" data-sv="1">과목별 색</button><button class="pill ${S.subjShow === false ? "on" : ""}" data-sv="0">통합</button></div>
+      <div class="row"><button class="pill ${S.subjLayout === "legend" ? "" : "on"}" data-sl2="side">왼쪽 과목 열</button><button class="pill ${S.subjLayout === "legend" ? "on" : ""}" data-sl2="legend">아래 합계</button></div>
       <div class="row"><button class="pill" id="sjEdit">과목 편집</button></div>`);
     sheet.onclick = e => {
       const b = e.target.closest("[data-sj]"); if (b) { pickSubj(b.dataset.sj); closeSheet(); return; }
+      const l2 = e.target.closest("[data-sl2]"); if (l2) { S.subjLayout = l2.dataset.sl2; persistSettings(); render(); sheet.querySelectorAll("[data-sl2]").forEach(x => x.classList.toggle("on", x === l2)); return; }
       const v = e.target.closest("[data-sv]"); if (v) { S.subjShow = v.dataset.sv === "1"; persistSettings(); render(); sheet.querySelectorAll("[data-sv]").forEach(x => x.classList.toggle("on", x === v)); }
     };
     $("#sjEdit").onclick = () => openSubjSheet(true);
