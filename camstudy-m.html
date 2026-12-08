@@ -115,7 +115,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1208c";
+const BUILD = "1208d";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -1515,6 +1515,8 @@ async function buildCsm(daysSel, onp) {
     }
     hdr.days[day] = { cells, frames };
   }
+  hdr.subjects = S.subjects.map(q => ({ id: q.id, n: q.n, c: q.c }));
+  for (const d of daysSel) { const m = SUBD[d]; if (m && hdr.days[d]) { const o = {}; for (const k in m) if (total(m[k]) >= 1) o[k] = m[k].map(x => Math.round(x * 10) / 10); if (Object.keys(o).length) hdr.days[d].sub = o; } }
   const hb = new TextEncoder().encode(JSON.stringify(hdr)), pre = new Uint8Array(8);
   pre.set([67, 83, 77, 49]); new DataView(pre.buffer).setUint32(4, hb.length, true);
   onp(100);
