@@ -89,6 +89,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
   <div id="start"><button id="camBtn">카메라 켜기</button></div>
   <div id="bar">
     <div id="tm"><span id="dot"></span><span id="clock">00:00:00</span></div>
+    <button class="b" id="bSubj" aria-label="과목" style="position:absolute;left:12px;top:calc(100% - 2px);height:28px;border-radius:14px;padding:0 12px;font:700 12px/1 inherit;width:auto;max-width:60vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">통합</button>
     <div id="sp"></div>
     <button class="b" id="bMode" aria-label="시간만 기록" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg></button>
     <button class="b" id="bTimer" aria-label="타이머" style="width:36px;height:36px;border-radius:18px;margin-right:8px"><svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="6"/><path d="M10 11V7.5M8 3h4"/></svg></button>
@@ -114,7 +115,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1208b";
+const BUILD = "1208c";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -139,6 +140,15 @@ if (!S.timer) S.timer = { on: false, study: 25, brk: 5, style: "dark", pick: "#2
 if (!S.items.timer) S.items.timer = { fx: .5, fy: .5, fw: .44 };
 if (!S.adj) S.adj = { mirror: true, bright: 0, contrast: 100, sat: 100, warm: 0 };
 let DAYS = load("csm_days", {});          // { "2026-11-24": [144 cells of seconds] }
+let SUBD = load("csm_subj", {});          // { "2026-12-08": { s1: [144 cells of seconds] } } 과목을 골라 기록한 시간 (나머지는 '통합')
+const SUBJ_PAL = ["#7FB8E6", "#E8A56B", "#A8CF8E", "#E6A0B4", "#D9C46B", "#8FD0C4", "#C9A27E"];
+if (!Array.isArray(S.subjects) || !S.subjects.length) S.subjects = [{ id: "s1", n: "헌법", c: SUBJ_PAL[0] }, { id: "s2", n: "국제법", c: SUBJ_PAL[1] }, { id: "s3", n: "국제정치학", c: SUBJ_PAL[2] }, { id: "s4", n: "PSAT", c: SUBJ_PAL[3] }];
+function subjGet(id) { return S.subjects.find(x => x.id === id) || null; }
+function addCell(k, i, sec) {            // 시간을 칸에 더하고, 과목을 골라 둔 상태면 그 과목에도 같이 쌓는다
+  if (!DAYS[k]) DAYS[k] = new Array(144).fill(0);
+  DAYS[k][i] += sec;
+  if (S.curSubj && subjGet(S.curSubj)) { const m = SUBD[k] || (SUBD[k] = {}); (m[S.curSubj] || (m[S.curSubj] = new Array(144).fill(0)))[i] += sec; }
+}
 function persistSettings() { save("csm_settings", S); }
 
 function dayKey(d = new Date()) {         // 새벽 5시 기준
@@ -154,8 +164,7 @@ function creditSpan(t0, t1) {            // 화면이 꺼져 있던 시간처럼
   let t = t0;
   while (t < t1) {
     const d = new Date(t), m = d.getMinutes() % 10, nx = Math.min(t1, t + ((10 - m) * 60 - d.getSeconds()) * 1000 - d.getMilliseconds());
-    const k = dayKey(d); if (!DAYS[k]) DAYS[k] = new Array(144).fill(0);
-    DAYS[k][cellIndex(d)] += Math.max(0, (nx - t) / 1000); t = Math.max(nx, t + 1);
+    addCell(dayKey(d), cellIndex(d), Math.max(0, (nx - t) / 1000)); t = Math.max(nx, t + 1);
   }
 }
 function total(cells) { return cells.reduce((a, b) => a + b, 0); }
@@ -272,9 +281,23 @@ addEventListener("resize", () => { fit(); render(); });
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
 
 function drawTable(c, x, y, w, hs = 1) {
-  const s = w / 300, pad = 12 * s, head = 34 * s, rowH = 11.2 * s * hs;
-  const cells = todayCells();
-  const h = head + 24 * rowH + pad;
+  const s = w / 300, pad = 12 * s, head = 34 * s;
+  const cells = todayCells(), sd = SUBD[dayKey()] || {};
+  const used = S.subjects.filter(q => sd[q.id] && total(sd[q.id]) >= 1);
+  const h = head + 24 * 11.2 * s * hs + pad;
+  let lg = [], lgH = 0;                                  // 과목별 합계 줄 (표 높이는 그대로, 칸을 조금 줄여서 자리를 만든다)
+  if (used.length) {
+    c.font = `600 ${7.4 * s}px ${FONT}`;
+    let line = [], lw = 0; const maxW = w - pad * 2;
+    for (const q of used) {
+      const t = q.n + " " + Math.floor(total(sd[q.id]) / 3600) + ":" + String(Math.floor(total(sd[q.id]) % 3600 / 60)).padStart(2, "0"), tw = c.measureText(t).width + 12 * s;
+      if (lw + tw > maxW && line.length) { lg.push(line); line = []; lw = 0; }
+      line.push({ q, t, tw }); lw += tw + 5 * s;
+    }
+    if (line.length) lg.push(line);
+    lg = lg.slice(0, 3); lgH = lg.length * 10 * s + 3 * s;
+  }
+  const rowH = (h - head - pad - lgH) / 24;
   c.save();
   rr(c, x, y, w, h, 16 * s); c.fillStyle = "rgba(44,35,29,.88)"; c.fill();
   c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = Math.max(1, s); c.stroke();
@@ -289,9 +312,21 @@ function drawTable(c, x, y, w, hs = 1) {
     c.fillStyle = "rgba(255,255,255,.5)"; c.font = `${7 * s}px ${FONT}`;
     c.fillText(String(hr).padStart(2, "0"), x + pad, yy + rowH / 2);
     for (let k = 0; k < 6; k++) {
-      const cx = gx + k * cw, f = Math.min(1, (cells[r * 6 + k] || 0) / 600);
-      c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(cx + .5 * s, yy + .5 * s, cw - 1 * s, rowH - 1 * s);
-      if (f > 0) { c.fillStyle = SKY; c.fillRect(cx + .5 * s, yy + .5 * s, (cw - 1 * s) * f, rowH - 1 * s); }
+      const cx = gx + k * cw, i = r * 6 + k, f = Math.min(1, (cells[i] || 0) / 600), bw = cw - 1 * s;
+      c.fillStyle = "rgba(255,255,255,.08)"; c.fillRect(cx + .5 * s, yy + .5 * s, bw, rowH - 1 * s);
+      if (f > 0) {
+        let off = 0;
+        for (const q of used) { const fs = Math.min(f - off, (sd[q.id][i] || 0) / 600); if (fs > 0) { c.fillStyle = q.c; c.fillRect(cx + .5 * s + bw * off, yy + .5 * s, bw * fs, rowH - 1 * s); off += fs; } }
+        if (f - off > 0.002) { c.fillStyle = SKY; c.fillRect(cx + .5 * s + bw * off, yy + .5 * s, bw * (f - off), rowH - 1 * s); }
+      }
+    }
+  }
+  if (lg.length) {
+    c.textAlign = "left"; c.font = `600 ${7.4 * s}px ${FONT}`; let ly = y + head + 24 * rowH + 6 * s;
+    for (const line of lg) {
+      let lx = x + pad;
+      for (const it of line) { c.fillStyle = it.q.c; c.beginPath(); c.arc(lx + 2.6 * s, ly, 2.6 * s, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.78)"; c.fillText(it.t, lx + 8 * s, ly); lx += it.tw + 5 * s; }
+      ly += 10 * s;
     }
   }
   c.restore();
@@ -876,7 +911,7 @@ let boxes = {}, splitCells = [];
 function paintTonly(c, w, h, ui) {      // 시간만 기록 모드: 카메라 없이 타임테이블(+멈춰 있는 친구 사진)만
   c.fillStyle = BG; c.fillRect(0, 0, w, h);
   const b = { cam: { x: 0, y: 0, w: 0, h: 0 } }, pad = Math.min(w, h) * .04, bottom = 84;
-  let top = 60;
+  let top = 88;
   const f = S.flay !== "off" ? repFriend() : null;
   if (f) {
     const fw = Math.min(w - 2 * pad, h * .28 * 4 / 3), fh = fw * 3 / 4, x = (w - fw) / 2;
@@ -1095,9 +1130,9 @@ setInterval(() => {
   if (running) {
     const gap = (now - last) / 1000;
     if (gap > 60) creditSpan(last, Math.min(now, last + 6 * 3600 * 1000));      // 화면을 꺼 둔 동안도 시간은 기록 (최대 6시간)
-    else todayCells()[cellIndex()] += gap;
+    else addCell(dayKey(), cellIndex(), gap);
     if (now - lastShot >= S.interval * 1000) { lastShot = now; shot(); }
-    if (++saveTick % 10 === 0) save("csm_days", DAYS);
+    if (++saveTick % 10 === 0) { save("csm_days", DAYS); save("csm_subj", SUBD); }
   }
   last = now;
   tmTick();
@@ -1109,7 +1144,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 document.addEventListener("visibilitychange", () => {      // 켜자마자 꺼져 있던 시간을 바로 더한다
   if (document.visibilityState !== "visible" || !running) return;
   const now = Date.now(), gap = (now - last) / 1000;
-  if (gap > 3) { if (gap > 60) creditSpan(last, Math.min(now, last + 6 * 3600 * 1000)); else todayCells()[cellIndex()] += gap; last = now; save("csm_days", DAYS); $("#clock").textContent = hms(total(todayCells())); }
+  if (gap > 3) { if (gap > 60) creditSpan(last, Math.min(now, last + 6 * 3600 * 1000)); else addCell(dayKey(), cellIndex(), gap); last = now; save("csm_days", DAYS); save("csm_subj", SUBD); $("#clock").textContent = hms(total(todayCells())); }
 });
 /* 컴퓨터처럼 저장: 왼쪽 카메라(+글씨·계획), 오른쪽 위 친구, 그 아래 타임테이블 */
 function drawCamInto(c, r) {
@@ -1172,11 +1207,41 @@ function shot() {
   const cam = [cr.x / w, cr.y / h, cr.w / w, cr.h / h];
   cv.toBlob(b => { if (b) putFrame(dayKey(), b, cam).catch(() => {}); }, "image/jpeg", .8);
 }
-addEventListener("pagehide", () => save("csm_days", DAYS));
+addEventListener("pagehide", () => { save("csm_days", DAYS); save("csm_subj", SUBD); });
 
 /* ───────── 아래 시트 ───────── */
 const sheet = $("#sheet"), scrim = $("#scrim");
-function openSheet(html) { sheet.innerHTML = html; sheet.classList.add("open"); scrim.classList.add("open"); }
+function subjBtn() {
+  const q = S.curSubj ? subjGet(S.curSubj) : null, b = $("#bSubj");
+  if (!q) { S.curSubj = null; b.textContent = "통합"; b.style.color = ""; } else { b.textContent = "● " + q.n; b.style.color = q.c; }
+}
+function pickSubj(id) { S.curSubj = id || null; persistSettings(); subjBtn(); render(); }
+function openSubjSheet(edit) {
+  if (!edit) {
+    openSheet(`<div class="h">과목</div>
+      <div class="row" style="flex-wrap:wrap"><button class="pill ${!S.curSubj ? "on" : ""}" data-sj="">통합</button>${S.subjects.map(q => `<button class="pill ${S.curSubj === q.id ? "on" : ""}" data-sj="${q.id}" style="flex:none;padding:0 14px"><span style="color:${S.curSubj === q.id ? "inherit" : q.c}">●</span> ${q.n}</button>`).join("")}</div>
+      <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요.</div>
+      <div class="row"><button class="pill" id="sjEdit">과목 편집</button></div>`);
+    sheet.onclick = e => { const b = e.target.closest("[data-sj]"); if (b) { pickSubj(b.dataset.sj); closeSheet(); } };
+    $("#sjEdit").onclick = () => openSubjSheet(true);
+    return;
+  }
+  const rows = () => S.subjects.map((q, i) => `<div class="row"><input type="text" data-n="${i}" value="${q.n.replace(/"/g, "&quot;")}" style="flex:1;min-width:0;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff;padding:0 10px;font:inherit"><input type="color" data-c="${i}" value="${q.c}"><button class="pill" data-d="${i}" style="flex:none;padding:0 12px">삭제</button></div>`).join("");
+  openSheet(`<div class="h">과목 편집</div><div id="sjRows">${rows()}</div>
+    <div class="row"><button class="pill" id="sjAdd">과목 추가</button><button class="pill go" id="sjOk">완료</button></div>
+    <div class="dim">과목을 지워도 이미 쌓인 기록의 시간은 '통합'으로 남아요.</div>`);
+  const redraw = () => { $("#sjRows").innerHTML = rows(); };
+  sheet.oninput = e => { const t = e.target; if (t.dataset.n != null) S.subjects[+t.dataset.n].n = t.value; if (t.dataset.c != null) S.subjects[+t.dataset.c].c = t.value; persistSettings(); subjBtn(); render(); };
+  sheet.onclick = e => {
+    const t = e.target;
+    if (t.dataset.d != null) { const q = S.subjects.splice(+t.dataset.d, 1)[0]; if (S.curSubj === q.id) S.curSubj = null; persistSettings(); subjBtn(); redraw(); render(); }
+    else if (t.id === "sjAdd") { S.subjects.push({ id: "s" + Date.now(), n: "새 과목", c: SUBJ_PAL[S.subjects.length % SUBJ_PAL.length] }); persistSettings(); redraw(); }
+    else if (t.id === "sjOk") { openSubjSheet(false); }
+  };
+}
+$("#bSubj").onclick = () => openSubjSheet(false);
+subjBtn();
+function openSheet(html) { sheet.oninput = null; sheet.innerHTML = html; sheet.classList.add("open"); scrim.classList.add("open"); }
 function closeSheet() { sheet.classList.remove("open"); scrim.classList.remove("open"); }
 scrim.onclick = closeSheet;
 let tt = 0;
