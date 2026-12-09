@@ -454,8 +454,7 @@ function renderTop() {
   $('#top').innerHTML = statsHtml() + `
     <span class="sp"></span>
     <span class="zm"><button data-act="zstep" data-d="-1">−</button><input type="range" data-f="zoom" min="30" max="300" step="5" value="${Math.round((UI.zm || ZDEF) * 100)}"><button data-act="zstep" data-d="1">+</button><span class="zv" data-act="zreset" title="기본 크기로">${Math.round((UI.zm || ZDEF) * 100)}%</span></span>
-    <button class="pill" data-act="addblock">+ 블록</button>
-    ${(S.blocks.some(b => b.seed) || S.notes.some(n => n.seed)) ? `<button class="pill" data-act="clearseed">예시 비우기</button>` : ''}`;
+    <button class="pill" data-act="addblock">+ 블록</button>`;
 }
 function statsHtml() {
   const must = S.blocks.filter(b => b.imp === 2), mustDone = must.filter(b => b.done >= 100).length;
@@ -503,7 +502,7 @@ function mapView() {
   const rows = [];
   ['P', 'S'].forEach(g => {
     ROWS.filter(r => r.g === g && !r.grp).forEach(r => rows.push({ g, id: r.id, c: r.c, label: r.name, bs: S.blocks.filter(b => b.subj === r.id) }));
-    const gb = S.blocks.filter(b => b.subj === g); if (gb.length) rows.push({ g, id: g, c: ROW[g].c, label: '전체', bs: gb, wide: true });
+    const gb = S.blocks.filter(b => b.subj === g); if (gb.length && g !== 'S') rows.push({ g, id: g, c: ROW[g].c, label: '전체', bs: gb, wide: true });
   });
   const cols = []; let ci = -1, lastM = null;
   segs.forEach((sg, i) => { let d = sg[0]; while (d <= sg[1]) { const t = new Date(d * DAY), mo = t.getUTCFullYear() * 12 + t.getUTCMonth(), end = Math.min(sg[1], Math.floor(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0) / DAY)); if (mo !== lastM) { ci++; lastM = mo; } cols.push({ a: d, b: end, ci, mo: t.getUTCMonth(), yr: t.getUTCFullYear() }); d = end + 1; } });
@@ -610,7 +609,7 @@ function mapSide(b, left, top) {
   return `<div class="mside" data-id="${b.id}" style="left:${left}px;top:${top}px">
     <h4>BLOCK<span class="x" data-act="mclose">✕</span></h4>
     <div><label>이름</label><input data-f="name" value="${esc(b.name)}"></div>
-    <div><label>과목</label><select data-f="subj">${ROWS.map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select></div>
+    <div><label>과목</label><select data-f="subj">${ROWS.filter(r => r.id !== 'S').map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select></div>
     <div class="r2"><div style="flex:1"><label>시작</label><input type="date" data-f="s" value="${b.s}"></div><div style="flex:1"><label>끝</label><input type="date" data-f="e" value="${b.e}"></div></div>
     
     <div><label>중요도</label><div class="mchips">${imp.map(([v, n]) => `<button data-act="mimp" data-v="${v}" class="${b.imp === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -1013,7 +1012,7 @@ function openBlock(id, pre) {
   const logHtml = (b.log || []).slice().reverse().map(l => `${new Date(l.ts + 9 * 36e5).toISOString().slice(5, 10).replace('-', '.')} ${md(pd(l.from[0]))}–${md(pd(l.from[1]))} → ${md(pd(l.to[0]))}–${md(pd(l.to[1]))}${l.reason ? ' · ' + esc(l.reason) : ''}`).join('<br>');
   openModal(`<div class="mbox" data-id="${old ? old.id : ''}">
     <h3>${old ? '블록' : '블록 추가'}</h3>
-    <label>과목</label><select id="f-subj">${ROWS.map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
+    <label>과목</label><select id="f-subj">${ROWS.filter(r => r.id !== 'S').map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
     <label>범위</label><input type="text" id="f-name" value="${esc(b.name)}">
     <div class="two"><div><label>시작</label><input type="date" id="f-s" value="${b.s}"></div><div><label>끝</label><input type="date" id="f-e" value="${b.e}"></div></div>
     <div class="chips" id="f-ext" style="margin-top:6px"><button data-x="3">+3일</button><button data-x="7">+1주</button><button data-x="14">+2주</button><button data-x="30">+1개월</button></div>
