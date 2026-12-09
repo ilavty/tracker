@@ -1624,7 +1624,7 @@ function openImport() {
       if (cur && (l.replace(/\s/g, '') === cur.theme.replace(/\s/g, '') || /^(오늘의\s*)?테마\s*[:：]?/.test(l))) continue;   // 제목이 한 번 더 적힌 줄은 내용에 안 넣기
       if (!cur) { cur = { theme: 'Pasted text', note: '', items: [], fd: date, kind }; out.push(cur); }
       if ((m = l.match(/^>\s*(.*)$/))) { cur.note += (cur.note ? '\n' : '') + m[1]; continue; }
-      if ((m = l.match(/^(?:[-•*]|\d{1,2}[.)]|[①-⑳])\s*(.+)$/))) {
+      if ((m = l.match(/^(?:[-–—•*]|\d{1,2}[.)]|[①-⑳])\s*(.+)$/))) {
         let t = m[1].trim(), a = '';
         const ox = t.match(/^(.*?)\s*(?:=>|→)\s*(.+)$/); if (ox) { t = ox[1].trim(); a = ox[2].trim(); }
         t = t.replace(/【\s*】|《\s*》|\(\s*\)|\[\[\s*\]\]/g, '[[??]]');
