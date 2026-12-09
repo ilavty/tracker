@@ -210,8 +210,9 @@ window.makeCloud=function(path,key,getState,applyState){
 #ilc .qacts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 #ilc .qend .qscore{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 #ilc .qwl{margin:12px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7}
-#ilc .bkbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
-#ilc .bkbar .btn[aria-pressed="true"]{background:var(--sky);color:#fff;border-color:var(--sky)}
+#ilc .bkbar{display:inline-flex;margin:12px 0 6px;padding:3px;border-radius:999px;background:rgba(0,0,0,.06)}
+#ilc .bkbar button{border:0;background:transparent;font:inherit;font-size:13px;padding:5px 13px;border-radius:999px;color:var(--muted);cursor:pointer;white-space:nowrap}
+#ilc .bkbar button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 #ilc .bk{background:rgba(143,199,222,.35);border-radius:3px;padding:0 1px}
 #ilc .cov .bk:not(.open){background:var(--sky);color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none}
 #ilc .cov .bk:not(.open) *{color:transparent!important}
@@ -378,7 +379,7 @@ function show(id,keep){
     <div>${r.cats.map(c=>`<span class="cat">${C[c]||c}</span>`).join("")}</div>
     ${kwOf(r.id).length?`<div class="mkw">${kwOf(r.id).map(x=>`<button type="button" data-kwgo="${esc(x)}" title="이 키워드 판례 모아보기">${esc(x)}</button>`).join("")}</div>`:""}
     ${r.flag?`<div class="flag">* ${esc(r.flag)}</div>`:""}
-    ${r.note&&r.note.items&&r.note.items.length?`<div class="bkbar"><button type="button" class="btn" data-bk="cov" aria-pressed="${BLK.cov}">가리기</button><button type="button" class="btn" data-bk="edt" aria-pressed="${BLK.edt}">빈칸 지정</button><button type="button" class="btn" data-bk="open">전부 열기</button></div>`:""}
+    ${r.note&&r.note.items&&r.note.items.length?`<div class="bkbar"><button type="button" data-bk="view" aria-pressed="${!BLK.cov&&!BLK.edt}">보기</button><button type="button" data-bk="cov" aria-pressed="${BLK.cov}">가리기</button><button type="button" data-bk="edt" aria-pressed="${BLK.edt}">빈칸 지정</button></div>`:""}
     <div class="bkwrap${BLK.cov?" cov":""}${BLK.edt?" edt":""}" data-id="${r.id}">${noteHTML(r.note,(store.bl||{})[r.id])||'<div class="empty">아직 정리한 노트가 없어요</div>'}</div>
     ${r.note2?`<div class="sub">국제분쟁의 평화적 해결 수단 파트 정리</div>${noteHTML(r.note2)}`:""}
     <div class="mdacts">
@@ -633,11 +634,10 @@ root.addEventListener("click",e=>{
   if(t.closest("#ilc-ctog")){setFilt("court");return}
   const bkb=t.closest("[data-bk]");
   if(bkb){const k=bkb.dataset.bk,wr=modal.querySelector(".bkwrap");
-    if(k==="open"){modal.querySelectorAll(".bk").forEach(x=>x.classList.add("open"));return}
-    BLK[k]=!BLK[k];if(k==="cov"&&BLK.cov)BLK.edt=false;if(k==="edt"&&BLK.edt)BLK.cov=false;
+    BLK.cov=k==="cov";BLK.edt=k==="edt";
     if(wr){wr.classList.toggle("cov",BLK.cov);wr.classList.toggle("edt",BLK.edt)}
-    modal.querySelectorAll("[data-bk]").forEach(x=>{if(x.dataset.bk!=="open")x.setAttribute("aria-pressed",String(!!BLK[x.dataset.bk]))});
-    if(k==="cov")modal.querySelectorAll(".bk").forEach(x=>x.classList.remove("open"));return}
+    modal.querySelectorAll("[data-bk]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bk==="view"?!BLK.cov&&!BLK.edt:!!BLK[x.dataset.bk])));
+    modal.querySelectorAll(".bk").forEach(x=>x.classList.remove("open"));return}
   const bkx=t.closest(".bkwrap .bk");
   if(bkx){const wr=bkx.closest(".bkwrap");
     if(BLK.edt){const sp=bkx.closest("[data-i]");blDel(wr.dataset.id,+sp.dataset.i,+bkx.dataset.s,+bkx.dataset.e);show(wr.dataset.id,true)}
