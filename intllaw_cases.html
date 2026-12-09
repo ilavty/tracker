@@ -210,6 +210,19 @@ window.makeCloud=function(path,key,getState,applyState){
 #ilc .qacts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 #ilc .qend .qscore{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 #ilc .qwl{margin:12px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7}
+#ilc .bkbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+#ilc .bkbar .btn[aria-pressed="true"]{background:var(--sky);color:#fff;border-color:var(--sky)}
+#ilc .bk{background:rgba(143,199,222,.35);border-radius:3px;padding:0 1px}
+#ilc .cov .bk:not(.open){background:var(--sky);color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none}
+#ilc .cov .bk:not(.open) *{color:transparent!important}
+#ilc .cov .bk.open{cursor:pointer}
+#ilc .edt .bk{cursor:pointer;outline:1px dashed var(--sky)}
+#ilc .edt .it>.t{cursor:text}
+#ilc .dly h3{margin:0 0 4px}
+#ilc .dly .dn{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#ilc .dly .dc{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+#ilc .dly .dc b{display:block;font-size:15px}
+#ilc .dly .dc span{font-size:12.5px;color:var(--muted)}
 @media (max-width:560px){#ilc .qq{font-size:17px}#ilc .qcase{font-size:15.5px}#ilc .qcard{padding:18px 16px}}
 </style>
 
@@ -217,6 +230,7 @@ window.makeCloud=function(path,key,getState,applyState){
   <div class="wrap">
     <div class="top">
       <div class="acts">
+        <button class="btn" type="button" data-act="daily">오늘의 판례</button>
         <button class="btn pri" type="button" data-act="quiz">퀴즈</button>
         <button class="btn" type="button" data-act="add">+ 판례 추가</button>
         <button class="btn" type="button" data-act="grp" id="ilc-grp">목차별</button>
@@ -345,37 +359,63 @@ function render(){
   }
   $("#ilc-out").innerHTML=any?html:`<div class="empty">맞는 판례가 없어요</div>`;
 }
-function noteHTML(n){
+function noteHTML(n,bk){
   if(!n)return "";
   let h="";
-  if(n.items&&n.items.length)h+=`<div class="note">${tree(n.items)}</div>`;
+  if(n.items&&n.items.length)h+=`<div class="note">${tree(n.items,bk)}</div>`;
   if(n.tags)h+=`<div class="kw">`+n.tags.split(/,\s*/).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")+`</div>`;
   return h;
 }
 const modal=$("#ilc-modal");
 function openM(html){modal.innerHTML=`<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}<button type="button" class="x" data-close="1" aria-label="닫기">×</button></div></div>`;modal.hidden=false;document.body.style.overflow="hidden"}
 function closeM(){const md=modal.querySelector(".md");if(md&&md._closeSub)md._closeSub();modal.hidden=true;modal.innerHTML="";document.body.style.overflow=""}
-function show(id){
+const BLK={cov:false,edt:false};
+function show(id,keep){
   const r=find(id);if(!r)return;
+  const ov0=keep&&modal.querySelector('.md'),sc0=ov0?ov0.scrollTop:0,sc1=keep&&modal.querySelector('.ov')?modal.querySelector('.ov').scrollTop:0;
   openM(`<h3>${esc(r.name)}</h3>
     <div class="meta"><span><b>${esc(r.court)}</b></span><span>${esc(r.year)}</span><span>${esc(r.parties)}</span></div>
     <div>${r.cats.map(c=>`<span class="cat">${C[c]||c}</span>`).join("")}</div>
     ${kwOf(r.id).length?`<div class="mkw">${kwOf(r.id).map(x=>`<button type="button" data-kwgo="${esc(x)}" title="이 키워드 판례 모아보기">${esc(x)}</button>`).join("")}</div>`:""}
     ${r.flag?`<div class="flag">* ${esc(r.flag)}</div>`:""}
-    ${noteHTML(r.note)||'<div class="empty">아직 정리한 노트가 없어요</div>'}
+    ${r.note&&r.note.items&&r.note.items.length?`<div class="bkbar"><button type="button" class="btn" data-bk="cov" aria-pressed="${BLK.cov}">가리기</button><button type="button" class="btn" data-bk="edt" aria-pressed="${BLK.edt}">빈칸 지정</button><button type="button" class="btn" data-bk="open">전부 열기</button></div>`:""}
+    <div class="bkwrap${BLK.cov?" cov":""}${BLK.edt?" edt":""}" data-id="${r.id}">${noteHTML(r.note,(store.bl||{})[r.id])||'<div class="empty">아직 정리한 노트가 없어요</div>'}</div>
     ${r.note2?`<div class="sub">국제분쟁의 평화적 해결 수단 파트 정리</div>${noteHTML(r.note2)}`:""}
     <div class="mdacts">
       ${r.mine?`<button type="button" class="btn del" data-act="del" data-id="${r.id}">삭제</button>`:""}
       <button type="button" class="btn pri" data-act="edit" data-id="${r.id}">수정</button>
     </div>`);
+  if(keep){const a=modal.querySelector('.md'),b=modal.querySelector('.ov');if(a)a.scrollTop=sc0;if(b)b.scrollTop=sc1}
 }
+/* 빈칸: 글자 드래그로 지정(꾸준히 선택 후 잠깐 멈추면 추가) / 줄을 그냥 탭하면 줄 통째로 / 빈칸 탭하면 해제 */
+function blAdd(id,i,a,b){if(b<=a)return;if(!store.bl)store.bl={};const m=store.bl[id]||(store.bl[id]={});let L=(m[i]||[]).filter(r=>r[1]<a||r[0]>b),lo=a,hi=b;(m[i]||[]).forEach(r=>{if(!(r[1]<a||r[0]>b)){lo=Math.min(lo,r[0]);hi=Math.max(hi,r[1])}});L.push([lo,hi]);L.sort((x,y)=>x[0]-y[0]);m[i]=L;save()}
+function blDel(id,i,a,b){const m=(store.bl||{})[id];if(!m||!m[i])return;m[i]=m[i].filter(r=>!(r[0]===a&&r[1]===b));if(!m[i].length)delete m[i];if(!Object.keys(m).length)delete store.bl[id];save()}
+let blTimer=0,blLast=0;
+document.addEventListener("selectionchange",()=>{
+  if(!BLK.edt||modal.hidden)return;clearTimeout(blTimer);
+  blTimer=setTimeout(()=>{
+    const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const rg=sel.getRangeAt(0);
+    const sp=(rg.startContainer.nodeType===1?rg.startContainer:rg.startContainer.parentElement).closest("[data-i]");
+    const sp2=(rg.endContainer.nodeType===1?rg.endContainer:rg.endContainer.parentElement).closest("[data-i]");
+    const wr=sp&&sp.closest(".bkwrap");if(!sp||!wr||sp!==sp2)return;
+    const pre=document.createRange();pre.selectNodeContents(sp);pre.setEnd(rg.startContainer,rg.startOffset);
+    const a=pre.toString().length,b=a+rg.toString().length;
+    blAdd(wr.dataset.id,+sp.dataset.i,a,b);blLast=Date.now();sel.removeAllRanges();show(wr.dataset.id,true);
+  },450);
+});
 const YES=new Set(["적극","P","o","O","인정","위반","可","有","있음","위법"]),NO=new Set(["소극","N","x","X","부정","기각","불가","위반x","위반아님","위반 아님","無","없음","위법아님","위법x"]);
 function yn(t){return t.replace(/(\?:?|:)(\s*)(위반 아님|위반아님|위반x|위법아님|위법x|적극|소극|인정|부정|기각|불가|위반|위법|있음|없음|可|有|無|P|N|o|O|x|X)(\s?[xX])?(?=$|[\s,.(/)])/g,(m,a,sp,w,ng)=>{ng=ng&&!/^[xX]$/.test(w)?ng:"";const y=YES.has(w)!==!!ng;return `${a}${sp}<span class="${y?"y":"n"}">${w}${ng}</span>`})}
-function tree(items){
+function bt(n,bk){
+  const R=bk&&bk[n.i];if(!R||!R.length)return yn(esc(n.t));
+  const t=String(n.t),L=R.slice().sort((a,b)=>a[0]-b[0]);let o="",p=0;
+  for(const [a,b] of L){const s0=Math.max(a,p),e0=Math.min(b,t.length);if(e0<=s0)continue;if(s0>p)o+=yn(esc(t.slice(p,s0)));o+=`<span class="bk" data-s="${s0}" data-e="${e0}">${esc(t.slice(s0,e0))}</span>`;p=e0}
+  if(p<t.length)o+=yn(esc(t.slice(p)));return o;
+}
+function tree(items,bk){
   const LV={h:0,a:1,r:1,p:1,b:2,c:3,d:4,img:9};
   const top={lv:-1,ch:[]},st=[top];
-  for(const [k,t] of items){const lv=LV[k]??1;while(st[st.length-1].lv>=lv)st.pop();const n={k,t,lv,ch:[]};st[st.length-1].ch.push(n);st.push(n)}
-  const it=n=>n.k==="img"?imgHTML(n.t):`<div class="it ${n.k}${/^\s*(\(\d+\)|\d+[.)]|[①-⑳])/.test(n.t)?" nb":""}"><div class="t"><span>${yn(esc(n.t))}</span></div>${n.ch.length?`<div class="grp">${n.ch.map(it).join("")}</div>`:""}</div>`;
+  for(let ii=0;ii<items.length;ii++){const [k,t]=items[ii];const lv=LV[k]??1;while(st[st.length-1].lv>=lv)st.pop();const n={k,t,lv,ch:[],i:ii};st[st.length-1].ch.push(n);st.push(n)}
+  const it=n=>n.k==="img"?imgHTML(n.t):`<div class="it ${n.k}${/^\s*(\(\d+\)|\d+[.)]|[①-⑳])/.test(n.t)?" nb":""}"><div class="t"><span data-i="${n.i}">${bt(n,bk)}</span></div>${n.ch.length?`<div class="grp">${n.ch.map(it).join("")}</div>`:""}</div>`;
   let out="",buf=[],no=0;
   const fl=()=>{if(buf.length)out+=`<div class="grp" style="margin-left:0">${buf.map(it).join("")}</div>`;buf=[]};
   for(const n of top.ch){
@@ -573,6 +613,7 @@ function form(r){
     else{id=r.id;const b0=BASE.find(x=>x.id===id),pick=o=>JSON.stringify([o.g,o.court,o.name,o.year,o.parties,o.cats,(o.note&&o.note.items)||[],(o.note&&o.note.tags)||""]);
       if(b0&&pick(b0)===pick(rec))delete store.edits[id];else store.edits[id]=rec}
     setKw(id,kwPool().filter(k=>kwSet.has(k)));
+    if(!isNew&&store.bl&&store.bl[id]&&JSON.stringify((r.note&&r.note.items)||[])!==JSON.stringify((rec.note&&rec.note.items)||[]))delete store.bl[id];
     save();drawChips();drawKw();render();show(id);
   });
 }
@@ -590,10 +631,31 @@ root.addEventListener("click",e=>{
   const kg=t.closest("[data-kwgo]");if(kg){kwSel=new Set([kg.dataset.kwgo]);filtOpen="kw";closeM();if(typeof QZ!=="undefined"&&QZ.on)toggleQuiz();drawKw();render();return}
   if(t.closest("#ilc-ktog")){setFilt("kw");return}
   if(t.closest("#ilc-ctog")){setFilt("court");return}
+  const bkb=t.closest("[data-bk]");
+  if(bkb){const k=bkb.dataset.bk,wr=modal.querySelector(".bkwrap");
+    if(k==="open"){modal.querySelectorAll(".bk").forEach(x=>x.classList.add("open"));return}
+    BLK[k]=!BLK[k];if(k==="cov"&&BLK.cov)BLK.edt=false;if(k==="edt"&&BLK.edt)BLK.cov=false;
+    if(wr){wr.classList.toggle("cov",BLK.cov);wr.classList.toggle("edt",BLK.edt)}
+    modal.querySelectorAll("[data-bk]").forEach(x=>{if(x.dataset.bk!=="open")x.setAttribute("aria-pressed",String(!!BLK[x.dataset.bk]))});
+    if(k==="cov")modal.querySelectorAll(".bk").forEach(x=>x.classList.remove("open"));return}
+  const bkx=t.closest(".bkwrap .bk");
+  if(bkx){const wr=bkx.closest(".bkwrap");
+    if(BLK.edt){const sp=bkx.closest("[data-i]");blDel(wr.dataset.id,+sp.dataset.i,+bkx.dataset.s,+bkx.dataset.e);show(wr.dataset.id,true)}
+    else if(BLK.cov)bkx.classList.toggle("open");return}
+  const bkl=t.closest(".bkwrap .it>.t");
+  if(bkl&&BLK.edt){const sel=getSelection();if(Date.now()-blLast<700||(sel&&!sel.isCollapsed))return;
+    const sp=bkl.querySelector("[data-i]"),wr=bkl.closest(".bkwrap");if(sp){const i=+sp.dataset.i,id0=wr.dataset.id,have=((store.bl||{})[id0]||{})[i];
+      if(have&&have.length){const m=store.bl[id0];delete m[i];if(!Object.keys(m).length)delete store.bl[id0];save()}else blAdd(id0,i,0,sp.textContent.length);show(id0,true)}return}
+  if(t.closest("[data-dly]")){const k=t.closest("[data-dly]").dataset.dly;
+    if(k==="n"){dailyN(+t.closest("[data-dly]").dataset.v);return}
+    if(k==="redraw"){dailyDraw(true);openDaily();return}
+    if(k==="study"){const cid=t.closest("[data-dly]").dataset.id;BLK.cov=true;BLK.edt=false;show(cid);return}
+    if(k==="quiz"){dailyQuiz();return}}
   const a=t.closest("[data-act]");if(!a)return;
   const act=a.dataset.act,id=a.dataset.id;
   if(act==="grp"){GRP=GRP==="cat"?"court":"cat";active="all";drawChips();try{localStorage.setItem("ilc_grp",GRP)}catch(e){}grpBtn();render();return}
   if(act==="print"){openPrint();return}
+  if(act==="daily"){openDaily();return}
   if(act==="quiz")toggleQuiz();
   else if(act==="add")form(null);
   else if(act==="edit")form(find(id));
@@ -756,6 +818,33 @@ function pool(){
   });
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+/* 오늘의 판례: 새벽 5시 기준 하루, N개 랜덤(안 뽑힌 것 우선), 그 판례들만 퀴즈 */
+function dayKey(){const d=new Date(Date.now()-5*36e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dailyElig(){return all().filter(r=>r.note&&r.note.items&&r.note.items.some(x=>x[0]!=="img"))}
+function dailyN(n){const D=store.daily||(store.daily={d:"",ids:[],n:3});D.n=Math.max(1,Math.min(8,n));dailyDraw(true);openDaily()}
+function dailyDraw(force){
+  const D=store.daily||(store.daily={d:"",ids:[],n:3});const key=dayKey();
+  if(!force&&D.d===key&&D.ids&&D.ids.length&&D.ids.every(i=>find(i)))return D;
+  const el=dailyElig().map(r=>r.id);let hist=(store.dailyHist||[]).filter(i=>el.includes(i));
+  let pool=el.filter(i=>!hist.includes(i)&&!(D.ids||[]).includes(i));
+  if(pool.length<D.n){hist=[];pool=el.filter(i=>!(D.ids||[]).includes(i));if(pool.length<D.n)pool=el.slice()}
+  const pick=shuffle(pool).slice(0,D.n);
+  D.d=key;D.ids=pick;store.dailyHist=hist.concat(pick);save();return D;
+}
+function openDaily(){
+  const D=dailyDraw(false),cs=D.ids.map(find).filter(Boolean),bl=store.bl||{};
+  if(!cs.length){openM('<div class="dly"><h3>오늘의 판례</h3><div class="empty">노트가 있는 판례가 없어요</div></div>');return}
+  openM(`<div class="dly"><h3>오늘의 판례 <span style="font-size:13px;color:var(--muted)">${D.d.slice(5).replace("-",".")}</span></h3>
+    <div class="dn"><span style="font-size:13px;color:var(--muted)">개수</span>${[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-dly="n" data-v="${n}" aria-pressed="${D.n===n}">${n}</button>`).join("")}<button type="button" class="btn" data-dly="redraw">다시 뽑기</button></div>
+    ${cs.map(r=>{const nb=Object.values(bl[r.id]||{}).reduce((a,x)=>a+x.length,0);return `<div class="dc"><div><b>${esc(r.name)}</b><span>${esc(r.court)} · ${esc(r.year)}${nb?` · 빈칸 ${nb}`:""}</span></div><button type="button" class="btn pri" data-dly="study" data-id="${r.id}">공부</button></div>`}).join("")}
+    <div class="mdacts"><button type="button" class="btn pri" data-dly="quiz">이 판례들로 퀴즈</button></div></div>`);
+}
+function dailyQuiz(){
+  const D=dailyDraw(false),cs=D.ids.map(find).filter(Boolean);const list=shuffle(genQuiz(cs));
+  closeM();if(!QZ.on)toggleQuiz();
+  if(!list.length){qzRoot.innerHTML='<div class="qset"><div class="empty">이 판례들로 만들 수 있는 문제가 아직 없어요</div><div class="qgo"><button type="button" class="btn" data-qa="home">← 설정</button></div></div>';return}
+  qzStart(list);
+}
 function toggleQuiz(){
   QZ.on=!QZ.on;
   root.querySelector(".bar").hidden=QZ.on;$("#ilc-out").hidden=QZ.on;qzRoot.hidden=!QZ.on;
