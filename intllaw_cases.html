@@ -213,11 +213,11 @@ window.makeCloud=function(path,key,getState,applyState){
 #ilc .bkbar{display:inline-flex;margin:12px 0 6px;padding:3px;border-radius:999px;background:rgba(0,0,0,.06)}
 #ilc .bkbar button{border:0;background:transparent;font:inherit;font-size:13px;padding:5px 13px;border-radius:999px;color:var(--muted);cursor:pointer;white-space:nowrap}
 #ilc .bkbar button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
-#ilc .bk{background:rgba(143,199,222,.35);border-radius:3px;padding:0 1px}
-#ilc .cov .bk:not(.open){background:var(--sky);color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none}
+#ilc .bk{background:rgba(143,199,222,.2);border-radius:6px;padding:.22em 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#ilc .cov .bk:not(.open){background:rgba(143,199,222,.5);color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none}
 #ilc .cov .bk:not(.open) *{color:transparent!important}
 #ilc .cov .bk.open{cursor:pointer}
-#ilc .edt .bk{cursor:pointer;outline:1px dashed var(--sky)}
+#ilc .edt .bk{cursor:pointer;background:rgba(143,199,222,.3)}
 #ilc .edt .it>.t{cursor:text}
 #ilc .dly h3{margin:0 0 4px}
 #ilc .dly .dn{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
