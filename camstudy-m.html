@@ -118,7 +118,7 @@ input[type=range]{flex:1;accent-color:var(--sky)}
 const SKY = "#BEE9F2", BG = "#1c1713";
 const PLAN_DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/study_records/my_study_data_final10/";
 const $ = s => document.querySelector(s);
-const BUILD = "1208f";
+const BUILD = "1210a";
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const FD = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FaceDetect) || null;
 const FONT = '"Paperlogy", system-ui, sans-serif';
@@ -1162,6 +1162,8 @@ setInterval(() => {
   last = now;
   tmTick();
   $("#clock").textContent = hms(total(todayCells()));
+  subjBtn();
+  sheet.querySelectorAll("[data-tm]").forEach(el => { const t = subjSecs(el.dataset.tm); el.textContent = t >= 1 ? Math.floor(t / 3600) + ":" + String(Math.floor(t % 3600 / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0") : ""; });
   render();
 }, 1000);
 setInterval(() => { if (TM.done && S.timer.on) render(); }, 120);      // 끝났을 때 깜박임
@@ -1236,17 +1238,19 @@ addEventListener("pagehide", () => { save("csm_days", DAYS); save("csm_subj", SU
 
 /* ───────── 아래 시트 ───────── */
 const sheet = $("#sheet"), scrim = $("#scrim");
+function subjSecs(id) { const sd = SUBD[dayKey()] || {}; return Math.floor(sd[id] ? total(sd[id]) : 0); }
 function subjBtn() {
   const q = S.curSubj ? subjGet(S.curSubj) : null, b = $("#bSubj");
-  if (!q) { S.curSubj = null; b.textContent = "통합"; b.style.color = ""; } else { b.textContent = "● " + q.n; b.style.color = q.c; }
+  if (!q) { S.curSubj = null; b.textContent = "+"; b.style.color = "rgba(255,255,255,.4)"; b.style.background = "transparent"; b.style.padding = "0 12px"; }
+  else { const t = subjSecs(q.id), x = Math.floor(t / 3600) + ":" + String(Math.floor(t % 3600 / 60)).padStart(2, "0"); if (b.textContent !== x) b.textContent = x; b.style.color = q.c; b.style.background = "transparent"; b.style.fontWeight = "800"; }
 }
 function pickSubj(id) { S.curSubj = id || null; persistSettings(); subjBtn(); render(); }
 function openSubjSheet(edit) {
   if (!edit) {
-    const sd = SUBD[dayKey()] || {}, tm = id => { const t = Math.floor(sd[id] ? total(sd[id]) : 0); return t >= 1 ? " " + Math.floor(t / 3600) + ":" + String(Math.floor(t % 3600 / 60)).padStart(2, "0") : ""; };
+    const tm = id => { const t = subjSecs(id); return t >= 1 ? Math.floor(t / 3600) + ":" + String(Math.floor(t % 3600 / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0") : ""; };
     openSheet(`<div class="h">과목</div>
-      <div class="row" style="flex-wrap:wrap"><button class="pill ${!S.curSubj ? "on" : ""}" data-sj="">통합</button>${S.subjects.map(q => `<button class="pill ${S.curSubj === q.id ? "on" : ""}" data-sj="${q.id}" style="flex:none;padding:0 14px"><span style="color:${S.curSubj === q.id ? "inherit" : q.c}">●</span> ${q.n}${tm(q.id)}</button>`).join("")}</div>
-      <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요. 오른쪽 숫자는 오늘 쌓은 시간이에요.</div>
+      <div class="row" style="flex-wrap:wrap"><button class="pill ${!S.curSubj ? "on" : ""}" data-sj="">통합</button>${S.subjects.map(q => `<button class="pill ${S.curSubj === q.id ? "on" : ""}" data-sj="${q.id}" style="flex:none;padding:0 14px;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:${q.c};display:inline-block;margin-right:7px"></span><span>${q.n}</span><b data-tm="${q.id}" style="margin-left:9px;color:${S.curSubj === q.id ? "inherit" : q.c};font-weight:800">${tm(q.id)}</b></button>`).join("")}</div>
+      <div class="dim">기록 중에도 바꿀 수 있어요. 바꾼 순간부터 그 과목으로 쌓여요. 숫자는 오늘 쌓은 시간이에요.</div>
       <div class="h">표 보기 · 저장</div>
       <div class="row"><button class="pill ${S.subjShow === false ? "" : "on"}" data-sv="1">과목별 색</button><button class="pill ${S.subjShow === false ? "on" : ""}" data-sv="0">통합</button></div>
       <div class="row"><button class="pill ${S.subjLayout === "legend" ? "" : "on"}" data-sl2="side">왼쪽 과목 열</button><button class="pill ${S.subjLayout === "legend" ? "on" : ""}" data-sl2="legend">아래 합계</button></div>
