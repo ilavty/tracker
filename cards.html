@@ -91,6 +91,7 @@ button{cursor:pointer;border:none;background:none}
 .fnode .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fnode .ct{font-size:.72rem;color:var(--grey);font-weight:500}
 .fnode.drop{outline:2px dashed var(--navy);outline-offset:-2px}
+.fnode.dropt{box-shadow:inset 0 2px 0 var(--navy)}.fnode.dropb{box-shadow:inset 0 -2px 0 var(--navy)}
 .taglist{display:flex;flex-wrap:wrap;gap:5px;padding:2px 6px}
 .tagnav{font-size:.78rem;padding:3px 9px;border-radius:12px;background:var(--tag-bg);color:var(--tag-tx);cursor:pointer;user-select:none}
 .tagnav.on{background:var(--navy);color:#fff}
@@ -553,7 +554,7 @@ const icHtml = f => icNone(f) ? `<span class="fic">${esc(ic(f))}</span>` : '';
 const FIELD = kind => kind === 'date' ? 'dateId' : 'folderId';
 const kids = (pid, kind = 'topic') => {
   const list = S.folders.filter(f => (f.parentId || null) === (pid || null) && (pid || (f.subjectId === UI.subject && fk(f) === kind)));
-  if (!pid && kind === 'date') return list.sort((a, b) => b.name.localeCompare(a.name, 'ko', { numeric: true }));
+  if (!pid && kind === 'date' && !list.some(f => f.man)) return list.sort((a, b) => b.name.localeCompare(a.name, 'ko', { numeric: true }));
   return list.sort((a, b) => (a.o - b.o) || ko(a.name, b.name));
 };
 const inF = (c, id) => c.folderId === id || c.dateId === id;
@@ -738,6 +739,19 @@ let extraTags = [];
 /* =====================================================================
    SIDEBAR
    ===================================================================== */
+/* 폴더 순서 바꾸기: 대상 폴더 바로 위/아래로 (부모가 다르면 대상과 같은 폴더 안으로) */
+function reorderFolder(fid, tid, before) {
+  const x = F(fid), t = F(tid); if (!x || !t || fid === tid || descIds(fid).includes(tid)) return;
+  x.parentId = t.parentId || null;
+  const sib = kids(x.parentId, fk(x)).filter(f => f.id !== fid), i = sib.findIndex(f => f.id === tid);
+  sib.splice(i + (before ? 0 : 1), 0, x);
+  const now = Date.now(); sib.forEach((f, k) => { f.o = k * 10; f.man = 1; f.u = now; });
+  save(); renderAll();
+}
+function moveFolderStep(fid, dir) {
+  const x = F(fid); if (!x) return; const sib = kids(x.parentId || null, fk(x)), i = sib.findIndex(f => f.id === fid), j = i + dir;
+  if (j < 0 || j >= sib.length) return; reorderFolder(fid, sib[j].id, dir < 0);
+}
 function renderSide() {
   renderSubjTabs();
   $('#allCt').textContent = SC().length || '';
@@ -762,13 +776,18 @@ function renderSide() {
       // 드래그로 카드/폴더 옮기기
       d.draggable = true;
       d.ondragstart = e => { e.dataTransfer.setData('text/folder', f.id); };
-      d.ondragover = e => { e.preventDefault(); d.classList.add('drop'); };
-      d.ondragleave = () => d.classList.remove('drop');
+      const zone = e => { const b = d.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return y < .28 ? 't' : y > .72 ? 'b' : 'm'; };
+      const clr = () => d.classList.remove('drop', 'dropt', 'dropb');
+      d.ondragover = e => { e.preventDefault(); const fo = e.dataTransfer.types && [...e.dataTransfer.types].includes('text/folder'); const z = fo ? zone(e) : 'm'; clr(); d.classList.add(z === 't' ? 'dropt' : z === 'b' ? 'dropb' : 'drop'); };
+      d.ondragleave = clr;
       d.ondrop = e => {
-        e.preventDefault(); d.classList.remove('drop');
+        e.preventDefault(); const z = zone(e); clr();
         const cid = e.dataTransfer.getData('text/card'), fid = e.dataTransfer.getData('text/folder');
         if (cid) { moveCards(SEL.size && SEL.has(cid) ? [...SEL] : [cid], f.id); }
-        else if (fid && fid !== f.id && fk(F(fid)) === fk(f) && !descIds(fid).includes(f.id)) { const x = F(fid); x.parentId = f.id; x.u = Date.now(); save(); renderAll(); }
+        else if (fid && fid !== f.id && fk(F(fid)) === fk(f) && !descIds(fid).includes(f.id)) {
+          if (z === 'm') { const x = F(fid); x.parentId = f.id; x.u = Date.now(); save(); renderAll(); }
+          else reorderFolder(fid, f.id, z === 't');
+        }
       };
       tree.appendChild(d);
       if (hasK && open) walk(f.id, depth + 1, kind);
@@ -834,6 +853,8 @@ function folderMenu(e, id) {
   const f = F(id);
   ctxMenu(e, [
     { t: '하위 폴더 추가', f: () => newFolder(id) },
+    { t: '위로', f: () => moveFolderStep(id, -1) },
+    { t: '아래로', f: () => moveFolderStep(id, 1) },
     { t: '이모지 바꾸기', f: () => emojiPicker(id) },
     { t: '이름 바꾸기', f: () => inputModal('이름 바꾸기', f.name, v => { f.name = v; f.u = Date.now(); save(); renderAll(); }) },
     { t: '다른 폴더 안으로 이동', f: () => pickFolder('어디로 옮길까?', descIds(id), true, pid => { f.parentId = pid; f.u = Date.now(); save(); renderAll(); }, fk(f)) },
