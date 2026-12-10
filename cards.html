@@ -776,7 +776,7 @@ function renderSide() {
       // 드래그로 카드/폴더 옮기기
       d.draggable = true;
       d.ondragstart = e => { e.dataTransfer.setData('text/folder', f.id); };
-      const zone = e => { const b = d.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return y < .28 ? 't' : y > .72 ? 'b' : 'm'; };
+      const zone = e => { const b = d.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; return y < .5 ? 't' : 'b'; };
       const clr = () => d.classList.remove('drop', 'dropt', 'dropb');
       d.ondragover = e => { e.preventDefault(); const fo = e.dataTransfer.types && [...e.dataTransfer.types].includes('text/folder'); const z = fo ? zone(e) : 'm'; clr(); d.classList.add(z === 't' ? 'dropt' : z === 'b' ? 'dropb' : 'drop'); };
       d.ondragleave = clr;
@@ -785,8 +785,7 @@ function renderSide() {
         const cid = e.dataTransfer.getData('text/card'), fid = e.dataTransfer.getData('text/folder');
         if (cid) { moveCards(SEL.size && SEL.has(cid) ? [...SEL] : [cid], f.id); }
         else if (fid && fid !== f.id && fk(F(fid)) === fk(f) && !descIds(fid).includes(f.id)) {
-          if (z === 'm') { const x = F(fid); x.parentId = f.id; x.u = Date.now(); save(); renderAll(); }
-          else reorderFolder(fid, f.id, z === 't');
+          reorderFolder(fid, f.id, z === 't');
         }
       };
       tree.appendChild(d);
