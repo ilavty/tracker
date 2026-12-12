@@ -403,6 +403,8 @@ td.n.wr{color:var(--brown);font-weight:700}
 .dochead .yrs:not(.fillsw){margin-left:auto}
 .paper .fill{color:var(--ink);font-weight:500}
 .paper .fill.ox{border-bottom:0}
+.paper .fill:not(.ox)::before{content:'【';color:var(--acc);font-weight:500}.paper .fill:not(.ox)::after{content:'】';color:var(--acc);font-weight:500}
+@media print{.paper .fill:not(.ox)::before,.paper .fill:not(.ox)::after{color:#000}}
 @media print{.paper .fill{color:#000;font-weight:700}.paper .fill.ox{border-bottom:0}}
 .qfront{font-family:var(--tf);font-size:12px;color:var(--acc);margin-bottom:2px}
 @media print{.qfront{display:none}}
