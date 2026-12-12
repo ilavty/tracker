@@ -185,6 +185,7 @@ td.q{text-align:left;word-break:keep-all;overflow-wrap:anywhere}
 .oxt{margin-left:10px;white-space:nowrap;cursor:pointer;user-select:none;padding:2px 6px;color:inherit}
 .oxt .on{color:var(--acc);font-weight:800}
 @media print{.oxt{display:none}}
+td.a.ox,.paper .pox,.paper .fill.ox{font-weight:800}
 td.a{background:var(--soft);color:var(--ans);font-weight:500;font-size:13px;word-break:keep-all;overflow-wrap:anywhere;border-left:1px solid var(--line)}
 td.ctl{display:none}
 .bl{color:var(--acc);font-weight:500}
@@ -418,7 +419,9 @@ body.punch tr.it:hover{background:#fafcfe}
 .ftools{zoom:.9}
 body.hideans .paper td.a{cursor:pointer;color:transparent!important;background:#e9e9eb!important;user-select:none;-webkit-user-select:none}
 body.hideans .paper td.a.rv{color:inherit!important;background:var(--ansbg)!important}
-@media print{body.hideans .paper td.a{color:inherit!important;background:none!important}}
+body.hideans .paper .fill:not(.rv){color:transparent!important;background:#e9e9eb;border-radius:4px;cursor:pointer;user-select:none;-webkit-user-select:none}
+body.hideans .paper .fill:not(.rv) *{color:transparent!important}
+@media print{body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
 .ftools{position:fixed;right:18px;bottom:96px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .ftools[hidden]{display:none}
 .ftools.dk{bottom:40px}
@@ -924,7 +927,7 @@ const lastFd = d => { let m = ''; d.parts.forEach(p => p.chapters.forEach(c => c
 const OXSEL = {};
 const oxKey = a => { const m = String(a || '').trim().match(/^([OoXx○×])(?![A-Za-z가-힣0-9])/); return m ? ({ '○': 'O', '×': 'X' }[m[1]] || m[1].toUpperCase()) : ''; };
 const oxBtns = (it, a) => { const k = oxKey(a); return !k ? '' : `<span class="oxt" data-oxid="${it.id}" data-oxa="${k}"><span class="${OXSEL[it.id] && k === 'O' ? 'on' : ''}">O</span>/<span class="${OXSEL[it.id] && k === 'X' ? 'on' : ''}">X</span></span>`; };
-const oxCls = () => '';
+const oxCls = it => (it && it.a && !blanks(it.t).length) ? ' ox' : '';
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('.oxt'); if (!t) return;
   e.stopPropagation(); e.preventDefault();
@@ -989,9 +992,9 @@ const docCnt = d => d.parts.reduce((n, p) => n + p.chapters.reduce((m, c) => m +
 function render() { renderTabs(); renderSide(); renderMain(); applyRev(); }
 // 터치해서 보이게 해둔 빈칸·답 칸은 다시 그려도(모드 바꿔도) 그대로 보이게
 const REV = new Set();
-function revKey(el) { const tr = el.closest('tr.it'); if (!tr) return null; if (el.matches('td.a')) return tr.dataset.item + ':a'; const bs = [...tr.querySelectorAll('td.q .bk, td.q .hbk')]; return tr.dataset.item + ':' + bs.indexOf(el); }
+function revKey(el) { const tr = el.closest('tr.it'); if (!tr) return null; if (el.matches('td.a')) return tr.dataset.item + ':a'; const bs = [...tr.querySelectorAll('td.q .bk, td.q .hbk, td.q .fill')]; return tr.dataset.item + ':' + bs.indexOf(el); }
 function revToggle(el) { el.classList.toggle('rv'); const k = revKey(el); if (k) { if (el.classList.contains('rv')) REV.add(k); else REV.delete(k); } }
-function applyRev() { if (!REV.size) return; document.querySelectorAll('#paper tr.it').forEach(tr => { const id = tr.dataset.item; tr.querySelectorAll('td.q .bk, td.q .hbk').forEach((b, k) => { if (REV.has(id + ':' + k)) b.classList.add('rv'); }); const a = tr.querySelector('td.a'); if (a && REV.has(id + ':a')) a.classList.add('rv'); }); }
+function applyRev() { if (!REV.size) return; document.querySelectorAll('#paper tr.it').forEach(tr => { const id = tr.dataset.item; tr.querySelectorAll('td.q .bk, td.q .hbk, td.q .fill').forEach((b, k) => { if (REV.has(id + ':' + k)) b.classList.add('rv'); }); const a = tr.querySelector('td.a'); if (a && REV.has(id + ':a')) a.classList.add('rv'); }); }
 function renderTabs() {
   let h = DB.docs.map(d => `<button class="tab ${d.id === doc().id ? 'on' : ''}" data-doc="${d.id}">${esc(d.name)}</button>`).join('');
   if (editing) h += `<button class="tab add" data-act="addDoc">+ Subject</button>`;
@@ -1037,8 +1040,8 @@ function renderMain() {
         const a = ansOf(it);
         const yb = editing && yr === 'all' ? `<span class="ybadge">${esc(it.y)}</span>` : '';
         const ctl = !editing ? '' : `<td class="ctl"><button class="ib" data-act="up" data-id="${it.id}">↑</button> <button class="ib" data-act="down" data-id="${it.id}">↓</button> <button class="ib x" data-act="del" data-id="${it.id}">✕</button></td>`;
-        if (hlMode && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="hbed" data-hid="${it.id}">${hlHtml(it, FILLF)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a">${esc(a)}</td>` : ''}</tr>`; return; }
-        if (punch && !editing) { h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q" colspan="2">${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="pbed" data-pid="${it.id}">${esc(it.t).replace(/\[\[(.+?)\]\]/g, (_, x) => `<mark class="bk">${x}</mark>`)}</span>${it.a ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td></tr>`; return; }
+        if (hlMode && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="hbed" data-hid="${it.id}">${hlHtml(it, FILLF)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}">${esc(a)}</td>` : ''}</tr>`; return; }
+        if (punch && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="pbed" data-pid="${it.id}">${esc(it.t).replace(/\[\[(.+?)\]\]/g, (_, x) => `<mark class="bk">${x}</mark>`)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}">${esc(a)}</td>` : ''}</tr>`; return; }
         h += `<tr class="it" data-item="${it.id}"><td class="n${(DB.stats || {})[it.id]?.w ? ' wr' : ''}" title="${(DB.stats || {})[it.id]?.w ? 'Missed ' + DB.stats[it.id].w : ''}">${k + 1}${mkMini(it)}</td>` + (a && !filled ? `<td class="q">${yb}${qHtml(it)}${oxBtns(it, a)}</td><td class="a${oxCls(it, a)}">${esc(a)}</td>` : `<td class="q" colspan="2">${yb}${qHtml(it, filled)}</td>`) + ctl + `</tr>`;
       });
       h += `</table>`;
@@ -1977,10 +1980,11 @@ document.addEventListener('click', e => {
   const tdn = !editing && t.closest('#paper tr.it td.n'); if (tdn) { mkPop(tdn); return; }
   const shb = t.closest('[data-shmk]'); if (shb) { mkPop(shb, shb.dataset.shmk); return; }
   const mf = t.closest('[data-mkf]'); if (mf) { mkF = mkF === mf.dataset.mkf ? null : mf.dataset.mkf; render(); scrollTo(0, 0); return; }
-  if (t.closest('[data-hideans]')) { hideAns = !hideAns; try { localStorage.setItem(KEY + ':hideans', hideAns ? '1' : '0'); } catch (x) {} document.body.classList.toggle('hideans', hideAns && !editing); document.querySelectorAll('#paper td.a.rv').forEach(x => x.classList.remove('rv')); toolsBar(); return; }
+  if (t.closest('[data-hideans]')) { hideAns = !hideAns; try { localStorage.setItem(KEY + ':hideans', hideAns ? '1' : '0'); } catch (x) {} document.body.classList.toggle('hideans', hideAns && !editing); document.querySelectorAll('#paper td.a.rv, #paper .fill.rv').forEach(x => x.classList.remove('rv')); toolsBar(); return; }
   const bk = !editing && !punch && !hlMode && t.closest('#paper .bk'); if (bk) { revToggle(bk); return; }
   const hbk = hlMode && !editing && !HL.erase && getSelection().isCollapsed && t.closest('#paper .hbk'); if (hbk) { revToggle(hbk); return; }
   const ta = hideAns && !editing && t.closest('#paper td.a'); if (ta) { revToggle(ta); return; }
+  const fl = hideAns && !editing && !punch && getSelection().isCollapsed && t.closest('#paper .fill'); if (fl) { revToggle(fl); return; }
   if (t.closest('[data-hlmode]')) { hlMode = !hlMode; if (hlMode) punch = false; renderKeep(); return; }
   const hc = t.closest('[data-hlc]'); if (hc) { const v = hc.dataset.hlc; if (v === 'erase') HL.erase = !HL.erase; else { HL.c = v; HL.erase = false; } try { localStorage.setItem(KEY + ':hl', HL.c); } catch (x) {} hlBar(); document.body.classList.toggle('hlerase', HL.erase); return; }
   if (hlMode && !editing && (HL.erase || e.shiftKey) && getSelection().isCollapsed && Date.now() - hlJust > 300) { const hm = t.closest('.hbed mark.hl, .hbed u.ul'); if (hm) { hlEraseAt(hm.closest('.hbed'), e.clientX, e.clientY); return; } }
