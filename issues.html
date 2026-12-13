@@ -422,10 +422,11 @@ body.punch tr.it:hover{background:#fafcfe}
 .ftools{zoom:.9}
 body.hideans .paper td.a{cursor:pointer;color:transparent!important;background:#e9e9eb!important;user-select:none;-webkit-user-select:none}
 body.hideans .paper td.a.rv{color:inherit!important;background:var(--ansbg)!important}
+body.hideans .paper td.a:not(.rv) .ai{display:block;height:1.4em;overflow:hidden}
 body.hideans .paper .fill:not(.rv){color:transparent!important;background:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 body.hideans .paper .fill:not(.rv) *{color:transparent!important}
 body.hideans .paper .fill.rv:not(.ox){color:var(--acc);font-weight:600}
-@media print{body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
+@media print{body.hideans .paper td.a .ai{height:auto!important;overflow:visible!important}body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
 .ftools{position:fixed;right:18px;bottom:96px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .ftools[hidden]{display:none}
 .ftools.dk{bottom:40px}
@@ -1044,9 +1045,9 @@ function renderMain() {
         const a = ansOf(it);
         const yb = editing && yr === 'all' ? `<span class="ybadge">${esc(it.y)}</span>` : '';
         const ctl = !editing ? '' : `<td class="ctl"><button class="ib" data-act="up" data-id="${it.id}">↑</button> <button class="ib" data-act="down" data-id="${it.id}">↓</button> <button class="ib x" data-act="del" data-id="${it.id}">✕</button></td>`;
-        if (hlMode && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="hbed" data-hid="${it.id}">${hlHtml(it, FILLF)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}">${esc(a)}</td>` : ''}</tr>`; return; }
-        if (punch && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="pbed" data-pid="${it.id}">${esc(it.t).replace(/\[\[(.+?)\]\]/g, (_, x) => `<mark class="bk">${x}</mark>`)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}">${esc(a)}</td>` : ''}</tr>`; return; }
-        h += `<tr class="it" data-item="${it.id}"><td class="n${(DB.stats || {})[it.id]?.w ? ' wr' : ''}" title="${(DB.stats || {})[it.id]?.w ? 'Missed ' + DB.stats[it.id].w : ''}">${k + 1}${mkMini(it)}</td>` + (a && !filled ? `<td class="q">${yb}${qHtml(it)}${oxBtns(it, a)}</td><td class="a${oxCls(it, a)}">${esc(a)}</td>` : `<td class="q" colspan="2">${yb}${qHtml(it, filled)}</td>`) + ctl + `</tr>`;
+        if (hlMode && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="hbed" data-hid="${it.id}">${hlHtml(it, FILLF)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}"><span class="ai">${esc(a)}</span></td>` : ''}</tr>`; return; }
+        if (punch && !editing) { const box = a && !filled; h += `<tr class="it" data-item="${it.id}"><td class="n">${k + 1}${mkMini(it)}</td><td class="q"${box ? '' : ' colspan="2"'}>${it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : ''}<span class="pbed" data-pid="${it.id}">${esc(it.t).replace(/\[\[(.+?)\]\]/g, (_, x) => `<mark class="bk">${x}</mark>`)}</span>${it.a && !box ? ` <span class="pox">→ ${esc(it.a)}</span>` : ''}</td>${box ? `<td class="a${oxCls(it)}"><span class="ai">${esc(a)}</span></td>` : ''}</tr>`; return; }
+        h += `<tr class="it" data-item="${it.id}"><td class="n${(DB.stats || {})[it.id]?.w ? ' wr' : ''}" title="${(DB.stats || {})[it.id]?.w ? 'Missed ' + DB.stats[it.id].w : ''}">${k + 1}${mkMini(it)}</td>` + (a && !filled ? `<td class="q">${yb}${qHtml(it)}${oxBtns(it, a)}</td><td class="a${oxCls(it, a)}"><span class="ai">${esc(a)}</span></td>` : `<td class="q" colspan="2">${yb}${qHtml(it, filled)}</td>`) + ctl + `</tr>`;
       });
       h += `</table>`;
     }
