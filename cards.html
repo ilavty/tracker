@@ -1440,7 +1440,7 @@ function parseBulk(text, mode) {
     return cards;
   }
   let cur = null, last = null;
-  const bullet = /^\s*([-•·*▪◦]|\d+[.)])\s+/;
+  const bullet = /^\s*(?:[-–—•·*▪◦]\s*|\d+[.)]\s+)(?=\S)/;
   lines.forEach(raw => {
     if (!raw.trim()) { last = null; return; }
     if (bullet.test(raw)) {
