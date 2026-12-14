@@ -440,9 +440,18 @@ const tmElapsed = () => Math.min(tmDur(), TM.acc + (TM.running ? (Date.now() - T
 const tmRemain = () => Math.max(0, tmDur() - tmElapsed());
 let audioCtx = null;
 function unlockAudio() { try { const A = window.AudioContext || window.webkitAudioContext; if (!audioCtx && A) audioCtx = new A(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }
-function ding() {
+function flashScreen() {      // 소리·진동 대신 화면이 세 번 반짝
   try {
-    if (audioCtx && S.timer.snd !== false) {
+    let f = document.getElementById("tmFlash");
+    if (!f) { f = document.createElement("div"); f.id = "tmFlash"; f.style.cssText = "position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9999"; document.body.appendChild(f); }
+    f.getAnimations().forEach(a => a.cancel());
+    f.animate([{ opacity: 0 }, { opacity: .55, offset: .1 }, { opacity: 0, offset: .3 }, { opacity: .55, offset: .5 }, { opacity: 0, offset: .7 }, { opacity: .55, offset: .85 }, { opacity: 0 }], { duration: 1500 });
+  } catch (e) {}
+}
+function ding() {
+  if (S.timer.flash !== false) flashScreen();
+  try {
+    if (audioCtx && S.timer.snd === true) {
       const t = audioCtx.currentTime;
       [[1318, 0], [1318, .55]].forEach(([f, d]) => {      // 띵 띵 (두 번, 겹치지 않게)
         const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = f;
@@ -451,7 +460,7 @@ function ding() {
       });
     }
   } catch (e) {}
-  try { S.timer.vib !== false && navigator.vibrate && navigator.vibrate([220, 110, 220, 300, 220, 110, 220]); } catch (e) {}
+  try { S.timer.vib === true && navigator.vibrate && navigator.vibrate([220, 110, 220, 300, 220, 110, 220]); } catch (e) {}
 }
 function tmStarted(phase) {     // 공부 타이머 시작 → 기록 꺼져 있으면 시작 / 휴식 타이머 시작 → 기록 켜져 있으면 끝
   if (phase === "study" && !running) setRun(true);
@@ -554,7 +563,7 @@ function openTimerSheet() {
     <div class="row"><button class="pill" data-a="skip">다음 단계로</button><button class="pill" data-a="reset">처음으로</button></div>
     <div class="h">시간 (분)</div>
     <div class="row"><span class="dim">공부</span><input type="number" id="tmS" min="1" max="180" value="${T.study}"><span class="dim">휴식</span><input type="number" id="tmB" min="1" max="180" value="${T.brk}"></div>
-    <div class="row"><button class="pill ${T.snd !== false ? "on" : ""}" data-a="snd">끝날 때 소리</button><button class="pill ${T.vib !== false ? "on" : ""}" data-a="vib">끝날 때 진동</button></div>
+    <div class="row"><button class="pill ${T.flash !== false ? "on" : ""}" data-a="flash">화면 반짝</button><button class="pill ${T.snd === true ? "on" : ""}" data-a="snd">소리</button><button class="pill ${T.vib === true ? "on" : ""}" data-a="vib">진동</button></div>
     <div class="h">카드 색</div>
     <div class="row">${sty.map(([k, t]) => `<button class="pill ${T.style === k ? "on" : ""}" data-st="${k}">${t}</button>`).join("")}<input type="color" id="tmC" value="${T.pick}"><button class="pill" data-a="eye">스포이드</button></div>
     <div class="h">내 화면에서 크게 보기 (저장 크기는 그대로)</div>
@@ -585,8 +594,9 @@ function openTimerSheet() {
     else if (t.w) { T.wash = t.w; persistSettings(); render(); openTimerSheet(); }
     else if (t.a === "on") { T.on = !T.on; persistSettings(); $("#bTimer").classList.toggle("on", T.on); render(); openTimerSheet(); }
     else if (t.a === "go") { if (!T.on) { T.on = true; $("#bTimer").classList.add("on"); } tmToggle(); persistSettings(); render(); openTimerSheet(); }
-    else if (t.a === "snd") { T.snd = T.snd === false; persistSettings(); openTimerSheet(); }
-    else if (t.a === "vib") { T.vib = T.vib === false; persistSettings(); openTimerSheet(); }
+    else if (t.a === "flash") { T.flash = T.flash === false; persistSettings(); openTimerSheet(); }
+    else if (t.a === "snd") { T.snd = T.snd !== true; persistSettings(); openTimerSheet(); }
+    else if (t.a === "vib") { T.vib = T.vib !== true; persistSettings(); openTimerSheet(); }
     else if (t.a === "skip") { tmSkip(); render(); openTimerSheet(); }
     else if (t.a === "reset") { tmReset(); render(); openTimerSheet(); }
     else if (t.a === "same") { T.same = !T.same; persistSettings(); render(); openTimerSheet(); }
