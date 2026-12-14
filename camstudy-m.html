@@ -433,7 +433,7 @@ function drawText(c, w, h) {
 
 /* ───────── 타이머 (공부 / 쉬는 시간) ───────── */
 const TM_FONT = '"Montserrat", "Paperlogy", system-ui, sans-serif';
-const TM = { phase: "study", running: false, t0: 0, acc: 0, done: false };
+const TM = { phase: "study", running: false, t0: 0, acc: 0, done: false, doneT: 0 };
 let fvEdit = false, tmHide = false, tmPicking = null;
 const tmDur = () => (TM.phase === "study" ? S.timer.study : S.timer.brk) * 60;
 const tmElapsed = () => Math.min(tmDur(), TM.acc + (TM.running ? (Date.now() - TM.t0) / 1000 : 0));
@@ -444,7 +444,7 @@ function ding() {
   try {
     if (audioCtx) {
       const t = audioCtx.currentTime;
-      [[1046, 0], [1568, .16], [1046, .9], [1568, 1.06]].forEach(([f, d]) => {      // 두 번 울리게
+      [[1318, 0], [1318, .55]].forEach(([f, d]) => {      // 띵 띵 (두 번, 겹치지 않게)
         const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = f;
         g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.35, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + 1.1);
         o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 1.2);
@@ -466,12 +466,17 @@ function tmSkip() { TM.done = false; TM.phase = TM.phase === "study" ? "break" :
 function tmReset() { TM.done = false; TM.phase = "study"; TM.running = false; TM.acc = 0; }
 function tmTick() {     // 시간이 다 되면 멈추고 다음 단계를 준비해 둔다 (눌러야 시작)
   if (TM.running && tmElapsed() >= tmDur()) {
-    TM.phase = TM.phase === "study" ? "break" : "study"; TM.acc = 0; TM.running = false; TM.done = true; ding(); return true;
+    TM.phase = TM.phase === "study" ? "break" : "study"; TM.acc = 0; TM.running = false; TM.done = true; TM.doneT = Date.now(); ding(); return true;
   }
   return false;
 }
 function tmData() {
-  if (TM.done) { const k = .5 - .5 * Math.cos(Date.now() / 1000 * 2 * Math.PI / 1.6); return { txt: "00:00", label: "DONE", frac: 0, brk: TM.phase === "study", done: true, pulse: Math.round(k * 8) / 8 }; }
+  if (TM.done) {
+    const k = .5 - .5 * Math.cos(Date.now() / 1000 * 2 * Math.PI / 1.6);
+    let txt = "00:00";
+    if (TM.phase === "study" && TM.doneT) { const o = Math.max(0, Math.floor((Date.now() - TM.doneT) / 1000)); txt = "+" + String(Math.floor(o / 60)).padStart(2, "0") + ":" + String(o % 60).padStart(2, "0"); }      // 휴식이 끝난 뒤엔 지난 시간이 올라감
+    return { txt, label: "DONE", frac: 0, brk: TM.phase === "study", done: true, pulse: Math.round(k * 8) / 8 };
+  }
   const rem = tmRemain(), sec = Math.ceil(rem - 1e-6), brk = TM.phase === "break";
   const label = !TM.running && tmElapsed() <= .01 ? "READY" : !TM.running ? "PAUSED" : brk ? "BREAK" : "STUDYING";
   return { txt: String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"), label, frac: rem / Math.max(1, tmDur()), brk };
@@ -1255,13 +1260,14 @@ function openSubjSheet(edit) {
       <div class="h">표 보기 · 저장</div>
       <div class="row"><button class="pill ${S.subjShow === false ? "" : "on"}" data-sv="1">과목별 색</button><button class="pill ${S.subjShow === false ? "on" : ""}" data-sv="0">통합</button></div>
       <div class="row"><button class="pill ${S.subjLayout === "legend" ? "" : "on"}" data-sl2="side">왼쪽 과목 열</button><button class="pill ${S.subjLayout === "legend" ? "on" : ""}" data-sl2="legend">아래 합계</button></div>
-      <div class="row"><button class="pill" id="sjEdit">과목 편집</button></div>`);
+      <div class="row"><button class="pill" id="sjEdit">과목 편집</button><button class="pill" id="sjFix">지난 기록 과목 바꾸기</button></div>`);
     sheet.onclick = e => {
       const b = e.target.closest("[data-sj]"); if (b) { pickSubj(b.dataset.sj); closeSheet(); return; }
       const l2 = e.target.closest("[data-sl2]"); if (l2) { S.subjLayout = l2.dataset.sl2; persistSettings(); render(); sheet.querySelectorAll("[data-sl2]").forEach(x => x.classList.toggle("on", x === l2)); return; }
       const v = e.target.closest("[data-sv]"); if (v) { S.subjShow = v.dataset.sv === "1"; persistSettings(); render(); sheet.querySelectorAll("[data-sv]").forEach(x => x.classList.toggle("on", x === v)); }
     };
     $("#sjEdit").onclick = () => openSubjSheet(true);
+    $("#sjFix").onclick = () => openSubjFix();
     return;
   }
   const rows = () => S.subjects.map((q, i) => `<div class="row"><input type="text" data-n="${i}" value="${q.n.replace(/"/g, "&quot;")}" style="flex:1;min-width:0;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff;padding:0 10px;font:inherit"><input type="color" data-c="${i}" value="${q.c}"><button class="pill" data-d="${i}" style="flex:none;padding:0 12px">삭제</button></div>`).join("");
@@ -1275,6 +1281,45 @@ function openSubjSheet(edit) {
     if (t.dataset.d != null) { const q = S.subjects.splice(+t.dataset.d, 1)[0]; if (S.curSubj === q.id) S.curSubj = null; persistSettings(); subjBtn(); redraw(); render(); }
     else if (t.id === "sjAdd") { S.subjects.push({ id: "s" + Date.now(), n: "새 과목", c: SUBJ_PAL[S.subjects.length % SUBJ_PAL.length] }); persistSettings(); redraw(); }
     else if (t.id === "sjOk") { openSubjSheet(false); }
+  };
+}
+function openSubjFix() {      // 이미 기록된 시간의 과목을 나중에 바꾸기 (10분 칸 단위)
+  const keys = Object.keys(DAYS).filter(k => total(DAYS[k]) > 0).sort().reverse().slice(0, 14);
+  if (!keys.length) { toast("기록이 없어요"); return; }
+  const tl = i => { const m = (300 + i * 10) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const opts = n => Array.from({ length: n }, (_, i) => `<option value="${i}">${tl(i)}</option>`).join("");
+  let pick = "";
+  openSheet(`<div class="h">지난 기록 과목 바꾸기</div>
+    <div class="row"><select id="fxD">${keys.map(k => `<option value="${k}">${k.slice(5).replace("-", "/")}</option>`).join("")}</select></div>
+    <div class="row"><select id="fxF">${opts(144)}</select><span class="dim">~</span><select id="fxT">${opts(145)}</select></div>
+    <div class="row" style="flex-wrap:wrap"><button class="pill" data-p="" style="flex:none;padding:0 14px">통합</button>${S.subjects.map(q => `<button class="pill" data-p="${q.id}" style="flex:none;padding:0 14px;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:${q.c};display:inline-block;margin-right:7px"></span>${q.n}</button>`).join("")}</div>
+    <div class="row"><button class="pill" id="fxBack">뒤로</button><button class="pill go" id="fxGo">바꾸기</button></div>`);
+  const setRange = () => {
+    const c = DAYS[$("#fxD").value] || [];
+    let a = c.findIndex(v => v > 0), b = c.length - 1 - [...c].reverse().findIndex(v => v > 0);
+    if (a < 0) { a = 0; b = 0; }
+    $("#fxF").value = a; $("#fxT").value = b + 1;
+  };
+  setRange();
+  sheet.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("on", false));
+  sheet.onchange = e => { if (e.target.id === "fxD") setRange(); };
+  sheet.onclick = e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.p != null) { pick = t.dataset.p; sheet.querySelectorAll("[data-p]").forEach(x => x.classList.toggle("on", x === t)); return; }
+    if (t.id === "fxBack") { openSubjSheet(false); return; }
+    if (t.id === "fxGo") {
+      if (!sheet.querySelector("[data-p].on")) { toast("과목을 골라줘"); return; }
+      const k = $("#fxD").value, a = +$("#fxF").value, b = +$("#fxT").value;
+      if (b <= a) { toast("시작이 끝보다 앞이어야 해요"); return; }
+      const cells = DAYS[k] || [], sd = SUBD[k] || (SUBD[k] = {});
+      for (let i = a; i < b && i < 144; i++) {
+        const c = cells[i] || 0;
+        for (const id in sd) if (sd[id]) sd[id][i] = 0;
+        if (pick && c > 0) (sd[pick] || (sd[pick] = new Array(144).fill(0)))[i] = c;
+      }
+      save("csm_days", DAYS); save("csm_subj", SUBD); subjBtn(); render(); closeSheet();
+      toast("바꿨어요 · " + (pick ? (subjGet(pick) || { n: "?" }).n : "통합") + " " + tl(a) + "~" + tl(b % 144));
+    }
   };
 }
 $("#bSubj").onclick = () => openSubjSheet(false);
