@@ -404,8 +404,8 @@ td.n.wr{color:var(--brown);font-weight:700}
 .paper .fill{color:var(--ink);font-weight:500}
 .paper .fill.ox{border-bottom:0}
 .paper .fill:not(.ox){white-space:normal}
-body.hideans .paper .fill:not(.ox):not(.rv){display:inline-block;min-width:calc(2.6em*var(--bw,1) + 1.2em);text-align:center}
-body.hideans .paper .fill:not(.ox):not(.rv)::before{content:'【';margin-right:.25em;color:var(--bcl,#555);font-weight:500}body.hideans .paper .fill:not(.ox):not(.rv)::after{content:'】';margin-left:.25em;color:var(--bcl,#555);font-weight:500}
+body.hideans .paper .fill:not(.ox){display:inline-block;min-width:calc(2.6em*var(--bw,1) + 1.2em);text-align:center}
+body.hideans .paper .fill:not(.ox)::before{content:'【';margin-right:.25em;color:var(--bcl,#555);font-weight:500}body.hideans .paper .fill:not(.ox)::after{content:'】';margin-left:.25em;color:var(--bcl,#555);font-weight:500}
 @media print{.paper .fill{color:#000;font-weight:700}.paper .fill.ox{border-bottom:0}}
 .qfront{font-family:var(--tf);font-size:12px;color:var(--acc);margin-bottom:2px}
 @media print{.qfront{display:none}}
@@ -425,7 +425,7 @@ body.hideans .paper td.a.rv{color:inherit!important;background:var(--ansbg)!impo
 body.hideans .paper td.a:not(.rv) .ai{display:block;height:1.4em;overflow:hidden}
 body.hideans .paper .fill:not(.rv){color:transparent!important;background:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 body.hideans .paper .fill:not(.rv) *{color:transparent!important}
-body.hideans .paper .fill.rv:not(.ox){color:var(--acc);font-weight:600}
+body.hideans .paper .fill.rv:not(.ox){color:var(--acc);font-weight:600}body.hideans .paper .fill.rv:not(.ox)::before,body.hideans .paper .fill.rv:not(.ox)::after{color:transparent}
 @media print{body.hideans .paper td.a .ai{height:auto!important;overflow:visible!important}body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
 .ftools{position:fixed;right:18px;bottom:96px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .ftools[hidden]{display:none}
