@@ -198,6 +198,8 @@ html.emb .top{padding-right:96px}
 .mside{width:270px;position:absolute;z-index:30;box-shadow:0 12px 34px rgba(47,74,122,.2);background:#fff;border:1.5px solid #2f4a7a;border-radius:14px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px}
 .mside h4{margin:0;font-size:.8rem;letter-spacing:.06em;color:#2f4a7a;display:flex;justify-content:space-between;align-items:center}
 .mside label{font-size:.66rem;font-weight:700;color:#7c90a6;display:block;margin-bottom:3px}
+.mside textarea{width:100%;box-sizing:border-box;border:1.3px solid #d3d9e4;border-radius:9px;padding:7px 9px;font:inherit;font-size:.8rem;color:#23272e;background:#fff;resize:none;line-height:1.5;display:block}
+.mb.hm:before{content:"";position:absolute;right:4px;bottom:4px;width:5px;height:5px;border-radius:50%;background:#2f4a7a;opacity:.5}
 .mside input,.mside select{width:100%;box-sizing:border-box;border:1.3px solid #d3d9e4;border-radius:9px;padding:7px 9px;font:inherit;font-size:.8rem;color:#23272e;background:#fff}
 .mside .r2{display:flex;gap:6px}
 .mside .r2>div{min-width:0}
@@ -577,7 +579,7 @@ function mapView() {
       let ext = '', early = '';
       if (pd(b.e) > be0) { const ex0 = TL + idxE(be0) * px - x; ext = `<div class="ex" style="left:${Math.max(0, ex0)}px;background:${rgba(r.c, .62)}"></div>`; }
       if (pd(b.e) < be0) { const ex1 = TL + idx(pd(b.e) + 1) * px, ew = (idxE(be0) - idx(pd(b.e) + 1)) * px - 2; if (ew > 2) early = `<div class="mgh2" style="left:${ex1}px;top:${yy}px;width:${ew}px;border-color:${bc}"></div>`; }
-      bars += `${early}<div class="mb ${MSEL === b.id ? 'sel' : ''}" data-id="${b.id}" title="${esc(b.name)} ${md(pd(b.s))}–${md(pd(b.e))}" style="left:${x}px;top:${yy}px;width:${w}px;background:${rgba(r.c, .32)}">${ext}<span class="bn">${esc(b.name)}</span>${w > 120 ? `<span class="bd">${md(pd(b.s))} – ${md(pd(b.e))}</span>` : ''}${w > 190 ? (b.tags || []).slice(0, 3).map(t => `<span class="bt">${esc(t)}</span>`).join('') : ''}<span class="med" data-act="medit" data-id="${b.id}">✎</span><div class="rz2"></div></div><div class="mpl" data-act="mnext" data-id="${b.id}" style="left:${x + w + 4}px;top:${yy + 3}px" title="아래에 블록 추가">+</div>`;
+      bars += `${early}<div class="mb ${MSEL === b.id ? 'sel' : ''}${b.memo ? ' hm' : ''}" data-id="${b.id}" title="${esc(b.name)} ${md(pd(b.s))}–${md(pd(b.e))}${b.memo ? '\n' + esc(b.memo) : ''}" style="left:${x}px;top:${yy}px;width:${w}px;background:${rgba(r.c, .32)}">${ext}<span class="bn">${esc(b.name)}</span>${w > 120 ? `<span class="bd">${md(pd(b.s))} – ${md(pd(b.e))}</span>` : ''}${w > 190 ? (b.tags || []).slice(0, 3).map(t => `<span class="bt">${esc(t)}</span>`).join('') : ''}<span class="med" data-act="medit" data-id="${b.id}">✎</span><div class="rz2"></div></div><div class="mpl" data-act="mnext" data-id="${b.id}" style="left:${x + w + 4}px;top:${yy + 3}px" title="아래에 블록 추가">+</div>`;
     });
     r.bs.forEach(b => { (b._cg || []).forEach(g => { const x = TL + idx(g.s) * px, w = Math.max(10, (idxE(g.e) - idx(g.s)) * px - 2), yy = r.y + 8 + b._cl * (RH + LG) + (RH - 8) / 2;
       bars += `<div class="mcl" data-act="mdtg" data-k="${g.k}" title="세부 ${g.n}개 · 눌러서 펼치기" style="left:${x}px;top:${yy}px;width:${w}px;background:${rgba(r.c, .6)}"></div>`; }); });
@@ -615,6 +617,7 @@ function mapSide(b, left, top) {
     <div><label>과목</label><select data-f="subj">${ROWS.filter(r => r.id !== 'S').map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select></div>
     <div class="r2"><div style="flex:1"><label>시작</label><input type="date" data-f="s" value="${b.s}"></div><div style="flex:1"><label>끝</label><input type="date" data-f="e" value="${b.e}"></div></div>
     
+    <div><label>메모</label><textarea data-f="memo" rows="3">${esc(b.memo || '')}</textarea></div>
     <div><label>중요도</label><div class="mchips">${imp.map(([v, n]) => `<button data-act="mimp" data-v="${v}" class="${b.imp === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <div><label>태그</label><div class="mchips">${(S.tags || []).map(t => `<button data-act="mtag" data-t="${esc(t)}" class="${(b.tags || []).includes(t) ? 'on' : ''}">${esc(t)}<span class="tx" data-act="mtagdel" data-t="${esc(t)}">×</span></button>`).join('')}</div><input data-f="newtag" style="margin-top:7px"></div>
     ${b.base && pd(b.e) !== pd(b.base[1]) ? `<div class="bs">원계획 끝 ${md(pd(b.base[1]))} · ${pd(b.e) > pd(b.base[1]) ? '연장 +' : '일찍 −'}${Math.abs(pd(b.e) - pd(b.base[1]))}일 <button data-act="mreset">원계획으로</button></div>` : ''}
@@ -626,6 +629,7 @@ document.addEventListener('change', ev => {
   const f = ev.target.closest && ev.target.closest('.mside [data-f]'); if (!f) return;
   const b = S.blocks.find(x => x.id === f.closest('.mside').dataset.id); if (!b) return; const k = f.dataset.f;
   if (k === 'newtag') { const t = f.value.trim(); if (!t) return; S.tags = S.tags || []; if (!S.tags.includes(t)) S.tags.push(t); b.tags = b.tags || []; if (!b.tags.includes(t)) b.tags.push(t); }
+  else if (k === 'memo') b.memo = f.value.trim();
   else if (k === 'name') b.name = f.value.trim() || b.name;
   else if (k === 'subj') b.subj = f.value;
   else if (k === 's' || k === 'e') { if (!f.value) return; const s0 = pd(b.s), e0 = pd(b.e); b[k] = f.value; if (b.base) { if (k === 's') b.base[0] = f.value; else b.base[1] = f.value; } if (pd(b.e) < pd(b.s)) { if (k === 's') b.e = b.s; else b.s = b.e; } moveKids(b, k === 's' ? 0 : 0, pd(b.e) - e0); }
