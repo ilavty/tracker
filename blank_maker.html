@@ -239,10 +239,10 @@ body.dragover #empty{background:var(--sky2)}
   <div class="tools">
     <label class="btn">열기<input type="file" accept="application/pdf,.pdf" id="file" multiple hidden></label>
     <div class="seg" id="modeSeg"><button data-m="box" class="on" title="빈칸 (B)"><i class="dot" style="background:#fff;border-color:#555"></i></button><button data-m="hl" title="하이라이트 (H·J)"><svg width="15" height="15" viewBox="0 0 16 16" style="vertical-align:-3px"><path d="M10.5 1.5l4 4-6.5 6.5-4-4zM3.5 8.5l4 4-2.5.8-2.3-.2.2-2.4z" fill="currentColor"/></svg></button><button data-m="text" title="글자 (T)">T</button></div>
-    <div class="seg" id="bsel" title="새 빈칸 색 (선택한 빈칸도 바뀜)"><button data-k="" class="on"><i class="dot" style="background:var(--bcol)"></i></button><button data-k="a"><i class="dot" style="background:var(--hca)"></i></button><button data-k="b"><i class="dot" style="background:var(--hcb)"></i></button><button data-k="c"><i class="dot" style="background:var(--hcc)"></i></button></div>
+    <div class="seg" id="bsel" title="새 빈칸 색 (선택한 빈칸도 바뀜)"><button data-k="" class="on"><i class="dot" style="background:var(--bcol)"></i></button><button data-k="a"><i class="dot" style="background:var(--hca)"></i></button><button data-k="b"><i class="dot" style="background:var(--hcb)"></i></button><button data-k="c"><i class="dot" style="background:#fff;border:1.5px dotted #333;box-sizing:border-box"></i></button></div>
     <div class="more" id="setWrap"><button class="btn" id="setBtn" title="높이 · 여백 · 글자 설정">설정 ▾</button>
       <div class="menu hidden" id="setMenu">
-        <div class="srow"><span>색</span><span class="hcs" style="display:flex;gap:6px;width:auto;color:inherit"><input type="color" id="bcol" title="빈칸"><input type="color" id="hca" title="학자"><input type="color" id="hcb" title="문서·조약"><input type="color" id="hcc" title="연도"></span></div>
+        <div class="srow"><span>색</span><span class="hcs" style="display:flex;gap:6px;width:auto;color:inherit"><input type="color" id="bcol" title="빈칸"><input type="color" id="hca" title="학자"><input type="color" id="hcb" title="문서·조약"></span></div>
         <div class="srow"><span>높이</span><input type="range" id="lh" title="빈칸 높이" min="4" max="30" step="0.5"><b id="lhv"></b></div>
         <div class="srow"><span>여백</span><input type="range" id="pad" title="빈칸 옆여백" min="0" max="5" step="0.5"></div>
         <div class="srow"><span>글자</span><select id="font"><option value="pl">페이퍼로지</option><option value="kd">코펍돋움</option><option value="kb">코펍바탕</option></select></div>
@@ -430,14 +430,13 @@ document.body.style.setProperty('--bcol',S.bcol);
 $('#pad').oninput=e=>{S.pad=+e.target.value;saveSettings();drawAll();};
 if(S.lineH)$('#lh').value=S.lineH;
 $('#lh').oninput=e=>{S.lineH=+e.target.value;$('#lhv').textContent=S.lineH;saveSettings();drawAll();};
-const hcOf=k=>k==='a'?S.hca:k==='b'?S.hcb:k==='c'?S.hcc:null;
-function paintHC(){document.body.style.setProperty('--hca',S.hca);document.body.style.setProperty('--hcb',S.hcb);document.body.style.setProperty('--hcc',S.hcc);$('#hca').value=S.hca;$('#hcb').value=S.hcb;$('#hcc').value=S.hcc;}
+const hcOf=k=>k==='a'?S.hca:k==='b'?S.hcb:k==='c'?'#ffffff':null;
+function paintHC(){document.body.style.setProperty('--hca',S.hca);document.body.style.setProperty('--hcb',S.hcb);document.body.style.setProperty('--hcc',S.hcc);$('#hca').value=S.hca;$('#hcb').value=S.hcb}
 let prefT=0,prefAt=0;
 function prefsPush(){if(!fdb)return;prefAt=Date.now();clearTimeout(prefT);prefT=setTimeout(()=>{fdb.ref(FB+'/prefs').set({hca:S.hca,hcb:S.hcb,hcc:S.hcc,bcol:S.bcol,t:Date.now()}).catch(()=>{});},500);}
 $('#bcol').oninput=e=>{S.bcol=e.target.value;document.body.style.setProperty('--bcol',S.bcol);saveSettings();prefsPush();};
 $('#hca').oninput=e=>{S.hca=e.target.value;paintHC();saveSettings();drawAll();prefsPush();};
 $('#hcb').oninput=e=>{S.hcb=e.target.value;paintHC();saveSettings();drawAll();prefsPush();};
-$('#hcc').oninput=e=>{S.hcc=e.target.value;paintHC();saveSettings();drawAll();prefsPush();};
 paintHC();
 if(fdb)try{fdb.ref(FB+'/prefs').on('value',sn=>{const v=sn&&sn.val();if(!v||Date.now()-prefAt<2500)return;
   if(/^#[0-9a-f]{6}$/i.test(v.hca)&&/^#[0-9a-f]{6}$/i.test(v.hcb)&&(v.hca!==S.hca||v.hcb!==S.hcb||(v.hcc&&v.hcc!==S.hcc)||(v.bcol&&v.bcol!==S.bcol))){S.hca=v.hca;S.hcb=v.hcb;if(/^#[0-9a-f]{6}$/i.test(v.hcc||''))S.hcc=v.hcc;if(/^#[0-9a-f]{6}$/i.test(v.bcol||'')){S.bcol=v.bcol;$('#bcol').value=S.bcol;document.body.style.setProperty('--bcol',S.bcol);}paintHC();saveSettings();if(S.pages&&S.pages.length)drawAll();}
@@ -925,7 +924,7 @@ function drawOv(i){
   S.boxes.filter(b=>b.page===i).forEach(b=>{
     const r=disp(b),d=document.createElement('div');
     d.className='blank'+(b.cell?' cell':'')+(b.hl?' hl':'')+(b.lost?' lost':'')+(S.sel===b.id?' sel':'');d.dataset.id=b.id;d.style.zIndex=(b.hl?50:100)+zOf(b,'box');
-    Object.assign(d.style,{left:r.x*s+'px',top:r.y*s+'px',width:r.w*s+'px',height:r.h*s+'px',borderRadius:(b.cell&&b.fill)?'0':Math.min(3,r.h/3,r.w/3)*s+'px'});if(b.cell&&b.fill)d.style.background=b.fill;else if(b.hl||b.bc)d.style.background=hcOf(b.hl||b.bc);
+    Object.assign(d.style,{left:r.x*s+'px',top:r.y*s+'px',width:r.w*s+'px',height:r.h*s+'px',borderRadius:(b.cell&&b.fill)?'0':Math.min(3,r.h/3,r.w/3)*s+'px'});if(b.cell&&b.fill)d.style.background=b.fill;else if(b.hl||b.bc){d.style.background=hcOf(b.hl||b.bc);if((b.hl||b.bc)==='c'){d.style.boxSizing='border-box';d.style.border='1.5px dotted #333';d.style.opacity='1';d.style.mixBlendMode='normal';}}
     d.innerHTML='<button class="x" title="삭제">×</button>'+(b.lost?'<button class="ok" title="이 자리 맞음 (확인 완료)">✓</button>':'')+['n','s','e','w','ne','nw','se','sw'].map(h=>`<span class="hd ${h}" data-h="${h}"></span>`).join('');
     d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();
       if(e.target.classList.contains('x')){removeBox(b.id);return;}
@@ -1203,6 +1202,7 @@ async function buildPdf(){
       .map((it,i)=>({...it,i})).sort((a,b)=>a.z-b.z||a.i-b.i);
     for(const it of items){const o=it.o,pg=pages[o.page];if(!pg)continue;
       if(it.k==='box'){const b=o,q=toPdf(b.page,disp(b));const rad=(b.cell&&b.fill)?0:Math.min(3,q.h/3,q.w/3);
+        if(b.hl==='c'||b.bc==='c'){pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(1,1,1),borderColor:L.rgb(.2,.2,.2),borderWidth:.9,borderDashArray:[1.6,1.6]});continue;}
         if(b.hl){const[hr,hg,hb]=hex(hcOf(b.hl));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(hr,hg,hb),opacity:.6,blendMode:'Multiply'});continue;}
         pg.pushOperators(L.pushGraphicsState(),L.setFillingRgbColor(...(b.fill?hex(b.fill):b.bc?hex(hcOf(b.bc)):col)),...rrOps(L,q.x,q.y,q.w,q.h,rad),L.fill(),L.popGraphicsState());continue;}
       if(it.k==='img'){const m=o,src=IMGSRC[m.id];if(!src)continue;
