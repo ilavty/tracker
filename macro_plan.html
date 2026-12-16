@@ -168,6 +168,9 @@ html.emb .top{padding-right:96px}
 .mbox h3{font-size:1rem;font-weight:800;margin-bottom:10px}
 .mbox label{display:block;font-size:.72rem;font-weight:700;color:var(--sub);margin:10px 0 4px}
 .mbox input[type=text],.mbox input[type=date],.mbox select{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+.mbox textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff;resize:none;line-height:1.5;display:block}
+.mbox textarea:focus{outline:none;border-color:var(--line)}
+.blk.hm:before,.cbar.hm:before{content:"";position:absolute;right:3px;bottom:3px;width:5px;height:5px;border-radius:50%;background:#2b2f36;opacity:.55}
 .mbox input:focus,.mbox select:focus{outline:none;border-color:var(--line)}
 .mbox .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips{display:flex;gap:5px;flex-wrap:wrap}
@@ -428,7 +431,7 @@ function blkStyle(b, m) {
   return `background:${rgba(m.c, m.a)};color:#2b2f36;border:${bd}`;
 }
 function blkTitle(b, m) {
-  return `${m.r.name} · ${b.name} (${IMP[b.imp]}, 집중도 ${b.inten}%, 완료 ${b.done}%) ${b.s} ~ ${b.e}`;
+  return `${m.r.name} · ${b.name} (${IMP[b.imp]}, 집중도 ${b.inten}%, 완료 ${b.done}%) ${b.s} ~ ${b.e}${b.memo ? '\n' + b.memo : ''}`;
 }
 function phaseAt(n) { return S.phases.find(p => pd(p.s) <= n && n <= pd(p.e)); }
 function phaseGrad(p, alpha) {
@@ -808,7 +811,7 @@ function monthView() {
     let inner = '';
     bl.forEach((b, k) => {
       const m = meta(b), top = pos[k] * LH + 4, left = X(pd(b.s)), w = (pd(b.e) - pd(b.s) + 1) * px;
-      inner += `<div class="blk" data-b="${b.id}" title="${esc(blkTitle(b, m))}" style="left:${left}px;top:${top}px;width:${w}px;${blkStyle(b, m)}">
+      inner += `<div class="blk${b.memo ? ' hm' : ''}" data-b="${b.id}" title="${esc(blkTitle(b, m))}" style="left:${left}px;top:${top}px;width:${w}px;${blkStyle(b, m)}">
         ${b.imp === 2 ? `<span class="must" style="background:#fff;color:${m.c};border:1px solid ${m.c}">필수</span>` : ''}
         <span class="nm" ${b.done >= 100 ? 'style="opacity:.7"' : ''}>${b.done >= 100 ? '✓ ' : ''}${esc(b.name)}</span>
         ${m.d ? `<span class="dl">${dlabel(m.d)}</span>` : ''}${m.od ? `<span class="dl od">이월 ${m.od}</span>` : ''}
@@ -909,7 +912,7 @@ function noteFloat(n, col, idx) {
 }
 function bar(sg) {
   const b = sg.b, m = meta(b);
-  return `<div class="cbar ${b.done >= 100 ? 'dn' : ''} ${S.notes.some(n => n.blk === b.id) ? 'lnk' : ''}" data-b="${b.id}" title="${esc(blkTitle(b, m))}" style="grid-row:${sg.l + 3};grid-column:${sg.c0 + 1}/span ${sg.c1 - sg.c0 + 1};${blkStyle(b, m)};border-radius:${sg.st ? 6 : 0}px ${sg.en ? 6 : 0}px ${sg.en ? 6 : 0}px ${sg.st ? 6 : 0}px">
+  return `<div class="cbar ${b.memo ? 'hm' : ''} ${b.done >= 100 ? 'dn' : ''} ${S.notes.some(n => n.blk === b.id) ? 'lnk' : ''}" data-b="${b.id}" title="${esc(blkTitle(b, m))}" style="grid-row:${sg.l + 3};grid-column:${sg.c0 + 1}/span ${sg.c1 - sg.c0 + 1};${blkStyle(b, m)};border-radius:${sg.st ? 6 : 0}px ${sg.en ? 6 : 0}px ${sg.en ? 6 : 0}px ${sg.st ? 6 : 0}px">
     ${sg.st ? `<span class="ckc ${b.done >= 100 ? 'on' : ''}" data-act="tgdone" data-id="${b.id}">${b.done >= 100 ? '✓' : ''}</span>` : ''}
     ${b.imp === 2 ? `<span class="must" style="background:#fff;color:#444;border:1px solid rgba(0,0,0,.25)">필수</span>` : ''}
     <span class="nm"><b>${m.r.name}</b> ${esc(b.name)}</span>
@@ -1014,6 +1017,7 @@ function openBlock(id, pre) {
     <h3>${old ? '블록' : '블록 추가'}</h3>
     <label>과목</label><select id="f-subj">${ROWS.filter(r => r.id !== 'S').map(r => `<option value="${r.id}" ${r.id === b.subj ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
     <label>범위</label><input type="text" id="f-name" value="${esc(b.name)}">
+    <label>메모</label><textarea id="f-memo" rows="3">${esc(b.memo || '')}</textarea>
     <div class="two"><div><label>시작</label><input type="date" id="f-s" value="${b.s}"></div><div><label>끝</label><input type="date" id="f-e" value="${b.e}"></div></div>
     <div class="chips" id="f-ext" style="margin-top:6px"><button data-x="3">+3일</button><button data-x="7">+1주</button><button data-x="14">+2주</button><button data-x="30">+1개월</button></div>
     <label>중요도</label><div class="chips" id="f-imp">${[2, 1, 0].map(v => `<button data-v="${v}" class="${v === b.imp ? 'on' : ''}">${IMP[v]}</button>`).join('')}</div>
@@ -1024,12 +1028,12 @@ function openBlock(id, pre) {
 }
 function saveBlock() {
   const box = $('.mbox'), id = box.dataset.id;
-  const subj = $('#f-subj').value, name = $('#f-name').value.trim(), s = $('#f-s').value, e = $('#f-e').value;
+  const memo = $('#f-memo').value.trim(), subj = $('#f-subj').value, name = $('#f-name').value.trim(), s = $('#f-s').value, e = $('#f-e').value;
   if (!name) { toast('범위를 입력해줘'); return; }
   if (!s || !e || pd(e) < pd(s)) { toast('날짜를 확인해줘'); return; }
   const oldB = id ? S.blocks.find(x => x.id === id) : null, inten = oldB ? oldB.inten : 60, imp = pick('f-imp'), done = oldB ? oldB.done : 0;
   if (!id) {
-    S.blocks.push({ id: uid(), subj, name, s, e, base: [s, e], inten, imp, done, doneAt: done >= 100 ? TODAY : null, log: [] });
+    S.blocks.push({ id: uid(), subj, name, memo, s, e, base: [s, e], inten, imp, done, doneAt: done >= 100 ? TODAY : null, log: [] });
   } else {
     const b = S.blocks.find(x => x.id === id), reason = ($('#f-reason').value || '').trim();
     const os = b.s, oe = b.e;
@@ -1045,7 +1049,7 @@ function saveBlock() {
     }
     if (done >= 100 && b.done < 100) b.doneAt = TODAY;
     if (done < 100) b.doneAt = null;
-    Object.assign(b, { subj, name, s, e, inten, imp, done });
+    Object.assign(b, { subj, name, memo, s, e, inten, imp, done });
   }
   save(); closeModal(); render();
 }
