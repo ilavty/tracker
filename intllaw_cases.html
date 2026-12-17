@@ -111,6 +111,9 @@ window.makeCloud=function(path,key,getState,applyState){
 .tl .ld{flex:1 1 1em;border-bottom:.75pt dotted #9a9a9a;transform:translateY(-.25em);min-width:1em}
 .tl .tp{flex:none;min-width:1.4em;text-align:right;font-variant-numeric:tabular-nums}
 .kw{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+#ilc .rf{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:4px 11px;border-radius:9px;background:var(--ink);color:var(--paper);font-family:var(--ui,inherit);font-size:13px;font-weight:500;line-height:1.5;margin:2px 0}
+#ilc .rf .rfl{font-size:11.5px;font-weight:600;color:var(--sky)}
+#ilc .rf .bk{color:inherit}
 #ilc .kw span{font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--paper)}
 #ilc .mdacts{display:flex;gap:6px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 #ilc .frm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -400,7 +403,7 @@ document.addEventListener("selectionchange",()=>{
     const sp2=(rg.endContainer.nodeType===1?rg.endContainer:rg.endContainer.parentElement).closest("[data-i]");
     const wr=sp&&sp.closest(".bkwrap");if(!sp||!wr||sp!==sp2)return;
     const pre=document.createRange();pre.selectNodeContents(sp);pre.setEnd(rg.startContainer,rg.startOffset);
-    const a=pre.toString().length,b=a+rg.toString().length;
+    const o0=+sp.dataset.off||0,a=pre.toString().length+o0,b=a+rg.toString().length;
     blAdd(wr.dataset.id,+sp.dataset.i,a,b);blLast=Date.now();sel.removeAllRanges();show(wr.dataset.id,true);
   },450);
 });
@@ -416,7 +419,9 @@ function tree(items,bk){
   const LV={h:0,a:1,r:1,p:1,b:2,c:3,d:4,img:9};
   const top={lv:-1,ch:[]},st=[top];
   for(let ii=0;ii<items.length;ii++){const [k,t]=items[ii];const lv=LV[k]??1;while(st[st.length-1].lv>=lv)st.pop();const n={k,t,lv,ch:[],i:ii};st[st.length-1].ch.push(n);st.push(n)}
-  const it=n=>n.k==="img"?imgHTML(n.t):`<div class="it ${n.k}${/^\s*(\(\d+\)|\d+[.)]|[①-⑳])/.test(n.t)?" nb":""}"><div class="t"><span data-i="${n.i}">${bt(n,bk)}</span></div>${n.ch.length?`<div class="grp">${n.ch.map(it).join("")}</div>`:""}</div>`;
+  const rfm=n=>{const m=String(n.t).match(/^(.*?)\s*¶\s*/);return m&&m[1].length<=12&&m[0].length<String(n.t).length?m:null};
+  const rfHtml=(n,m)=>{const off=m[0].length,R=bk&&bk[n.i],bk2=R?{[n.i]:R.filter(r=>r[1]>off).map(r=>[Math.max(r[0],off)-off,r[1]-off])}:null,n2={t:String(n.t).slice(off),i:n.i};return `<span class="rf">${m[1]?`<span class="rfl">${esc(m[1])}</span>`:""}<span class="rft" data-i="${n.i}" data-off="${off}">${bt(n2,bk2).replace(/data-s="(\d+)" data-e="(\d+)"/g,(x,p,q)=>`data-s="${+p+off}" data-e="${+q+off}"`)}</span></span>`};
+  const it=n=>{if(n.k==="img")return imgHTML(n.t);const rm=rfm(n);return `<div class="it ${n.k}${/^\s*(\(\d+\)|\d+[.)]|[①-⑳])/.test(n.t)||rm?" nb":""}"><div class="t">${rm?rfHtml(n,rm):`<span data-i="${n.i}">${bt(n,bk)}</span>`}</div>${n.ch.length?`<div class="grp">${n.ch.map(it).join("")}</div>`:""}</div>`};
   let out="",buf=[],no=0;
   const fl=()=>{if(buf.length)out+=`<div class="grp" style="margin-left:0">${buf.map(it).join("")}</div>`;buf=[]};
   for(const n of top.ch){
