@@ -10,8 +10,8 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;backg
 iframe.on{display:block}
 @media print{.sw{display:none}}
 </style></head><body>
-<div class="sw"><button data-v="s">정리</button><button data-v="q">문제</button><button data-v="a">조문</button></div>
-<iframe id="fs" aria-label="정리"></iframe><iframe id="fq" aria-label="문제"></iframe><iframe id="fa" aria-label="조문"></iframe>
+<div class="sw"><button data-v="s">정리</button><button data-v="q">문제</button><button data-v="a">조문</button><button data-v="g">기출</button></div>
+<iframe id="fs" aria-label="정리"></iframe><iframe id="fq" aria-label="문제"></iframe><iframe id="fa" aria-label="조문"></iframe><iframe id="fg" aria-label="기출"></iframe>
 <script type="text/plain" id="SRC_S"><!doctype html>
 <html lang="ko">
 <head><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();var el=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(el)el.scrollIntoView();},true);<\/script>
@@ -1035,9 +1035,9 @@ try{const y=+localStorage.getItem(SK)||0;if(y)requestAnimationFrame(()=>{app.scr
 <\/script></body></html>
 </script>
 <script>
-const F={s:document.getElementById('fs'),q:document.getElementById('fq'),a:document.getElementById('fa')};
+const F={s:document.getElementById('fs'),q:document.getElementById('fq'),a:document.getElementById('fa'),g:document.getElementById('fg')};
 const src=k=>document.getElementById({s:'SRC_S',q:'SRC_Q',a:'SRC_A'}[k]).textContent.replace(/<\\\/script/g,'</script');
-function show(v){for(const k in F){if(k===v&&!F[k].srcdoc)F[k].srcdoc=src(k);F[k].classList.toggle('on',k===v)}
+function show(v){for(const k in F){if(k===v){if(k==='g'){if(!F[k].getAttribute('src'))F[k].src='constitution_gichul.html'}else if(!F[k].srcdoc)F[k].srcdoc=src(k)}F[k].classList.toggle('on',k===v)}
  document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{localStorage.setItem('hbView',v)}catch(e){}}
 document.querySelector('.sw').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 let v='s';try{v=localStorage.getItem('hbView')||'s'}catch(e){}show(v);
