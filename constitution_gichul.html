@@ -39,6 +39,15 @@ select,.b,.chip,.cnt input{height:36px;line-height:1.2;font-size:13px}
 select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237a5232' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center}
 .row .b{height:auto}
 @media(max-width:600px){select,.cnt input{font-size:16px}}
+.dd{position:relative}.pop{position:absolute;top:42px;left:0;z-index:20;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(22,18,14,.1);padding:6px;min-width:190px;max-height:60vh;overflow:auto}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;font-size:14px;cursor:pointer;white-space:nowrap}.opt input{width:17px;height:17px;accent-color:var(--sky)}
+.pop.yr{width:240px;padding:14px 16px;text-align:center;font-size:14px}
+.rng{position:relative;height:32px;margin-top:8px}.rng::before,.rng::after{content:'';position:absolute;top:14px;height:4px;border-radius:2px}
+.rng::before{left:0;right:0;background:var(--line)}.rng::after{left:calc(10px + (100% - 20px)*var(--a)/100);width:calc((100% - 20px)*(var(--b) - var(--a))/100);background:var(--sky)}
+.rng input{position:absolute;left:0;top:6px;width:100%;height:20px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;z-index:2}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--sky);pointer-events:auto;cursor:pointer}
+.rng input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--sky);pointer-events:auto;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--brown);padding:0 4px}
 .grp{font-size:13px;color:var(--brown);margin:22px 0 8px}
 .wc{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}.wc .meta{display:flex;justify-content:space-between;gap:8px}.wc .txt{font-size:15px}
 .ans-ox{font-size:16px;font-weight:700;color:var(--sky)}.ans-ox.x{color:var(--brown)}
@@ -70,13 +79,22 @@ const pct=v=>v===null?'–':v+'%';
 let mode='u',panel=false,opened=new Set(),min=0,q=[],p=0,done=null;
 const app=document.getElementById('app');
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+D.forEach(i=>i.s=i.s.map(x=>x.replace(/^지방 7급/,'지방직 7급')));
 const src=x=>{const m=x.match(/^(.*?) (\d{4}) /);return m?[m[1],+m[2]]:['',0]};
 const EXAMS=[...new Set(D.flatMap(i=>i.s.map(x=>src(x)[0])))].sort((a,b)=>a.localeCompare(b,'ko'));
 const YEARS=[...new Set(D.flatMap(i=>i.s.map(x=>src(x)[1])))].sort();
 let F={ex:[],from:0,to:9999,u:0,a:50,w:0,off:[]};try{Object.assign(F,JSON.parse(localStorage.getItem(KEY+'_f'))||{})}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY+'_f',JSON.stringify(F))}catch(e){}};
 const inSrc=i=>i.s.some(x=>{const[e,y]=src(x);return(!F.ex.length||F.ex.includes(e))&&y>=F.from&&y<=F.to});
-let got=[];
+F.ex=F.ex.map(e=>e==='지방 7급'?'지방직 7급':e).filter((e,k,a)=>(e==='-'||EXAMS.includes(e))&&a.indexOf(e)===k);
+const Y0=YEARS[0],Y1=YEARS[YEARS.length-1],clamp=y=>Math.min(Y1,Math.max(Y0,y));F.from=clamp(F.from);F.to=clamp(F.to);
+let drop=null,got=[];
+const exLabel=()=>{if(!F.ex.length)return'전체';const l=F.ex.filter(e=>e!=='-');return l.length===0?'선택 없음':l.length===1?l[0]:l.length+'개'};
+const yrLabel=(a,b)=>a===b?a+'년':a+' ~ '+b;
+const pos=y=>Y1===Y0?0:(y-Y0)/(Y1-Y0)*100;
+function filters(){const top=F.from===F.to&&F.to===Y1;const chk=(v,t,on)=>`<label class="opt"><input type="checkbox" data-ex="${v}" ${on?'checked':''}><span>${t}</span></label>`;
+ return `<div class="dd"><button class="b" data-dd="ex">시험 ${exLabel()} ▾</button>${drop==='ex'?`<div class="pop">${chk('*','전체',!F.ex.length)}${EXAMS.map(e=>chk(e,e,!F.ex.length||F.ex.includes(e))).join('')}</div>`:''}</div>
+ <div class="dd"><button class="b" data-dd="yr">연도 ${yrLabel(F.from,F.to)} ▾</button>${drop==='yr'?`<div class="pop yr"><b id="ylab">${yrLabel(F.from,F.to)}</b><div class="rng" style="--a:${pos(F.from)};--b:${pos(F.to)}">${['from','to'].map(k=>`<input type="range" id="${k}" min="${Y0}" max="${Y1}" step="1" value="${F[k]}" aria-label="${k==='from'?'시작 연도':'끝 연도'}" ${k==='from'&&top?'style="z-index:3"':''}>`).join('')}</div><div class="ticks">${YEARS.map(y=>`<span>${String(y).slice(2)}</span>`).join('')}</div></div>`:''}</div>`}
 function pool(){let l=(mode==='u'?D.filter(i=>!F.off.includes(i.c)):D.slice()).filter(inSrc);
  if(mode==='w')l=l.filter(i=>starOnly?rec(i).f:inWrong(i));
  if(min)l=l.filter(i=>{const v=rate([i]);return v!==null&&v>=min});return l}
@@ -99,8 +117,7 @@ function draw(){
  `<select id="min">${[[0,'모든 문제'],[1,'오답률 1% 이상'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상']].map(([v,t])=>`<option value="${v}" ${v===min?'selected':''}>${t}</option>`).join('')}</select>`+
  (mode==='w'?'':`<label class="cnt"><input id="cnt" type="number" inputmode="numeric" min="1" value="${F[mode]||''}">제</label>`)+
  (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
- `<div class="bar">${EXAMS.map(e=>`<button class="chip ${!F.ex.length||F.ex.includes(e)?'on':''}" data-ex="${e}">${e}</button>`).join('')}
- ${['from','to'].map(k=>`<select id="${k}">${YEARS.map(y=>`<option value="${y}" ${y===(k==='from'?Math.max(F.from,YEARS[0]):Math.min(F.to,YEARS[YEARS.length-1]))?'selected':''}>${y}</option>`).join('')}</select>`).join('<span>~</span>')}</div>`+(mode==='u'&&panel?tree():'');
+ `<div class="bar">${filters()}</div>`+(mode==='u'&&panel?tree():'');
  const it=mode==='w'?null:q[p];
  if(mode==='w')h+=cards(pool(),true);
  else if(it){const r=rec(it);h+=`<div class="card"><div class="meta">${unitName(it.c)}<br>${it.s.join(', ')} · 오답률 ${pct(rate([it]))}${r.n?` (${r.w}/${r.n})`:''}</div><div class="stem">${it.q}</div><div class="txt">${it.t}</div>
@@ -120,11 +137,13 @@ function next(){p++;done=null;draw();scrollTo(0,0)}
 function reset(k){const l=k==='all'?D:k[0]==='c'?D.filter(i=>i.c===k.slice(1)):D.filter(i=>i.id===k.slice(1));
  if(!confirm((k==='all'?'전체':k[0]==='c'?unitName(k.slice(1)):'이 문제')+' 오답률을 리셋할까요?'))return;
  l.forEach(i=>{if(R[i.id]){R[i.id]={...R[i.id],n:0,w:0,k:0,x:0,t:Date.now()};save(i.id)}});draw()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('click',e=>{if(drop&&!e.target.closest('.dd')){drop=null;const o=app.querySelector('.pop');if(o)o.remove()}const b=e.target.closest('button');if(!b)return;
  const mark=(id,f)=>{const i=D.find(x=>x.id===id);R[id]={...rec(i),...f(rec(i)),t:Date.now()};save(id);draw()};
- if(b.dataset.star)mark(b.dataset.star,r=>({f:r.f?0:1}));else if(b.dataset.out)mark(b.dataset.out,()=>({x:1}));else if(b.id==='staronly'){starOnly=!starOnly;draw()}else if(b.id==='units'){panel=!panel;draw()}else if(b.dataset.tg){const x=b.dataset.tg;opened.has(x)?opened.delete(x):opened.add(x);draw()}else if(b.dataset.ex){const on=F.ex.length?F.ex:EXAMS.slice(),e_=b.dataset.ex;F.ex=on.length===EXAMS.length?[e_]:on.includes(e_)?on.filter(x=>x!==e_):[...on,e_];if(F.ex.length===EXAMS.length)F.ex=[];keep();start()}else if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
-document.addEventListener('input',e=>{const it=D.find(i=>i.id===e.target.dataset.id);if(!it)return;R[it.id]={...rec(it),m:e.target.value,t:Date.now()};save(it.id)});
-document.addEventListener('change',e=>{const id=e.target.id;if(e.target.dataset.u){const cs=codes(e.target.dataset.u);F.off=F.off.filter(c=>!cs.includes(c));if(!e.target.checked)F.off.push(...cs);keep();start()}if(id==='cnt'){F[mode]=Math.max(0,parseInt(e.target.value)||0);keep();start()}if(id==='from'||id==='to'){F[id]=+e.target.value;if(F.from>F.to)F[id==='from'?'to':'from']=F[id];keep();start()}if(e.target.id==='min'){min=+e.target.value;start()}});
+ if(b.dataset.star)mark(b.dataset.star,r=>({f:r.f?0:1}));else if(b.dataset.out)mark(b.dataset.out,()=>({x:1}));else if(b.id==='staronly'){starOnly=!starOnly;draw()}else if(b.id==='units'){panel=!panel;draw()}else if(b.dataset.tg){const x=b.dataset.tg;opened.has(x)?opened.delete(x):opened.add(x);draw()}else if(b.dataset.dd){drop=drop===b.dataset.dd?null:b.dataset.dd;draw()}else if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
+document.addEventListener('input',e=>{const k=e.target.id;if(k==='from'||k==='to'){F[k]=+e.target.value;if(F.from>F.to){const o=k==='from'?'to':'from';F[o]=F[k];document.getElementById(o).value=F[k]}
+ const r=e.target.parentNode;r.style.setProperty('--a',pos(F.from));r.style.setProperty('--b',pos(F.to));document.getElementById('ylab').textContent=yrLabel(F.from,F.to);return}
+ const it=D.find(i=>i.id===e.target.dataset.id);if(!it)return;R[it.id]={...rec(it),m:e.target.value,t:Date.now()};save(it.id)});
+document.addEventListener('change',e=>{const id=e.target.id;if(e.target.dataset.u){const cs=codes(e.target.dataset.u);F.off=F.off.filter(c=>!cs.includes(c));if(!e.target.checked)F.off.push(...cs);keep();start()}if(id==='cnt'){F[mode]=Math.max(0,parseInt(e.target.value)||0);keep();start()}if(id==='from'||id==='to'){keep();start()}const ex=e.target.dataset.ex;if(ex){let on=F.ex.length?F.ex.filter(x=>x!=='-'):EXAMS.slice();if(ex==='*')on=e.target.checked?EXAMS.slice():[];else on=e.target.checked?[...on,ex]:on.filter(x=>x!==ex);F.ex=on.length===EXAMS.length?[]:on.length?on:['-'];keep();start()}if(e.target.id==='min'){min=+e.target.value;start()}});
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||mode==='s'||mode==='w'||['SELECT','TEXTAREA','INPUT'].includes(e.target.tagName))return;const k=e.key.toLowerCase();
  if(k==='o'||k==='ㅐ'||k==='arrowleft')answer(1);else if(k==='x'||k==='ㅌ'||k==='arrowright')answer(0);else if((k==='enter'||k===' ')&&done!==null){e.preventDefault();next()}});
 start();
