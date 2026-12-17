@@ -98,7 +98,7 @@ function draw(){
  let h='<div class="bar">'+(mode==='u'?`<button class="b" id="units">단원 ${sel===LEAF.length?'전체':sel+'개'} ${panel?'▴':'▾'}</button>`:'')+
  `<select id="min">${[[0,'모든 문제'],[1,'오답률 1% 이상'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상']].map(([v,t])=>`<option value="${v}" ${v===min?'selected':''}>${t}</option>`).join('')}</select>`+
  (mode==='w'?'':`<label class="cnt"><input id="cnt" type="number" inputmode="numeric" min="1" value="${F[mode]||''}">제</label>`)+
- (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★ 별</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
+ (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
  `<div class="bar">${EXAMS.map(e=>`<button class="chip ${!F.ex.length||F.ex.includes(e)?'on':''}" data-ex="${e}">${e}</button>`).join('')}
  ${['from','to'].map(k=>`<select id="${k}">${YEARS.map(y=>`<option value="${y}" ${y===(k==='from'?Math.max(F.from,YEARS[0]):Math.min(F.to,YEARS[YEARS.length-1]))?'selected':''}>${y}</option>`).join('')}</select>`).join('<span>~</span>')}</div>`+(mode==='u'&&panel?tree():'');
  const it=mode==='w'?null:q[p];
