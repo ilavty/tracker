@@ -42,6 +42,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#ff
 .grp{font-size:13px;color:var(--brown);margin:22px 0 8px}
 .wc{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}.wc .meta{display:flex;justify-content:space-between;gap:8px}.wc .txt{font-size:15px}
 .ans-ox{font-size:16px;font-weight:700;color:var(--sky)}.ans-ox.x{color:var(--brown)}
+.acts{display:flex;align-items:center;gap:10px}.star{border:0;background:none;font-size:21px;line-height:1;color:var(--brown)}.star:not(.on){opacity:.45}
+.out{display:flex;justify-content:flex-end;margin-top:10px}.out .b{height:30px}
 .why{font-size:12px;color:var(--brown);margin-top:4px;white-space:pre-wrap}
 </style></head><body><div class="wrap">
 <nav><button data-m="u">단원별</button><button data-m="a">전체 랜덤</button><button data-m="w">오답</button><button data-m="s">오답률</button></nav>
@@ -60,6 +62,9 @@ const save=id=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){} if(db
 const key=id=>id.replace(/[.#$\[\]\/]/g,'_');
 const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const rec=it=>R[it.id]||{n:0,w:0,t:0};
+// 오답 목록: 틀린 적 있고, 직접 빼지 않았고, 연속 정답 2회 미만
+const inWrong=i=>{const r=rec(i);return r.w>0&&!r.x&&(r.k||0)<2};
+let starOnly=false;
 const rate=l=>{let n=0,w=0;l.forEach(i=>{const r=rec(i);n+=r.n;w+=r.w});return n?Math.round(w/n*100):null};
 const pct=v=>v===null?'–':v+'%';
 let mode='u',panel=false,opened=new Set(),min=0,q=[],p=0,done=null;
@@ -73,7 +78,7 @@ const keep=()=>{try{localStorage.setItem(KEY+'_f',JSON.stringify(F))}catch(e){}}
 const inSrc=i=>i.s.some(x=>{const[e,y]=src(x);return(!F.ex.length||F.ex.includes(e))&&y>=F.from&&y<=F.to});
 let got=[];
 function pool(){let l=(mode==='u'?D.filter(i=>!F.off.includes(i.c)):D.slice()).filter(inSrc);
- if(mode==='w')l=l.filter(i=>rec(i).w>0);
+ if(mode==='w')l=l.filter(i=>starOnly?rec(i).f:inWrong(i));
  if(min)l=l.filter(i=>{const v=rate([i]);return v!==null&&v>=min});return l}
 function start(){q=shuf(pool());if(mode!=='w'&&F[mode])q=q.slice(0,F[mode]);p=0;done=null;got=[];draw()}
 const unitName=c=>U[c];
@@ -81,10 +86,10 @@ const codes=id=>id[0]==='P'?PARTS[+id.slice(1)].m.flatMap(m=>m.l.map(x=>x.c)):id
 function tree(){const node=(id,lv,num,name,kids)=>{const cs=codes(id),on=cs.filter(c=>!F.off.includes(c)).length,l=D.filter(i=>cs.includes(i.c)&&inSrc(i)),v=rate(l);
   return `<div class="nd lv${lv}"><label><input type="checkbox" data-u="${id}" ${on===cs.length?'checked':''} ${on&&on<cs.length?'data-half':''}><span>${num}. ${name}</span></label><span class="ct">${l.length}${v===null?'':' · '+v+'%'}</span>${kids?`<button class="tg" data-tg="${id}">${opened.has(id)?'−':'+'}</button>`:''}</div>`+(kids&&opened.has(id)?kids():'')};
  return '<div class="tree">'+PARTS.map((p,pi)=>node(p.id,0,pi+1,p.p,()=>p.m.map(m=>node(m.id,1,m.n,m.m,()=>m.l.map((x,j)=>node(x.c,2,j+1,x.n)).join(''))).join(''))).join('')+'</div>'}
-function wrongList(){let h='',cur='';
- q.slice().sort((a,b)=>LEAF.indexOf(a.c)-LEAF.indexOf(b.c)).forEach(i=>{const r=rec(i);
-  if(i.c!==cur){cur=i.c;h+=`<div class="grp">${unitName(cur)}</div>`}
-  h+=`<div class="wc"><div class="meta"><span>${i.s.join(', ')} · ${pct(rate([i]))} (${r.w}/${r.n})</span><span class="ans-ox ${i.o?'':'x'}">${i.o?'O':'X'}</span></div><div class="stem">${i.q}</div><div class="txt">${i.t}</div>${i.o?'':`<div class="memo"><label>틀린 이유</label><textarea data-id="${esc(i.id)}" rows="2">${esc(r.m)}</textarea></div>`}</div>`});
+function card(i,canOut){const r=rec(i);return `<div class="wc"><div class="meta"><span>${i.s.join(', ')} · ${pct(rate([i]))} (${r.w}/${r.n})${r.k?` · 연속 정답 ${r.k}회`:''}</span><span class="acts"><span class="ans-ox ${i.o?'':'x'}">${i.o?'O':'X'}</span><button class="star ${r.f?'on':''}" data-star="${esc(i.id)}" aria-label="별표">${r.f?'★':'☆'}</button></span></div><div class="stem">${i.q}</div><div class="txt">${i.t}</div>${i.o?'':`<div class="memo"><label>틀린 이유</label><textarea data-id="${esc(i.id)}" rows="2">${esc(r.m)}</textarea></div>`}${canOut&&inWrong(i)?`<div class="out"><button class="b" data-out="${esc(i.id)}">빼기</button></div>`:''}</div>`}
+function cards(list,canOut){let h='',cur='';
+ list.slice().sort((a,b)=>LEAF.indexOf(a.c)-LEAF.indexOf(b.c)).forEach(i=>{
+  if(i.c!==cur){cur=i.c;h+=`<div class="grp">${unitName(cur)}</div>`}h+=card(i,canOut)});
  return h}
 function draw(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
@@ -93,15 +98,15 @@ function draw(){
  let h='<div class="bar">'+(mode==='u'?`<button class="b" id="units">단원 ${sel===LEAF.length?'전체':sel+'개'} ${panel?'▴':'▾'}</button>`:'')+
  `<select id="min">${[[0,'모든 문제'],[1,'오답률 1% 이상'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상']].map(([v,t])=>`<option value="${v}" ${v===min?'selected':''}>${t}</option>`).join('')}</select>`+
  (mode==='w'?'':`<label class="cnt"><input id="cnt" type="number" inputmode="numeric" min="1" value="${F[mode]||''}">제</label>`)+
- (mode==='w'?`<span class="info">${q.length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
+ (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★ 별표만</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
  `<div class="bar">${EXAMS.map(e=>`<button class="chip ${!F.ex.length||F.ex.includes(e)?'on':''}" data-ex="${e}">${e}</button>`).join('')}
  ${['from','to'].map(k=>`<select id="${k}">${YEARS.map(y=>`<option value="${y}" ${y===(k==='from'?Math.max(F.from,YEARS[0]):Math.min(F.to,YEARS[YEARS.length-1]))?'selected':''}>${y}</option>`).join('')}</select>`).join('<span>~</span>')}</div>`+(mode==='u'&&panel?tree():'');
  const it=mode==='w'?null:q[p];
- if(mode==='w')h+=wrongList();
+ if(mode==='w')h+=cards(pool(),true);
  else if(it){const r=rec(it);h+=`<div class="card"><div class="meta">${unitName(it.c)}<br>${it.s.join(', ')} · 오답률 ${pct(rate([it]))}${r.n?` (${r.w}/${r.n})`:''}</div><div class="stem">${it.q}</div><div class="txt">${it.t}</div>
  <div class="ox">${[1,0].map(v=>`<button data-a="${v}" class="${done===null?'':v===it.o?'ans':v===done?'miss':''}">${v?'O':'X'}</button>`).join('')}</div>
  ${done===null?'':`<div class="res"><span>${done===it.o?'정답':'오답'} · 답 ${it.o?'O':'X'}</span><button class="next">다음</button></div>${r.m&&!it.o?`<div class="why">${esc(r.m)}</div>`:''}`}</div>`}
- else if(q.length){const bad=q.filter((x,k)=>got[k]===false);h+=`<div class="big">${q.length-bad.length} / ${q.length}</div>`+bad.map(i=>`<div class="row"><span class="n">${i.t}${rec(i).m?`<div class="why">${esc(rec(i).m)}</div>`:''}</span><span class="r">${i.o?'O':'X'}</span></div>`).join('')}
+ else if(q.length){const bad=q.filter((x,k)=>got[k]===false);h+=`<div class="big">${q.length-bad.length} / ${q.length}</div>`+cards(bad,false)}
  app.innerHTML=h;app.querySelectorAll('[data-half]').forEach(x=>x.indeterminate=true)}
 function stats(){
  let h=`<div class="big">${pct(rate(D))}</div><div class="bar"><span>${D.length}지문</span><button class="b" data-rs="all">전체 리셋</button></div><h3>단원별</h3>`;
@@ -110,13 +115,14 @@ function stats(){
  const w=D.filter(i=>rec(i).w).sort((a,b)=>rate([b])-rate([a])||rec(b).w-rec(a).w);
  if(w.length)h+='<h3>문제별</h3>'+w.map(i=>`<div class="row"><span class="n">${i.t}${rec(i).m?`<div class="why">${esc(rec(i).m)}</div>`:''}</span><span class="r">${rate([i])}%</span><button class="b" data-rs="i${i.id}">리셋</button></div>`).join('');
  app.innerHTML=h}
-function answer(v){const it=q[p];if(!it||done!==null)return;done=v;got[p]=v===it.o;const r=rec(it);R[it.id]={...r,n:r.n+1,w:r.w+(v===it.o?0:1),t:Date.now()};save(it.id);draw()}
+function answer(v){const it=q[p];if(!it||done!==null)return;done=v;got[p]=v===it.o;const r=rec(it);R[it.id]={...r,n:r.n+1,w:r.w+(v===it.o?0:1),k:v===it.o?(r.k||0)+1:0,x:v===it.o?(r.x||0):0,t:Date.now()};save(it.id);draw()}
 function next(){p++;done=null;draw();scrollTo(0,0)}
 function reset(k){const l=k==='all'?D:k[0]==='c'?D.filter(i=>i.c===k.slice(1)):D.filter(i=>i.id===k.slice(1));
  if(!confirm((k==='all'?'전체':k[0]==='c'?unitName(k.slice(1)):'이 문제')+' 오답률을 리셋할까요?'))return;
- l.forEach(i=>{if(R[i.id]){R[i.id]={...R[i.id],n:0,w:0,t:Date.now()};save(i.id)}});draw()}
+ l.forEach(i=>{if(R[i.id]){R[i.id]={...R[i.id],n:0,w:0,k:0,x:0,t:Date.now()};save(i.id)}});draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='units'){panel=!panel;draw()}else if(b.dataset.tg){const x=b.dataset.tg;opened.has(x)?opened.delete(x):opened.add(x);draw()}else if(b.dataset.ex){const on=F.ex.length?F.ex:EXAMS.slice(),e_=b.dataset.ex;F.ex=on.length===EXAMS.length?[e_]:on.includes(e_)?on.filter(x=>x!==e_):[...on,e_];if(F.ex.length===EXAMS.length)F.ex=[];keep();start()}else if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
+ const mark=(id,f)=>{const i=D.find(x=>x.id===id);R[id]={...rec(i),...f(rec(i)),t:Date.now()};save(id);draw()};
+ if(b.dataset.star)mark(b.dataset.star,r=>({f:r.f?0:1}));else if(b.dataset.out)mark(b.dataset.out,()=>({x:1}));else if(b.id==='staronly'){starOnly=!starOnly;draw()}else if(b.id==='units'){panel=!panel;draw()}else if(b.dataset.tg){const x=b.dataset.tg;opened.has(x)?opened.delete(x):opened.add(x);draw()}else if(b.dataset.ex){const on=F.ex.length?F.ex:EXAMS.slice(),e_=b.dataset.ex;F.ex=on.length===EXAMS.length?[e_]:on.includes(e_)?on.filter(x=>x!==e_):[...on,e_];if(F.ex.length===EXAMS.length)F.ex=[];keep();start()}else if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
 document.addEventListener('input',e=>{const it=D.find(i=>i.id===e.target.dataset.id);if(!it)return;R[it.id]={...rec(it),m:e.target.value,t:Date.now()};save(it.id)});
 document.addEventListener('change',e=>{const id=e.target.id;if(e.target.dataset.u){const cs=codes(e.target.dataset.u);F.off=F.off.filter(c=>!cs.includes(c));if(!e.target.checked)F.off.push(...cs);keep();start()}if(id==='cnt'){F[mode]=Math.max(0,parseInt(e.target.value)||0);keep();start()}if(id==='from'||id==='to'){F[id]=+e.target.value;if(F.from>F.to)F[id==='from'?'to':'from']=F[id];keep();start()}if(e.target.id==='min'){min=+e.target.value;start()}});
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||mode==='s'||mode==='w'||['SELECT','TEXTAREA','INPUT'].includes(e.target.tagName))return;const k=e.key.toLowerCase();
