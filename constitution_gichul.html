@@ -26,6 +26,10 @@ h3{font-size:14px;margin:22px 0 6px;color:var(--brown)}
 .row .n{flex:1;min-width:0}.row .r{font-weight:700;white-space:nowrap}
 .row .b{padding:4px 9px;font-size:12px}
 .big{font-size:40px;font-weight:700}
+.chip{border:1px solid var(--line);border-radius:99px;background:#fff;padding:6px 12px;font-size:13px;opacity:.4}.chip.on{opacity:1;border-color:var(--sky);background:var(--sky-soft);font-weight:600}
+.memo{margin-top:14px}.memo label{display:block;font-size:12px;font-weight:700;color:var(--brown);margin-bottom:5px}
+.memo textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;color:var(--ink);resize:vertical;outline:0}.memo textarea:focus{border-color:var(--sky)}
+.why{font-size:12px;color:var(--brown);margin-top:4px;white-space:pre-wrap}
 </style></head><body><div class="wrap">
 <nav><button data-m="u">단원별</button><button data-m="a">전체 랜덤</button><button data-m="w">오답</button><button data-m="s">오답률</button></nav>
 <div id="app"></div></div>
@@ -39,18 +43,26 @@ let R={};try{R=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let db=null;
 const save=id=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){} if(db&&id)db.ref('con_gichul/v1/'+key(id)).set(R[id]).catch(()=>{})};
 const key=id=>id.replace(/[.#$\[\]\/]/g,'_');
+const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const rec=it=>R[it.id]||{n:0,w:0,t:0};
 const rate=l=>{let n=0,w=0;l.forEach(i=>{const r=rec(i);n+=r.n;w+=r.w});return n?Math.round(w/n*100):null};
 const pct=v=>v===null?'–':v+'%';
 let mode='u',unit=D[0].c,min=0,q=[],p=0,done=null;
 const app=document.getElementById('app');
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function pool(){let l=mode==='u'?D.filter(i=>i.c===unit):D.slice();
+const src=x=>{const m=x.match(/^(.*?) (\d{4}) /);return m?[m[1],+m[2]]:['',0]};
+const EXAMS=[...new Set(D.flatMap(i=>i.s.map(x=>src(x)[0])))].sort((a,b)=>a.localeCompare(b,'ko'));
+const YEARS=[...new Set(D.flatMap(i=>i.s.map(x=>src(x)[1])))].sort();
+let F={ex:[],from:0,to:9999,u:0,a:50,w:0};try{Object.assign(F,JSON.parse(localStorage.getItem(KEY+'_f'))||{})}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY+'_f',JSON.stringify(F))}catch(e){}};
+const inSrc=i=>i.s.some(x=>{const[e,y]=src(x);return(!F.ex.length||F.ex.includes(e))&&y>=F.from&&y<=F.to});
+let got=[];
+function pool(){let l=(mode==='u'?D.filter(i=>i.c===unit):D.slice()).filter(inSrc);
  if(mode==='w')l=l.filter(i=>rec(i).w>0);
  if(min)l=l.filter(i=>{const v=rate([i]);return v!==null&&v>=min});return l}
-function start(){q=shuf(pool());p=0;done=null;draw()}
+function start(){q=shuf(pool());if(F[mode])q=q.slice(0,F[mode]);p=0;done=null;got=[];draw()}
 const unitName=c=>CHS[c-1][0]+'-'+CHS[c-1][1]+' '+CHS[c-1][2];
-function options(){let h='',part='';CHS.forEach((c,k)=>{const l=D.filter(i=>i.c===k+1);
+function options(){let h='',part='';CHS.forEach((c,k)=>{const l=D.filter(i=>i.c===k+1&&inSrc(i));
  if(c[0]!==part){h+=(part?'</optgroup>':'')+`<optgroup label="${c[0]}부">`;part=c[0]}
  h+=`<option value="${k+1}" ${k+1===unit?'selected':''} ${l.length?'':'disabled'}>${c[1]} ${c[2]} (${l.length}) ${rate(l)===null?'':'· '+rate(l)+'%'}</option>`});return h+'</optgroup>'}
 function draw(){
@@ -58,32 +70,36 @@ function draw(){
  if(mode==='s')return stats();
  let h='<div class="bar">'+(mode==='u'?`<select id="unit">${options()}</select>`:'')+
  `<select id="min">${[[0,'모든 문제'],[1,'오답률 1% 이상'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상']].map(([v,t])=>`<option value="${v}" ${v===min?'selected':''}>${t}</option>`).join('')}</select>`+
- `<span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`;
+ `<select id="cnt">${[0,10,20,30,50,100].map(v=>`<option value="${v}" ${v===F[mode]?'selected':''}>${v?v+'제':'전부'}</option>`).join('')}</select>`+
+ `<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`+
+ `<div class="bar">${EXAMS.map(e=>`<button class="chip ${!F.ex.length||F.ex.includes(e)?'on':''}" data-ex="${e}">${e}</button>`).join('')}
+ ${['from','to'].map(k=>`<select id="${k}">${YEARS.map(y=>`<option value="${y}" ${y===(k==='from'?Math.max(F.from,YEARS[0]):Math.min(F.to,YEARS[YEARS.length-1]))?'selected':''}>${y}</option>`).join('')}</select>`).join('<span>~</span>')}</div>`;
  const it=q[p];
  if(it){const r=rec(it);h+=`<div class="card"><div class="meta">${unitName(it.c)}<br>${it.s.join(', ')} · 오답률 ${pct(rate([it]))}${r.n?` (${r.w}/${r.n})`:''}</div><div class="stem">${it.q}</div><div class="txt">${it.t}</div>
  <div class="ox">${[1,0].map(v=>`<button data-a="${v}" class="${done===null?'':v===it.o?'ans':v===done?'miss':''}">${v?'O':'X'}</button>`).join('')}</div>
- ${done===null?'':`<div class="res"><span>${done===it.o?'정답':'오답'} · 답 ${it.o?'O':'X'}</span><button class="next">다음</button></div>`}</div>`}
- else if(q.length)h+='<div class="bar"><button class="b" id="again">다시 섞기</button></div>';
+ ${done===null?'':`<div class="res"><span>${done===it.o?'정답':'오답'} · 답 ${it.o?'O':'X'}</span><button class="next">다음</button></div>${done!==it.o||r.m?`<div class="memo"><label for="memo">오답 이유</label><textarea id="memo" rows="3">${esc(r.m)}</textarea></div>`:''}`}</div>`}
+ else if(q.length){const bad=q.filter((x,k)=>got[k]===false);h+=`<div class="big">${q.length-bad.length} / ${q.length}</div>`+bad.map(i=>`<div class="row"><span class="n">${i.t}${rec(i).m?`<div class="why">${esc(rec(i).m)}</div>`:''}</span><span class="r">${i.o?'O':'X'}</span></div>`).join('')}
  app.innerHTML=h}
 function stats(){
  let h=`<div class="big">${pct(rate(D))}</div><div class="bar"><span>${D.length}지문</span><button class="b" data-rs="all">전체 리셋</button></div><h3>단원별</h3>`;
  CHS.forEach((c,k)=>{const l=D.filter(i=>i.c===k+1);if(!l.length)return;
   h+=`<div class="row"><span class="n">${unitName(k+1)}</span><span class="r">${pct(rate(l))}</span><button class="b" data-rs="c${k+1}">리셋</button></div>`});
  const w=D.filter(i=>rec(i).w).sort((a,b)=>rate([b])-rate([a])||rec(b).w-rec(a).w);
- if(w.length)h+='<h3>문제별</h3>'+w.map(i=>`<div class="row"><span class="n">${i.t}</span><span class="r">${rate([i])}%</span><button class="b" data-rs="i${i.id}">리셋</button></div>`).join('');
+ if(w.length)h+='<h3>문제별</h3>'+w.map(i=>`<div class="row"><span class="n">${i.t}${rec(i).m?`<div class="why">${esc(rec(i).m)}</div>`:''}</span><span class="r">${rate([i])}%</span><button class="b" data-rs="i${i.id}">리셋</button></div>`).join('');
  app.innerHTML=h}
-function answer(v){const it=q[p];if(!it||done!==null)return;done=v;const r=rec(it);R[it.id]={n:r.n+1,w:r.w+(v===it.o?0:1),t:Date.now()};save(it.id);draw()}
+function answer(v){const it=q[p];if(!it||done!==null)return;done=v;got[p]=v===it.o;const r=rec(it);R[it.id]={...r,n:r.n+1,w:r.w+(v===it.o?0:1),t:Date.now()};save(it.id);draw()}
 function next(){p++;done=null;draw();scrollTo(0,0)}
 function reset(k){const l=k==='all'?D:k[0]==='c'?D.filter(i=>i.c===+k.slice(1)):D.filter(i=>i.id===k.slice(1));
  if(!confirm((k==='all'?'전체':k[0]==='c'?unitName(+k.slice(1)):'이 문제')+' 오답률을 리셋할까요?'))return;
- l.forEach(i=>{if(R[i.id]){R[i.id]={n:0,w:0,t:Date.now()};save(i.id)}});draw()}
+ l.forEach(i=>{if(R[i.id]){R[i.id]={...R[i.id],n:0,w:0,t:Date.now()};save(i.id)}});draw()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
-document.addEventListener('change',e=>{if(e.target.id==='unit'){unit=+e.target.value;start()}if(e.target.id==='min'){min=+e.target.value;start()}});
-document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||mode==='s'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
+ if(b.dataset.ex){const on=F.ex.length?F.ex:EXAMS.slice(),e_=b.dataset.ex;F.ex=on.length===EXAMS.length?[e_]:on.includes(e_)?on.filter(x=>x!==e_):[...on,e_];if(F.ex.length===EXAMS.length)F.ex=[];keep();start()}else if(b.dataset.m){mode=b.dataset.m;min=0;start()}else if(b.dataset.a)answer(+b.dataset.a);else if(b.classList.contains('next'))next();else if(b.id==='again')start();else if(b.dataset.rs)reset(b.dataset.rs)});
+document.addEventListener('input',e=>{if(e.target.id!=='memo')return;const it=q[p];R[it.id]={...rec(it),m:e.target.value,t:Date.now()};save(it.id)});
+document.addEventListener('change',e=>{const id=e.target.id;if(id==='cnt'){F[mode]=+e.target.value;keep();start()}if(id==='from'||id==='to'){F[id]=+e.target.value;if(F.from>F.to)F[id==='from'?'to':'from']=F[id];keep();start()}if(e.target.id==='unit'){unit=+e.target.value;start()}if(e.target.id==='min'){min=+e.target.value;start()}});
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||mode==='s'||['SELECT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();
  if(k==='o'||k==='ㅐ'||k==='arrowleft')answer(1);else if(k==='x'||k==='ㅌ'||k==='arrowright')answer(0);else if((k==='enter'||k===' ')&&done!==null){e.preventDefault();next()}});
 start();
 try{const app_=firebase.initializeApp({apiKey:"AIzaSyCboDDyAjbNBN6aPQXdQD0L9jk64ykWQ8o",projectId:"time-8d30b",databaseURL:"https://tracker-d3a39-default-rtdb.firebaseio.com/"},'congichul');
  db=app_.database();db.ref('con_gichul/v1').on('value',s=>{const v=s.val()||{};let ch=false;D.forEach(i=>{const x=v[key(i.id)],m=R[i.id];if(x&&(!m||x.t>m.t)){R[i.id]=x;ch=true}else if(m&&(!x||m.t>x.t))db.ref('con_gichul/v1/'+key(i.id)).set(m).catch(()=>{})});
- if(ch){save();draw()}},()=>{})}catch(e){}
+ if(ch){save();if(document.activeElement.id!=='memo')draw()}},()=>{})}catch(e){}
 </script></body></html>
