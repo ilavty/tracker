@@ -46,7 +46,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#ff
 .out{display:flex;justify-content:flex-end;margin-top:10px}.out .b{height:30px}
 .why{font-size:12px;color:var(--brown);margin-top:4px;white-space:pre-wrap}
 </style></head><body><div class="wrap">
-<nav><button data-m="u">단원별</button><button data-m="a">전체 랜덤</button><button data-m="w">오답</button><button data-m="s">오답률</button></nav>
+<nav><button data-m="u">단원별</button><button data-m="a">전체 랜덤</button><button data-m="w">복습</button><button data-m="s">오답률</button></nav>
 <div id="app"></div></div>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -86,7 +86,7 @@ const codes=id=>id[0]==='P'?PARTS[+id.slice(1)].m.flatMap(m=>m.l.map(x=>x.c)):id
 function tree(){const node=(id,lv,num,name,kids)=>{const cs=codes(id),on=cs.filter(c=>!F.off.includes(c)).length,l=D.filter(i=>cs.includes(i.c)&&inSrc(i)),v=rate(l);
   return `<div class="nd lv${lv}"><label><input type="checkbox" data-u="${id}" ${on===cs.length?'checked':''} ${on&&on<cs.length?'data-half':''}><span>${num}. ${name}</span></label><span class="ct">${l.length}${v===null?'':' · '+v+'%'}</span>${kids?`<button class="tg" data-tg="${id}">${opened.has(id)?'−':'+'}</button>`:''}</div>`+(kids&&opened.has(id)?kids():'')};
  return '<div class="tree">'+PARTS.map((p,pi)=>node(p.id,0,pi+1,p.p,()=>p.m.map(m=>node(m.id,1,m.n,m.m,()=>m.l.map((x,j)=>node(x.c,2,j+1,x.n)).join(''))).join(''))).join('')+'</div>'}
-function card(i,canOut){const r=rec(i);return `<div class="wc"><div class="meta"><span>${i.s.join(', ')} · ${pct(rate([i]))} (${r.w}/${r.n})${r.k?` · 연속 정답 ${r.k}회`:''}</span><span class="acts"><span class="ans-ox ${i.o?'':'x'}">${i.o?'O':'X'}</span><button class="star ${r.f?'on':''}" data-star="${esc(i.id)}" aria-label="별표">${r.f?'★':'☆'}</button></span></div><div class="stem">${i.q}</div><div class="txt">${i.t}</div>${i.o?'':`<div class="memo"><label>틀린 이유</label><textarea data-id="${esc(i.id)}" rows="2">${esc(r.m)}</textarea></div>`}${canOut&&inWrong(i)?`<div class="out"><button class="b" data-out="${esc(i.id)}">빼기</button></div>`:''}</div>`}
+function card(i,canOut){const r=rec(i);return `<div class="wc"><div class="meta"><span>${i.s.join(', ')} · ${pct(rate([i]))} (${r.w}/${r.n})${r.k?` · 연속 정답 ${r.k}회`:''}</span><span class="acts"><span class="ans-ox ${i.o?'':'x'}">${i.o?'O':'X'}</span><button class="star ${r.f?'on':''}" data-star="${esc(i.id)}" aria-label="별">${r.f?'★':'☆'}</button></span></div><div class="stem">${i.q}</div><div class="txt">${i.t}</div>${i.o?'':`<div class="memo"><label>틀린 이유</label><textarea data-id="${esc(i.id)}" rows="2">${esc(r.m)}</textarea></div>`}${canOut&&inWrong(i)?`<div class="out"><button class="b" data-out="${esc(i.id)}">빼기</button></div>`:''}</div>`}
 function cards(list,canOut){let h='',cur='';
  list.slice().sort((a,b)=>LEAF.indexOf(a.c)-LEAF.indexOf(b.c)).forEach(i=>{
   if(i.c!==cur){cur=i.c;h+=`<div class="grp">${unitName(cur)}</div>`}h+=card(i,canOut)});
@@ -98,7 +98,7 @@ function draw(){
  let h='<div class="bar">'+(mode==='u'?`<button class="b" id="units">단원 ${sel===LEAF.length?'전체':sel+'개'} ${panel?'▴':'▾'}</button>`:'')+
  `<select id="min">${[[0,'모든 문제'],[1,'오답률 1% 이상'],[30,'30% 이상'],[50,'50% 이상'],[70,'70% 이상']].map(([v,t])=>`<option value="${v}" ${v===min?'selected':''}>${t}</option>`).join('')}</select>`+
  (mode==='w'?'':`<label class="cnt"><input id="cnt" type="number" inputmode="numeric" min="1" value="${F[mode]||''}">제</label>`)+
- (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★ 별표만</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
+ (mode==='w'?`<button class="chip ${starOnly?'on':''}" id="staronly">★ 별</button><span class="info">${pool().length}개</span></div>`:`<button class="b" id="again">새 회차</button><span class="info">${q.length?Math.min(p+1,q.length):0} / ${q.length}</span></div>`)+
  `<div class="bar">${EXAMS.map(e=>`<button class="chip ${!F.ex.length||F.ex.includes(e)?'on':''}" data-ex="${e}">${e}</button>`).join('')}
  ${['from','to'].map(k=>`<select id="${k}">${YEARS.map(y=>`<option value="${y}" ${y===(k==='from'?Math.max(F.from,YEARS[0]):Math.min(F.to,YEARS[YEARS.length-1]))?'selected':''}>${y}</option>`).join('')}</select>`).join('<span>~</span>')}</div>`+(mode==='u'&&panel?tree():'');
  const it=mode==='w'?null:q[p];
