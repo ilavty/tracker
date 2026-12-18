@@ -531,6 +531,17 @@ function findRun(p,run){
 function snapIdx(p,r){const idx=[];
   p.chars.forEach((c,j)=>{if(p.inv[j]<0)return;const cx=(c.x0+c.x1)/2,cy=(c.top+c.bot)/2;
     if(cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h)idx.push(j);});return idx;}
+/* 글자 위치 추정이 실제 글자보다 좁게 나와도(PDF마다 달라요) 박스가 글자보다 작아지지 않게:
+   드래그한 틀 안에서 실제로 찍힌 글자 획의 좌우 끝까지는 넓혀 줌 (넓히기만 하고 줄이진 않음, 최대 글자 반 칸) */
+function inkWiden(p,r,q){const L=p.lm;if(!L||q.h<=0)return q;const k=L.k;
+  const xa=Math.max(0,Math.floor(r.x*k)),xb=Math.min(L.w-1,Math.ceil((r.x+r.w)*k));
+  const ya=Math.max(0,Math.floor(q.y*k)),yb=Math.min(L.h-1,Math.ceil((q.y+q.h)*k));
+  let lo=-1,hi=-1;
+  for(let x=xa;x<=xb;x++){let on=false;for(let y=ya;y<=yb;y++){if(L.g[y*L.w+x]<170){on=true;break;}}if(on){if(lo<0)lo=x;hi=x;}}
+  if(lo<0)return q;
+  const lim=(p.medFh||10)*.5,d=S.pad;
+  const x0=Math.max(Math.min(q.x,lo/k-d),q.x-lim),x1=Math.min(Math.max(q.x+q.w,(hi+1)/k+d),q.x+q.w+lim);
+  return{...q,x:x0,w:x1-x0};}
 function dispRaw(raw,free){if(free)return{x:raw.x,y:raw.y,w:raw.w,h:raw.h};const d=S.pad,H=S.lineH||12;
   if(raw.cy0==null)return{x:raw.x-d,y:raw.y-d,w:raw.w+2*d,h:raw.h+2*d};
   return{x:raw.x-d,y:raw.cy0-H/2,w:raw.w+2*d,h:raw.cy1-raw.cy0+H};}
@@ -1026,7 +1037,7 @@ function bindOverlay(i){
       if(m==='cell'){show(p.lm?cellRect(p,r):null);return;}
       const idx=snapIdx(p,r);if(!idx.length){show(null);return;}
       const q=dispRaw(bbox(p,idx),false);
-      if(m==='wide'){q.x=r.x;q.w=r.w;}
+      if(m==='wide'){q.x=r.x;q.w=r.w;}else Object.assign(q,inkWiden(p,r,q));
       show(q);};
     const up=async ev=>{ov.removeEventListener('pointermove',mv);ov.removeEventListener('pointerup',up);dr.remove();sv.remove();
       const r=R();
@@ -1108,7 +1119,9 @@ async function makeBox(i,r,mode){
   const idx=mode==='free'?[]:snapIdx(p,r);snap();
   let box;
   if(idx.length){box={id:uid(),page:i,raw:bbox(p,idx),free:false,runs:mkRuns(p,idx)};
-    if(mode==='wide'){const q=dispRaw(box.raw,false);box.adj={dx:r.x-q.x,dy:0,dw:r.w-q.w,dh:0};}}
+    if(mode==='wide'){const q=dispRaw(box.raw,false);box.adj={dx:r.x-q.x,dy:0,dw:r.w-q.w,dh:0};}
+    else{await lineMap(p);const q=dispRaw(box.raw,false),w=inkWiden(p,r,q);
+      if(Math.abs(w.x-q.x)>.3||Math.abs(w.w-q.w)>.3)box.adj={dx:w.x-q.x,dy:0,dw:w.w-q.w,dh:0};}}
   else{const H=S.lineH||12,rr=mode==='wide'?{x:r.x,y:r.y+r.h/2-H/2,w:r.w,h:H}:r;box={id:uid(),page:i,raw:rr,free:true,runs:[]};}
   if(/^hl(?:[abcd]|x\d+)$/.test(S.mode))box.hl=S.mode.slice(2);else if(S.bsel)box.bc=S.bsel;
   S.boxes.push(box);save();drawOv(i);}
