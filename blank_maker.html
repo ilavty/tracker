@@ -75,7 +75,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
 #sync.ing{animation:syncp 1s ease-in-out infinite}@keyframes syncp{50%{opacity:.35}}
 body.full .hint{display:none}
 @media (max-width:1500px){.brand{display:none}}
-@media (max-width:1320px){.tools{gap:5px}.btn{padding:7px 10px}.seg button{padding:8px 9px}.brand{display:none}.ctl input[type=range]{width:44px}#size,#tlh{width:44px;padding:4px 3px;text-align:center}}
+@media (max-width:1320px){.tools{gap:5px;flex:1 1 0;flex-wrap:nowrap}#dmSeg button{font-size:11px;padding:7px 5px!important}.btn{padding:7px 10px}.seg button{padding:8px 9px}.brand{display:none}.ctl input[type=range]{width:44px}#size,#tlh{width:44px;padding:4px 3px;text-align:center}}
 @media (max-width:1040px){.ctl{font-size:0;gap:3px}.ctl input[type=range]{width:46px}}
 /* 좁은 화면(아이패드 세로): 버튼이 찌그러지거나 두 줄 되지 않게 */
 .seg,.zoom,.ctl,.tools>.btn,.more{flex:none}
@@ -227,6 +227,7 @@ body.dragover #empty{background:var(--sky2)}
 #solve .arr{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.7);color:var(--brown);font-size:1.4rem;cursor:pointer;z-index:2}
 #solve .arr:disabled{opacity:.25;cursor:default}
 #solve .arr.l{left:6px}#solve .arr.r{right:6px}
+#dmSeg button{font-size:11.5px;padding:7px 7px}
 </style>
 </head>
 <body>
