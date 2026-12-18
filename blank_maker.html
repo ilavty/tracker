@@ -1195,7 +1195,7 @@ $('#lostBtn').onclick=()=>{const all=[...S.boxes.filter(b=>b.lost),...S.texts.fi
 /* ---------- export ---------- */
 function toPdf(i,r){const vp=S.pages[i].vp;const[x1,y1]=vp.convertToPdfPoint(r.x,r.y);const[x2,y2]=vp.convertToPdfPoint(r.x+r.w,r.y+r.h);
   return{x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};}
-function hex(h){const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
+function hex(h){if(typeof h!=='string'||!/^#[0-9a-f]{6}$/i.test(h))h=(typeof S.bcol==='string'&&/^#[0-9a-f]{6}$/i.test(S.bcol))?S.bcol:'#ebebeb';const n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 function rrOps(L,x,y,w,h,r){const k=.5523*r;return[L.moveTo(x+r,y),L.lineTo(x+w-r,y),L.appendBezierCurve(x+w-r+k,y,x+w,y+r-k,x+w,y+r),
   L.lineTo(x+w,y+h-r),L.appendBezierCurve(x+w,y+h-r+k,x+w-r+k,y+h,x+w-r,y+h),L.lineTo(x+r,y+h),
   L.appendBezierCurve(x+r-k,y+h,x,y+h-r+k,x,y+h-r),L.lineTo(x,y+r),L.appendBezierCurve(x,y+r-k,x+r-k,y,x+r,y),L.closePath()];}
