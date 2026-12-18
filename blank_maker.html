@@ -178,7 +178,7 @@ html,body,#pages,.docview{overflow-anchor:none}
 #pnoPill.on{opacity:1}
 .pgok{position:absolute;top:6px;right:6px;z-index:999;height:22px;padding:0 10px;border-radius:11px;border:0;background:#d9534f;color:#fff;font-size:11.5px;cursor:pointer;font-family:'Paperlogy',sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 @media (pointer:coarse){.ok{height:24px;line-height:24px;top:-28px;right:26px}}
-.drag{position:absolute;z-index:9999;border:1.5px dashed var(--sky);background:none;pointer-events:none}
+.drag{position:absolute;z-index:9999;border:1.5px dashed var(--sky);background:rgba(140,200,236,.10);pointer-events:none}
 .snapv{position:absolute;z-index:9998;background:rgba(140,200,236,.38);border-radius:3px;pointer-events:none}
 .note{position:absolute;line-height:1.3;white-space:pre}
 .ctl select{font:inherit;font-size:12px;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;color:var(--ink)}
@@ -237,7 +237,7 @@ body.dragover #empty{background:var(--sky2)}
   <div class="brand">BLANK<span>MAKER</span></div>
   <div id="fname" class="hidden"></div><div id="sync" title="저장 상태"></div>
   <div class="tools">
-    <label class="btn">열기<input type="file" accept="application/pdf,.pdf" id="file" multiple hidden></label>
+    <label class="btn" title="PDF 열기">열<input type="file" accept="application/pdf,.pdf" id="file" multiple hidden></label>
     <div class="seg" id="modeSeg"><button data-m="box" class="on" title="빈칸 (B)"><i class="dot" style="background:#fff;border-color:#555"></i></button><button data-m="hl" title="하이라이트 (H·J)"><svg width="15" height="15" viewBox="0 0 16 16" style="vertical-align:-3px"><path d="M10.5 1.5l4 4-6.5 6.5-4-4zM3.5 8.5l4 4-2.5.8-2.3-.2.2-2.4z" fill="currentColor"/></svg></button><button data-m="text" title="글자 (T)">T</button></div>
     <div class="seg" id="bsel" title="새 빈칸 색 (선택한 빈칸도 바뀜)"><button data-k="" class="on"><i class="dot" style="background:var(--bcol)"></i></button><button data-k="a"><i class="dot" style="background:var(--hca)"></i></button><button data-k="b"><i class="dot" style="background:var(--hcb)"></i></button><button data-k="c"><i class="dot" style="background:var(--hcc)"></i></button><button data-k="d"><i class="dot" id="ddot" style="background:#fff;border:1.5px dotted #333;box-sizing:border-box"></i></button></div>
     <div class="seg" id="dmSeg" title="드래그 방식 (키보드: ⌥ 자유 · ⇧ 표 칸 · ⌘ 넓게)"><button data-d="snap" class="on" title="글자에 맞춰 빈칸">맞춤</button><button data-d="free" title="글자 상관없이 흰 박스 (⌥)">자유</button><button data-d="cell" title="표 칸 통째로 (⇧)">칸</button><button data-d="wide" title="글자 높이로 가로만 넓게 (⌘)">넓게</button></div>
@@ -946,7 +946,7 @@ function drawOv(i){
   S.boxes.filter(b=>b.page===i).forEach(b=>{
     const r=disp(b),d=document.createElement('div');
     d.className='blank'+(b.cell?' cell':'')+(b.hl?' hl':'')+(b.lost?' lost':'')+(S.sel===b.id?' sel':'');d.dataset.id=b.id;d.style.zIndex=(b.hl?50:100)+zOf(b,'box');
-    Object.assign(d.style,{left:r.x*s+'px',top:r.y*s+'px',width:r.w*s+'px',height:r.h*s+'px',borderRadius:(b.cell&&b.fill)?'0':Math.min(3,r.h/3,r.w/3)*s+'px'});if(b.cell&&b.fill)d.style.background=b.fill;else if(b.hl||b.bc){d.style.background=hcOf(b.hl||b.bc);if(dotOf(b.hl||b.bc)){d.style.background='#ffffff';d.style.boxSizing='border-box';d.style.border='1.5px dotted '+dotOf(b.hl||b.bc);d.style.opacity='1';d.style.mixBlendMode='normal';}}
+    Object.assign(d.style,{left:r.x*s+'px',top:r.y*s+'px',width:r.w*s+'px',height:r.h*s+'px',borderRadius:(b.cell&&b.fill)?'0':Math.min(3,r.h/3,r.w/3)*s+'px'});if(b.cell&&b.fill)d.style.background=b.fill;else if(b.hl||b.bc){d.style.background=hcOf(b.hl||b.bc);if(dotOf(b.hl||b.bc)){d.style.background='transparent';d.style.boxSizing='border-box';d.style.border='1.5px dotted '+dotOf(b.hl||b.bc);d.style.opacity='1';d.style.mixBlendMode='normal';}}
     d.innerHTML='<button class="x" title="삭제">×</button>'+(b.lost?'<button class="ok" title="이 자리 맞음 (확인 완료)">✓</button>':'')+['n','s','e','w','ne','nw','se','sw'].map(h=>`<span class="hd ${h}" data-h="${h}"></span>`).join('');
     d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();
       if(e.target.classList.contains('x')){removeBox(b.id);return;}
@@ -1228,7 +1228,7 @@ async function buildPdf(){
       .map((it,i)=>({...it,i})).sort((a,b)=>a.z-b.z||a.i-b.i);
     for(const it of items){const o=it.o,pg=pages[o.page];if(!pg)continue;
       if(it.k==='box'){const b=o,q=toPdf(b.page,disp(b));const rad=(b.cell&&b.fill)?0:Math.min(3,q.h/3,q.w/3);
-        if(dotOf(b.hl||b.bc)){const[dr,dg,db]=hex(dotOf(b.hl||b.bc));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(1,1,1),borderColor:L.rgb(dr,dg,db),borderWidth:.9,borderDashArray:[1.6,1.6]});continue;}
+        if(dotOf(b.hl||b.bc)){const[dr,dg,db]=hex(dotOf(b.hl||b.bc));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,borderColor:L.rgb(dr,dg,db),borderWidth:.9,borderDashArray:[1.6,1.6]});continue;}
         if(b.hl){const[hr,hg,hb]=hex(hcOf(b.hl));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(hr,hg,hb),opacity:.6,blendMode:'Multiply'});continue;}
         pg.pushOperators(L.pushGraphicsState(),L.setFillingRgbColor(...(b.fill?hex(b.fill):b.bc?hex(hcOf(b.bc)):col)),...rrOps(L,q.x,q.y,q.w,q.h,rad),L.fill(),L.popGraphicsState());continue;}
       if(it.k==='img'){const m=o,src=IMGSRC[m.id];if(!src)continue;
