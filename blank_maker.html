@@ -240,6 +240,7 @@ body.dragover #empty{background:var(--sky2)}
     <label class="btn">열기<input type="file" accept="application/pdf,.pdf" id="file" multiple hidden></label>
     <div class="seg" id="modeSeg"><button data-m="box" class="on" title="빈칸 (B)"><i class="dot" style="background:#fff;border-color:#555"></i></button><button data-m="hl" title="하이라이트 (H·J)"><svg width="15" height="15" viewBox="0 0 16 16" style="vertical-align:-3px"><path d="M10.5 1.5l4 4-6.5 6.5-4-4zM3.5 8.5l4 4-2.5.8-2.3-.2.2-2.4z" fill="currentColor"/></svg></button><button data-m="text" title="글자 (T)">T</button></div>
     <div class="seg" id="bsel" title="새 빈칸 색 (선택한 빈칸도 바뀜)"><button data-k="" class="on"><i class="dot" style="background:var(--bcol)"></i></button><button data-k="a"><i class="dot" style="background:var(--hca)"></i></button><button data-k="b"><i class="dot" style="background:var(--hcb)"></i></button><button data-k="c"><i class="dot" style="background:var(--hcc)"></i></button><button data-k="d"><i class="dot" id="ddot" style="background:#fff;border:1.5px dotted #333;box-sizing:border-box"></i></button></div>
+    <div class="seg" id="dmSeg" title="드래그 방식 (키보드: ⌥ 자유 · ⇧ 표 칸 · ⌘ 넓게)"><button data-d="snap" class="on" title="글자에 맞춰 빈칸">맞춤</button><button data-d="free" title="글자 상관없이 흰 박스 (⌥)">자유</button><button data-d="cell" title="표 칸 통째로 (⇧)">칸</button><button data-d="wide" title="글자 높이로 가로만 넓게 (⌘)">넓게</button></div>
     <div class="more" id="setWrap"><button class="btn" id="setBtn" title="높이 · 여백 · 글자 설정">설정 ▾</button>
       <div class="menu hidden" id="setMenu">
         <div class="srow"><span>색</span><span class="hcs" style="display:flex;gap:6px;width:auto;color:inherit"><input type="color" id="bcol" title="빈칸"><input type="color" id="hca" title="학자"><input type="color" id="hcb" title="문서·조약"><input type="color" id="hcc" title="연도"><input type="color" id="dcol" title="점선"></span></div>
@@ -1047,7 +1048,9 @@ function bindOverlay(i){
     ov.addEventListener('pointermove',mv);ov.addEventListener('pointerup',up);
   });
 }
-function dragMode(ev){if(ev.altKey)return'free';if(ev.shiftKey)return'cell';if(ev.metaKey||ev.ctrlKey)return'wide';return'snap';}
+let DM='snap';
+function dragMode(ev){if(ev.altKey)return'free';if(ev.shiftKey)return'cell';if(ev.metaKey||ev.ctrlKey)return'wide';return DM;}
+document.querySelectorAll('#dmSeg button').forEach(b=>b.onclick=()=>{DM=b.dataset.d;document.querySelectorAll('#dmSeg button').forEach(x=>x.classList.toggle('on',x===b));});
 /* ---- table-cell detection from the rendered page ---- */
 async function lineMap(p){
   if(p.lm||p.lmP)return p.lmP;
