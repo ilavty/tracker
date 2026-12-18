@@ -71,7 +71,7 @@ input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
 .menu button,.menu label{font:inherit;font-size:13px;text-align:left;border:0;background:none;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
 .menu button:hover,.menu label:hover{background:var(--sky2)}
 .menu small{color:#aaa}
-#sync{width:18px;flex:none;text-align:center;overflow:hidden;font-size:12px}
+#sync{position:absolute;top:2px;right:6px;width:16px;height:14px;line-height:14px;text-align:center;overflow:hidden;font-size:11px;pointer-events:none;z-index:2}
 #sync.ing{animation:syncp 1s ease-in-out infinite}@keyframes syncp{50%{opacity:.35}}
 body.full .hint{display:none}
 @media (max-width:1500px){.brand{display:none}}
@@ -334,7 +334,7 @@ function closeDoc(d,force,noSwitch){
 function renderTabs(){const T=$('#tabs');T.innerHTML='';T.classList.toggle('hidden',!docs.length);
   docs.forEach(d=>{const cur=d.id===S.docId,name=cur?S.name:d.name,dirty=cur?S.dirty:d.dirty;
     const el=document.createElement('div');el.className='tab'+(cur?' on':'');el.title=name;
-    el.innerHTML=`<span class="tname">${esc(name.replace(/\.pdf$/i,''))}</span>${dirty?'<i class="dot" title="클라우드 저장 대기"></i>':''}<button class="tx" title="닫기">×</button>`;
+    el.innerHTML=`<span class="tname">${esc(name.replace(/\.pdf$/i,''))}</span><i class="dot" title="클라우드 저장 대기" style="${dirty?'':'visibility:hidden'}"></i><button class="tx" title="닫기">×</button>`;
     el.onclick=e=>{if(e.target.classList.contains('tx')){e.stopPropagation();closeDoc(d);}else activate(d);};T.appendChild(el);});
   if(docs.length){const add=document.createElement('label');add.className='tab add';add.title='PDF 더 열기';
     add.innerHTML='+<input type="file" accept="application/pdf,.pdf" multiple hidden>';
