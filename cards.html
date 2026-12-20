@@ -243,6 +243,8 @@ pre.fmt{background:var(--soft);border-radius:8px;padding:10px 12px;font-family:'
 .vbox .irow.nolab{grid-template-columns:10px minmax(0,1fr) auto 24px}
 .vitems.vhide{cursor:pointer}
 .vitems.vhide>*{opacity:0}
+.vitems.vhide.vtext>*{opacity:1}
+.vitems.vhide.vtext .itext{color:transparent!important;background:#d5dae3;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;user-select:none}
 .vitems.vhide .star{pointer-events:none}
 @media (max-width:650px){.vbox{padding:20px}.vtitle{min-height:80px}}
 .vbtns .big:disabled{opacity:.35;cursor:default}
@@ -1807,11 +1809,11 @@ function viewDraw() {
         <span class="itext">${esc(it.text)}</span><span></span>
         <span class="star ${s.star ? 'on' : ''}" onclick="event.stopPropagation();viewStar('${it.id}')">${s.star ? '★' : '☆'}</span>
       </div>`; }).join('');
-  st_.innerHTML = shead('카드 보기', `<span class="scount">${SD.i + 1} / ${n}</span><button class="btn sm ${SD.hideMode ? '' : 'ghost'}" onclick="viewHideMode()" title="스페이스: 우측 가리기/보이기">가리기</button><button class="btn sm ghost" onclick="viewShuffle()">섞기</button>`) +
+  st_.innerHTML = shead('카드 보기', `<span class="scount">${SD.i + 1} / ${n}</span><button class="btn sm ${SD.hideMode ? '' : 'ghost'}" onclick="viewHideMode()" title="스페이스: 가리기/보이기">${SD.hideMode === 'text' ? '글만 가리기' : SD.hideMode ? '전체 가리기' : '가리기'}</button><button class="btn sm ghost" onclick="viewShuffle()">섞기</button>`) +
     `<div class="sprog"><i style="width:${(SD.i + 1) / n * 100}%"></i></div>
     <div class="vpair">
       <div class="vbox vtitle"><span class="ctitle">${esc(c.title || '(제목 없음)')}</span></div>
-      <div class="vbox vitems ${SD.hideMode && SD.hidden ? 'vhide' : ''}" onclick="viewToggle()">${rows}</div>
+      <div class="vbox vitems ${SD.hideMode && SD.hidden ? 'vhide' : ''} ${SD.hideMode === 'text' ? 'vtext' : ''}" onclick="viewToggle()">${rows}</div>
     </div>
     <div class="vbtns"><button class="big no" onclick="viewGo(-1)" ${SD.i ? '' : 'disabled'}>이전</button><button class="big nv" onclick="viewGo(1)" ${SD.i < n - 1 ? '' : 'disabled'}>다음</button></div>
     <textarea class="fcwrite${SD.scratch ? ' has' : ''}" id="fcwrite" rows="2" oninput="SD.scratch=this.value;this.classList.toggle('has',!!this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(SD.scratch || '')}</textarea>`;
@@ -1819,8 +1821,8 @@ function viewDraw() {
 }
 function viewGo(d) { const n = SD.units.length; SD.i = Math.max(0, Math.min(n - 1, SD.i + d)); SD.hidden = true; SD.scratch = ''; viewDraw(); }
 function viewToggle() { if (!SD.hideMode) return; SD.hidden = !SD.hidden; viewDraw(); }
-function viewHideMode() { SD.hideMode = !SD.hideMode; SD.hidden = SD.hideMode; viewDraw(); }
-function viewSpace() { if (!SD.hideMode) { SD.hideMode = true; SD.hidden = true; } else SD.hidden = !SD.hidden; viewDraw(); }
+function viewHideMode() { SD.hideMode = !SD.hideMode ? 'text' : SD.hideMode === 'text' ? 'all' : false; SD.hidden = !!SD.hideMode; viewDraw(); }
+function viewSpace() { if (!SD.hideMode) { SD.hideMode = 'text'; SD.hidden = true; } else SD.hidden = !SD.hidden; viewDraw(); }
 function viewShuffle() { SD.units = shuffle(SD.units); SD.i = 0; SD.hidden = true; SD.scratch = ''; viewDraw(); toast('카드를 섞었어요'); }
 function viewStar(id) { setSt(id, { star: !st(id).star }); save(); viewDraw(); }
 function flashStart() { SD.deck = shuffle(SD.units); SD.i = 0; SD.flip = false; SD.know = []; SD.dont = []; SD.hist = []; persistSess(); flashDraw(); }
