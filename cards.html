@@ -1809,7 +1809,7 @@ function viewDraw() {
         <span class="itext">${esc(it.text)}</span><span></span>
         <span class="star ${s.star ? 'on' : ''}" onclick="event.stopPropagation();viewStar('${it.id}')">${s.star ? '★' : '☆'}</span>
       </div>`; }).join('');
-  st_.innerHTML = shead('카드 보기', `<span class="scount">${SD.i + 1} / ${n}</span><button class="btn sm ${SD.hideMode === 'text' ? '' : 'ghost'}" onclick="viewHideMode('text')" title="스페이스: 가리기/보이기">글만 가리기</button><button class="btn sm ${SD.hideMode === 'all' ? '' : 'ghost'}" onclick="viewHideMode('all')">전체 가리기</button><button class="btn sm ghost" onclick="viewShuffle()">섞기</button>`) +
+  st_.innerHTML = shead('카드 보기', `<span class="scount">${SD.i + 1} / ${n}</span><button class="btn sm ${SD.hideMode === 'text' ? '' : 'ghost'}" onclick="viewHideMode('text')" title="스페이스: 가리기/보이기">글</button><button class="btn sm ${SD.hideMode === 'all' ? '' : 'ghost'}" onclick="viewHideMode('all')">전체</button><button class="btn sm ghost" onclick="viewShuffle()">섞기</button>`) +
     `<div class="sprog"><i style="width:${(SD.i + 1) / n * 100}%"></i></div>
     <div class="vpair">
       <div class="vbox vtitle"><span class="ctitle">${esc(c.title || '(제목 없음)')}</span></div>
