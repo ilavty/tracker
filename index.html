@@ -4528,6 +4528,16 @@ function pl_unmergeItem() {
             const nb = document.getElementById('nav-cards');
             if (nb) nb.className = (p === 'cards') ? 'active' : 'inactive';
         };
+        // 위젯(스크립터블)에서 index.html?card=ID 로 들어오면 CARDS 탭을 열고 그 카드를 바로 플래시카드로 열기
+        let __cid = null;
+        try { __cid = new URLSearchParams(location.search).get('card') || (location.hash.match(/card=([^&]+)/) || [])[1]; } catch (e) { }
+        if (__cid) {
+            const f = document.getElementById('cards-iframe');
+            if (f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src + '?card=' + encodeURIComponent(__cid) + '&v=' + Date.now());
+            showPage('cards');
+            try { history.replaceState(null, '', location.pathname); } catch (e) { }
+            setTimeout(() => window.scrollTo(0, 0), 300);
+        } else
         if (localStorage.getItem('lastPage') === 'cards') showPage('cards');
     }, 470);
 </script>
