@@ -1,4 +1,7 @@
 {
+  "rewrites": [
+    { "source": "/cal.ics", "destination": "/api/cal" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
