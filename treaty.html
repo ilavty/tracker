@@ -55,8 +55,8 @@ body.notoc #toc{display:none}
 .ch:first-child{margin-top:0}
 .sec{font-size:.92em;font-weight:500;color:var(--brown);margin:1.1em 0 .1em}
 .art{margin:.7em 0 .3em;padding:.2em 0}
-.nt{display:inline-block;margin-left:.55em;color:#b79b83;opacity:.32;cursor:pointer;font-size:.95em;vertical-align:-.12em;user-select:none;-webkit-user-select:none;padding:2px}.nt.has{opacity:1;color:#c08a2e}.nt:hover{opacity:1}
-.nt.has svg{fill:#f6e2b0}
+.nt{display:inline-block;margin-left:.55em;color:#b79b83;opacity:.4;cursor:pointer;font-size:.95em;vertical-align:-.12em;user-select:none;-webkit-user-select:none;padding:2px}.nt.has{opacity:1;color:#c08a2e}.nt:hover{opacity:1}
+.nt.has svg{fill:#f6e2b0}.no[data-nt]{cursor:pointer}.no.hn{background:#f6e2b0;border-radius:5px}
 #ntpop{position:fixed;z-index:60;width:min(320px,86vw);background:#fffdf6;border:1.5px solid #e6d3a3;border-radius:12px;box-shadow:0 10px 28px rgba(60,40,20,.18);padding:10px;display:none}#ntpop.on{display:block}
 #ntpop textarea{width:100%;min-height:96px;border:0;background:transparent;resize:vertical;font:inherit;font-size:.9rem;line-height:1.6;outline:none;color:var(--ink)}
 #ntpop .nb{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
@@ -248,13 +248,13 @@ $('#selFont').addEventListener('change',e=>{applyFont(e.target.value);try{localS
 let ntKey=null;
 function openNote(el){const k=el.dataset.nt;ntKey=k;const pop=$('#ntpop'),ta=pop.querySelector('textarea');ta.value=(ST.notes||{})[k]||'';
   const r=el.getBoundingClientRect(),H=document.body.getBoundingClientRect();pop.classList.add('on');
-  const w=pop.offsetWidth;let x=Math.min(Math.max(8,r.left-w+30),innerWidth-w-8),y=r.bottom+6;if(y+170>innerHeight)y=Math.max(8,r.top-180);
+  const w=pop.offsetWidth;let x=Math.min(Math.max(8,el.classList.contains('nt')?r.left-w+30:r.left),innerWidth-w-8),y=r.bottom+6;if(y+170>innerHeight)y=Math.max(8,r.top-180);
   pop.style.left=x+'px';pop.style.top=y+'px';ta.focus()}
 function closeNote(save){const pop=$('#ntpop');if(!pop.classList.contains('on'))return;const v=pop.querySelector('textarea').value.trim();pop.classList.remove('on');
   if(save&&ntKey){ST.notes=ST.notes||{};const o=ST.notes[ntKey]||'';if(v&&v!==o)ST.notes[ntKey]=v;else if(!v&&o)delete ST.notes[ntKey];else{ntKey=null;return}saveST();render(true)}ntKey=null}
 $('#ntpop').addEventListener('click',e=>{const b=e.target.closest('[data-nb]');if(!b)return;if(b.dataset.nb==='del')$('#ntpop textarea').value='';closeNote(true)});
-document.addEventListener('mousedown',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt'))closeNote(true)});
-document.addEventListener('touchstart',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt'))closeNote(true)},{passive:true});
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)});
+document.addEventListener('touchstart',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)},{passive:true});
 function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
 $('#tName').addEventListener('click',()=>$('#bTp').click());
 $('#tStars').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b)return;const v=+b.dataset.ts;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties()});
@@ -315,11 +315,11 @@ function render(keepScroll){
         const keys=[];segs.forEach(s=>{if(s.b){nb++;total++}});
         if(wrongOnly&&!segs.some(s=>s.b&&ST.wrong[bkey(key,s.s,occ,true)]))return;
         has=true;
-        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}${ntH(key)}</p>`;
+        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no${(ST.notes||{})[key]?' hn':''}" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
       });
       if(wrongOnly&&!has)return;
       flush();
-      const lab=LAB(b),bmk=(ST.bm||{})[b.n],fd=FOLD.has(String(b.n));html+=`<div class="art${fd?' fd':''}" data-n="${b.n}"><div class="at" data-n="${b.n}" id="a${b.n}"><span class="fold" data-fold="${b.n}">${fd?'▸':'▾'}</span>${esc(lab)}${b.ti?`<small>${esc(b.ti)}</small>`:''}<span class="bm${bmk?' on':''}" data-bm="${b.n}">${bmk?'★':'☆'}</span>${ntH('at.'+b.n)}</div>${inner}</div>`;
+      const lab=LAB(b),bmk=(ST.bm||{})[b.n],fd=FOLD.has(String(b.n));html+=`<div class="art${fd?' fd':''}" data-n="${b.n}"><div class="at" data-n="${b.n}" data-nt="at.${b.n}" id="a${b.n}"><span class="fold" data-fold="${b.n}">${fd?'▸':'▾'}</span>${esc(lab)}${b.ti?`<small>${esc(b.ti)}</small>`:''}<span class="bm${bmk?' on':''}" data-bm="${b.n}">${bmk?'★':'☆'}</span>${(ST.notes||{})['at.'+b.n]?ntH('at.'+b.n):''}</div>${inner}</div>`;
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
@@ -379,18 +379,15 @@ $('#doc').addEventListener('click',e=>{
   const rx=e.target.closest('[data-rx]');
   if(rx){READS[T.id].splice(+rx.dataset.rx,1);if(!READS[T.id].length)delete READS[T.id];saveReads();render(true);fillTreaties();return}
   if(e.target.closest('#bNote')){$('#noteBox').classList.toggle('on');e.target.closest('#bNote').classList.toggle('on');return}
-  const nte=e.target.closest('.nt');
-  if(nte){openNote(nte);return}
+  const nte=e.target.closest('.nt,.no[data-nt]');
+  if(nte&&!(mode==='text'&&nte.classList.contains('no'))){openNote(nte);return}
   const fb=e.target.closest('.fold');
   if(fb){const n=fb.dataset.fold;if(FOLD.has(n))FOLD.delete(n);else FOLD.add(n);saveFold();render(true);return}
   if(mode==='text'){
     if(e.target.closest('.txed'))return;
     const pe=e.target.closest('.p,.pre');if(pe&&!pe.querySelector('.txed'))openTx(pe);return}
   const at=e.target.closest('.at');
-  if(at&&mode==='solve'){ // 조 제목 누르면 그 조 전체 가리기/보기
-    const art=at.closest('.art');const bks=[...art.querySelectorAll('.bk')];const anyHidden=bks.some(b=>!shown.has(b.dataset.k));
-    bks.forEach(b=>anyHidden?shown.add(b.dataset.k):shown.delete(b.dataset.k));render(true);return;
-  }
+  if(at&&mode!=='text'&&!e.target.closest('.bm')){openNote(at);return}
   const okb=e.target.closest('.ok');
   if(okb){okb.closest('.p').querySelectorAll('.bk.fl').forEach(b=>{delete ST.wrong[b.dataset.k]});saveST();render(true);return}
   const ulx=e.target.closest('.sg.ul');
