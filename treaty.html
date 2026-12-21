@@ -158,16 +158,32 @@ document.documentElement.style.setProperty('--fs',fs+'px');
 let fdb=null;
 try{if(typeof firebase!=='undefined'){if(!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyCboDDyAjbNBN6aPQXdQD0L9jk64ykWQ8o",projectId:"time-8d30b",databaseURL:"https://tracker-d3a39-default-rtdb.firebaseio.com/"});fdb=firebase.database();}}catch(e){console.warn(e)}
 let pushT=null;
+// 파이어베이스 키에는 . $ # [ ] / 를 못 써서 빈칸/문단 키를 인코딩해서 저장
+const fbE=o=>{const r={};Object.keys(o||{}).forEach(k=>{r[k.replace(/[%.$#\[\]\/]/g,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0'))]=o[k]});return r};
+const fbD=o=>{const r={};Object.keys(o||{}).forEach(k=>{r[k.replace(/%([0-9a-f]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)))]=o[k]});return r};
+const fbPack=st=>({edits:fbE(st.edits),wrong:fbE(st.wrong),bm:st.bm||{},t:st.t||0});
+function pushST(id,st){if(!fdb)return;try{fdb.ref('treaty/'+id).set(fbPack(st))}catch(e){}}
 function saveST(){
   ST.t=Date.now();
   try{localStorage.setItem(SKEY(T.id),JSON.stringify(ST))}catch(e){}
-  if(!fdb)return; clearTimeout(pushT);
-  pushT=setTimeout(()=>{try{fdb.ref('treaty/'+T.id).set(ST)}catch(e){}},900);
+  if(!fdb)return; clearTimeout(pushT);const id=T.id,snap=JSON.parse(JSON.stringify(ST));
+  pushT=setTimeout(()=>pushST(id,snap),700);
 }
+let stRef=null,stCb=null;
 function loadST(id){
   let l=null;try{l=JSON.parse(localStorage.getItem(SKEY(id))||'null')}catch(e){}
   ST=l||{edits:{},wrong:{},t:0};ST.edits=ST.edits||{};ST.wrong=ST.wrong||{};
-  if(fdb)try{fdb.ref('treaty/'+id).once('value').then(sn=>{const v=sn.val();if(v&&(v.t||0)>(ST.t||0)&&T&&T.id===id){ST={edits:v.edits||{},wrong:v.wrong||{},bm:v.bm||{},t:v.t};try{localStorage.setItem(SKEY(id),JSON.stringify(ST))}catch(e){};render()}}).catch(()=>{})}catch(e){}
+  if(!fdb)return;
+  try{
+    if(stRef&&stCb)stRef.off('value',stCb);
+    stRef=fdb.ref('treaty/'+id);
+    stCb=sn=>{const v=sn.val();if(!T||T.id!==id)return;
+      if(!v){if((ST.t||0)>0)pushST(id,ST);return}
+      if((v.t||0)>(ST.t||0)){ST={edits:fbD(v.edits),wrong:fbD(v.wrong),bm:v.bm||{},t:v.t};try{localStorage.setItem(SKEY(id),JSON.stringify(ST))}catch(e){};render(true)}
+      else if((v.t||0)<(ST.t||0))pushST(id,ST);
+    };
+    stRef.on('value',stCb);
+  }catch(e){}
 }
 
 /* ---------- 데이터 ---------- */
@@ -550,8 +566,10 @@ $('#vPrint').addEventListener('click',()=>{
     fillTreaties();
     let last=null;try{last=localStorage.getItem('treaty:last')}catch(e){}
     const id=INDEX.some(x=>x.id===last)?last:INDEX[0].id;$('#selTreaty').value=id;
-    if(fdb)try{fdb.ref('treaty_stars').once('value').then(sn=>{const v=sn.val();if(v){STARS=Object.assign({},v,STARS);try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c}}).catch(()=>{})}catch(e){}
-    if(fdb)try{fdb.ref('treaty_reads').once('value').then(sn=>{const v=sn.val();if(v){Object.keys(v).forEach(k=>{const r=Array.isArray(v[k])?v[k]:Object.values(v[k]);READS[k]=[...new Set([...(READS[k]||[]),...r])].sort()});try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c}}).catch(()=>{})}catch(e){}
+    if(fdb)try{
+      fdb.ref('treaty_stars').on('value',sn=>{const v=sn.val();if(v&&JSON.stringify(v)!==JSON.stringify(STARS)){STARS=v;try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c;if(T&&document.querySelector('.stars'))render(true)}else if(!v&&Object.keys(STARS).length)saveStars()});
+      fdb.ref('treaty_reads').on('value',sn=>{const v=sn.val();const nv={};if(v)Object.keys(v).forEach(k=>{nv[k]=Array.isArray(v[k])?v[k]:Object.values(v[k])});if(v&&JSON.stringify(nv)!==JSON.stringify(READS)){READS=nv;try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c;if(T&&document.querySelector('.reads'))render(true)}else if(!v&&Object.keys(READS).length)saveReads()});
+    }catch(e){}
     await openTreaty(id);
     if(innerWidth>760)document.body.classList.remove('notoc');
   }catch(e){$('#doc').innerHTML='<div class="empty">불러오지 못했어요</div>';console.error(e)}
