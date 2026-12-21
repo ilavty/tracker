@@ -350,7 +350,7 @@ function buildPrint(fmtB,range,pt,preview){
     if(b.t==='pre'){
       if(!(range==='all'||range==='서문'))return;
       const segs=parseSegs(paraText('pre.0',b.text));let n=0;
-      const bl=segs.map(s=>s.b?blankHtml(s.s,fmtB?'':cn(n++)):esc(s.s)).join(''),or=segs.map(s=>s.b?`<b>${esc(s.s)}</b>`:esc(s.s)).join('');
+      const bl=segs.map(s=>s.b?blankHtml(s.s,fmtB?'':cn(n++)):esc(s.s)).join(''),or=segs.map(s=>s.b?`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`:esc(s.s)).join('');
       const a=n?`<div class="ar"><b>서문</b> ${segs.filter(s=>s.b).map((s,i)=>cn(i)+' '+esc(s.s)).join('  ')}</div>`:'';
       if(fmtB)body+=`<div class="ch">서문</div><div class="two"><div class="c1">${or}</div><div class="c2">${bl}</div></div>`;
       else{pend=`<div class="ch">서문</div>`;addItem(`<div class="art"><p>${bl}</p></div>`,a)}
@@ -362,7 +362,7 @@ function buildPrint(fmtB,range,pt,preview){
       const segs=parseSegs(paraText(b.n+'.'+i,p.text));
       const no=p.no?`<span class="no">${esc(p.no)}</span>`:'';
       const bl=segs.map(s=>{if(!s.b)return esc(s.s);al.push(s.s);return blankHtml(s.s,fmtB?'':cn(n++))}).join('');
-      const or=segs.map(s=>s.b?`<b>${esc(s.s)}</b>`:esc(s.s)).join('');
+      const or=segs.map(s=>s.b?`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`:esc(s.s)).join('');
       left+=`<p class="l${p.lv}">${no}${or}</p>`;right+=`<p class="l${p.lv}">${no}${bl}</p>`;
     });
     if(fmtB)body+=`<div class="art"><div class="at">제${b.n}조</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
@@ -372,7 +372,7 @@ function buildPrint(fmtB,range,pt,preview){
   h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1.08em;margin:12px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #111;break-after:avoid;line-height:1.7}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
   .art{margin:5px 0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
-  .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 b{font-weight:500;text-decoration:underline;text-decoration-thickness:1px}.two .c2{flex:1}
+  .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 .ab{font-weight:500}.two .c1 .ab i{font-style:normal;font-weight:800;margin:0 1px}.two .c2{flex:1}
   .page{width:184mm;height:268mm;overflow:hidden;break-after:page}.page:last-child{break-after:auto}.in{height:100%;display:flex;flex-direction:column}
   .cols{flex:1;min-height:0;columns:2;column-gap:9mm;column-fill:auto;overflow:hidden;position:relative}.cols::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #b9b2aa}.foot{flex:none;margin-top:6px;padding-top:5px;border-top:1.2px solid #111}
   .fi{font-size:.82em;line-height:1.75}.ar{display:inline-block;word-break:keep-all;margin:1px 18px 1px 0}.ar b{color:#7a5a43;margin-right:5px;font-weight:600}`;
