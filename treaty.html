@@ -55,7 +55,7 @@ body.notoc #toc{display:none}
 .p .no{display:inline-block;min-width:1.5em;font-weight:500;color:#8a8279}
 .pre{margin:0 0 .6em;text-align:justify;word-break:keep-all}
 .p,.pre{word-break:keep-all;overflow-wrap:anywhere}
-.bk{display:inline-block;vertical-align:baseline;background:var(--bk);color:transparent;border-radius:6px;padding:0 .3em;margin:0 .1em;cursor:pointer;text-align:center;line-height:1.55;min-width:2.4em;transition:background .12s;position:relative;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.bk{display:inline-block;vertical-align:baseline;background:var(--bk);color:transparent;border-radius:6px;padding:0 .12em;margin:0 .04em;cursor:pointer;text-align:center;line-height:1.55;min-width:0;transition:background .12s;position:relative;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .bk.sh{background:var(--sky2);color:var(--skyd)}
 .bk.wr{background:#fdeaea;color:var(--red)}
 .p.wo{position:relative;padding-right:2.6em}
@@ -206,7 +206,7 @@ function allParas(){ // [{key,art,pi,def,no,lv}] 흐름 순서
   const out=[];T.blocks.forEach(b=>{if(b.t==='pre')out.push({key:'pre.0',blk:b,def:b.text,pre:1});else if(b.t==='art')b.paras.forEach((p,i)=>out.push({key:b.n+'.'+i,blk:b,pi:i,def:p.text,no:p.no,lv:p.lv}))});return out}
 
 /* ---------- 렌더 ---------- */
-function blankW(ans){const n=[...ans.replace(/\s/g,'')].length;return Math.max(2.4,n*1.15)+'em'}
+function blankW(ans){return '0'}
 function curChOf(){const m={};let ch='서문';T.blocks.forEach(b=>{if(b.t==='ch')ch=b.text;if(b.t==='art')m[b.n]=ch;if(b.t==='pre')m.pre='서문'});return m}
 function render(keepScroll){
   if(!T)return;
