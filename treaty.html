@@ -47,7 +47,8 @@ body.notoc #toc{display:none}
 .bk{display:inline-block;vertical-align:baseline;background:var(--bk);color:transparent;border-radius:6px;padding:0 .3em;margin:0 .1em;cursor:pointer;text-align:center;line-height:1.55;min-width:2.4em;transition:background .12s;position:relative;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .bk.sh{background:var(--sky2);color:var(--skyd)}
 .bk.wr{background:#fdeaea;color:var(--red)}
-.ok{display:inline-block;width:1.45em;height:1.45em;line-height:1.45em;text-align:center;border-radius:50%;background:#fff;border:1.5px solid var(--red);color:var(--red);font-size:.72em;margin:0 .25em 0 .05em;cursor:pointer;vertical-align:.12em;user-select:none;-webkit-user-select:none}
+.p.wo{position:relative;padding-right:2.6em}
+.ok{position:absolute;right:0;top:.28em;width:1.7em;height:1.7em;line-height:1.55em;text-align:center;border-radius:50%;background:#fff;border:1.5px solid var(--red);color:var(--red);font-size:.8em;cursor:pointer;user-select:none;-webkit-user-select:none}
 body.edit .ok{display:none}
 .bk.fl:not(.sh)::after{content:'';position:absolute;right:-1px;top:-1px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 body.edit .bk,body.edit .bk.sh{background:#f1e6d9;color:var(--ink);font-weight:400;border-bottom:2px solid var(--brown);border-radius:4px 4px 0 0}
@@ -188,7 +189,7 @@ function render(keepScroll){
         const keys=[];segs.forEach(s=>{if(s.b){nb++;total++}});
         if(wrongOnly&&!segs.some(s=>s.b&&ST.wrong[bkey(key,s.s,occ,true)]))return;
         has=true;
-        inner+=`<p class="p l${p.lv}" data-k="${key}">${p.no?`<span class="no">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}</p>`;
+        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}</p>`;
       });
       if(wrongOnly&&!has)return;
       flush();
@@ -211,7 +212,7 @@ function segHtml(segs,pkey,occ){
     if(!s.b){out+=`<span class="sg" data-s="${off}">${esc(s.s)}</span>`}
     else{
       const k=bkey(pkey,s.s,occ,false),sh=shown.has(k)||mode==='edit',wr=ST.wrong[k];
-      out+=`<span class="bk${sh?' sh':''}${wr&&sh?' wr':''}${wr?' fl':''}" data-k="${esc(k)}" data-s="${off}" style="min-width:${blankW(s.s)}">${esc(s.s)}</span>`+(wr&&mode!=='edit'?`<span class="ok" data-k="${esc(k)}">✓</span>`:'');
+      out+=`<span class="bk${sh?' sh':''}${wr&&sh?' wr':''}${wr?' fl':''}" data-k="${esc(k)}" data-s="${off}" style="min-width:${blankW(s.s)}">${esc(s.s)}</span>`;
     }
     off+=s.s.length;
   });
@@ -231,7 +232,7 @@ $('#doc').addEventListener('click',e=>{
     bks.forEach(b=>anyHidden?shown.add(b.dataset.k):shown.delete(b.dataset.k));render(true);return;
   }
   const okb=e.target.closest('.ok');
-  if(okb){delete ST.wrong[okb.dataset.k];saveST();render(true);return}
+  if(okb){okb.closest('.p').querySelectorAll('.bk.fl').forEach(b=>{delete ST.wrong[b.dataset.k]});saveST();render(true);return}
   const b=e.target.closest('.bk');
   if(!b)return;
   if(mode==='edit'){
