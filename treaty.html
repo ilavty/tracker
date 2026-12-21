@@ -33,7 +33,7 @@ select{border:1.5px solid var(--line);background:#fff;border-radius:999px;paddin
 body.notoc #toc{display:none}
 #tpage{display:none;position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:18px 22px 60px}body.tp #tpage{display:block}
 #tpage h4{margin:22px 0 8px;font-weight:500;font-size:.95rem;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:5px}#tpage h4:first-child{margin-top:0}
-#tpage .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+#tpage .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
 #tpage a{display:block;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:.84rem;line-height:1.35;cursor:pointer}#tpage a:hover{background:var(--sky2)}
 #tpage a b{font-weight:500;margin-right:6px}#tpage a small{color:#8a8279;font-size:.92em}#tpage a.m{border-color:var(--sky)}#tpage a .st{color:#e0a800;margin-left:4px}
 #tpage .sec{margin:10px 0 4px;font-size:.8rem;color:#8a8279}
@@ -104,7 +104,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 <div id="app">
 <header>
   <button class="btn" id="bToc" title="목차">목차</button>
-  <button class="btn" id="bTp">조문 목차</button>
+  <button class="btn" id="bTp">조약 목차</button>
   <select id="selTreaty"></select>
   <div class="seg" id="segMode"><button data-m="solve" class="on">풀기</button><button data-m="edit">편집</button></div>
   <select id="selCh"></select>
@@ -242,20 +242,11 @@ function segHtml(segs,pkey,occ){
   return out;
 }
 function buildTp(){
-  let h='',open=false;const bm=ST.bm||{};
-  const close=()=>{if(open)h+='</div>';open=false};
-  const g=()=>{if(!open){h+='<div class="g">';open=true}};
-  T.blocks.forEach(b=>{
-    if(b.t==='pre'){close();h+='<h4>서문</h4>';h+='<div class="g"><a data-tp="pre"><b>서문</b></a></div>'}
-    else if(b.t==='ch'){close();h+=`<h4>${esc(b.text)}</h4>`}
-    else if(b.t==='sec'){close();h+=`<div class="sec">${esc(b.text)}</div>`}
-    else if(b.t==='art'){g();h+=`<a data-tp="${b.n}" class="${bm[b.n]?'m':''}"><b>${esc(LAB(b))}</b>${b.ti?`<small>${esc(b.ti)}</small>`:''}${bm[b.n]?'<span class="st">★</span>':''}</a>`}
-  });close();$('#tpage').innerHTML=h;
+  const gs=[];INDEX.forEach(x=>{let g=gs.find(y=>y.n===(x.group||''));if(!g){g={n:x.group||'',l:[]};gs.push(g)}g.l.push(x)});
+  $('#tpage').innerHTML=gs.map(g=>`<h4>${esc(g.n)}</h4><div class="g">${g.l.map(x=>{const st=STARS[x.id]||0,rd=(READS[x.id]||[]).length;return `<a data-tp="${x.id}" class="${x.id===T.id?'m':''}"><b>${esc(x.title)}</b>${st?`<span class="st">${'★'.repeat(st)}</span>`:''}${rd?`<small> ${rd}회독</small>`:''}</a>`}).join('')}</div>`).join('');
 }
 $('#bTp').addEventListener('click',()=>{const on=!document.body.classList.contains('tp');document.body.classList.toggle('tp',on);$('#bTp').classList.toggle('on',on);if(on){buildTp();$('#tpage').scrollTop=0}});
-$('#tpage').addEventListener('click',e=>{const a=e.target.closest('[data-tp]');if(!a)return;document.body.classList.remove('tp');$('#bTp').classList.remove('on');if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}
-  if(a.dataset.tp==='pre'){$('#main').scrollTop=0;return}
-  const t=document.getElementById('a'+a.dataset.tp);if(t)t.scrollIntoView({block:'start'})});
+$('#tpage').addEventListener('click',e=>{const a=e.target.closest('[data-tp]');if(!a)return;document.body.classList.remove('tp');$('#bTp').classList.remove('on');$('#selTreaty').value=a.dataset.tp;openTreaty(a.dataset.tp)});
 function buildToc(){
   const t=[`<a data-c="all" class="${chFilter==='all'?'on':''}">전체</a>`];
   T.blocks.forEach(b=>{if(b.t==='pre')t.push(`<a data-c="서문" class="${chFilter==='서문'?'on':''}">서문</a>`);if(b.t==='ch')t.push(`<a data-c="${esc(b.text)}" class="${chFilter===b.text?'on':''}">${esc(b.text)}</a>`)});
