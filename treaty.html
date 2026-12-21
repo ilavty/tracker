@@ -334,6 +334,18 @@ $('#bMake').addEventListener('click',makeBlank);
 let abT=null;function autoBlank(d){clearTimeout(abT);abT=setTimeout(()=>{if(mode==='edit'&&curSelInfo())makeBlank()},d)}
 $('#doc').addEventListener('pointerup',()=>{if(mode==='edit')autoBlank(180)});
 document.addEventListener('selectionchange',()=>{if(mode==='edit'&&curSelInfo())autoBlank(900)});
+/* 애플펜슬: 사파리는 펜슬 드래그를 스크롤로 처리하므로 직접 선택 범위를 만든다 (손가락은 그대로 스크롤) */
+(function(){
+  let st=null;
+  const caret=(x,y)=>{let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){r=document.createRange();r.setStart(p.offsetNode,p.offset)}}return r&&r.startContainer?{n:r.startContainer,o:r.startOffset}:null};
+  const D=$('#doc');
+  D.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(mode!=='edit'||!t||t.touchType!=='stylus'){st=null;return}st={x:t.clientX,y:t.clientY,a:caret(t.clientX,t.clientY),mv:false}},{passive:true});
+  D.addEventListener('touchmove',e=>{if(!st||!st.a)return;const t=e.changedTouches[0];if(!t||t.touchType!=='stylus')return;
+    if(!st.mv&&Math.hypot(t.clientX-st.x,t.clientY-st.y)<6)return;st.mv=true;e.preventDefault();
+    const c=caret(t.clientX,t.clientY);if(!c)return;try{getSelection().setBaseAndExtent(st.a.n,st.a.o,c.n,c.o)}catch(x){}},{passive:false});
+  const end=()=>{if(st&&st.mv)autoBlank(120);st=null};
+  D.addEventListener('touchend',end);D.addEventListener('touchcancel',end);
+})();
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
 /* ---------- 헤더 동작 ---------- */
