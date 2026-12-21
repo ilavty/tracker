@@ -6,6 +6,9 @@
 <title>TREATY</title>
 <link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSans.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'RIDIBatang';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/RIDIBatang.woff') format('woff');font-weight:normal;font-display:swap}</style>
 <style>
 :root{--ink:#1a1a1a;--sky:#8cc8ec;--sky2:#e8f4fb;--skyd:#2a7fb8;--brown:#7a5a43;--bg:#f6f4f1;--paper:#fff;--line:#e4ded7;--bk:#e6e6e6;--red:#d9534f;--fs:17px;--ls:0em;--lh:2.15}
 *{box-sizing:border-box;scrollbar-width:none}
@@ -101,6 +104,8 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 #prev iframe{flex:1;border:0;width:100%;background:#e9e6e1}
 #menu{position:absolute;right:10px;top:48px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(60,40,20,.12);padding:6px;display:none;z-index:30;min-width:190px}
 #menu.on{display:block}
+#fontRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;font-size:.86rem;border-bottom:1px solid var(--line);margin-bottom:4px}#fontRow select{border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;font-size:.82rem}
+#doc{font-family:var(--bf,inherit)}#doc .ttl,#doc h1,#doc h2,#doc h3,#doc .ch,#doc .front,#doc .bm,#doc .no,#doc .reads{font-family:'Paperlogy','GmarketSans',sans-serif}
 #menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;font-size:.86rem;font-weight:400;cursor:pointer}
 #menu button:hover{background:var(--sky2)}
 @media (max-width:760px){
@@ -131,7 +136,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <button class="btn sky" id="bPdf">PDF</button>
   <button class="btn" id="bMenu">⋯</button>
   <div id="typo"><div class="r"><span>자간</span><button class="btn" data-ty="ls-">−</button><b id="vLs"></b><button class="btn" data-ty="ls+">+</button></div><div class="r"><span>행간</span><button class="btn" data-ty="lh-">−</button><b id="vLh"></b><button class="btn" data-ty="lh+">+</button></div></div>
-  <div id="menu"><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
+  <div id="menu"><div id="fontRow"><span>본문 글꼴</span><select id="selFont"><option value="">기본(페이퍼로지)</option><option value="rd">리디바탕</option><option value="ns">노토 세리프</option><option value="pt">프리텐다드</option></select></div><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
 </header>
 <div id="tbar"><span id="tName"></span><span id="tStars"></span><span id="tRd"></span></div>
 <div id="body">
@@ -225,6 +230,10 @@ function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map(
   const end=()=>{drag=null;B.classList.remove('drag')};B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
   window.__sbUpd=upd;setTimeout(upd,300);
 })();
+const FONTS={rd:"'RIDIBatang','Noto Serif KR',serif",ns:"'Noto Serif KR',serif",pt:"'Pretendard','Paperlogy',sans-serif"};
+function applyFont(v){if(FONTS[v])document.documentElement.style.setProperty('--bf',FONTS[v]);else document.documentElement.style.removeProperty('--bf')}
+(function(){let v='';try{v=localStorage.getItem('treaty:font')||''}catch(e){}$('#selFont').value=v;applyFont(v);
+$('#selFont').addEventListener('change',e=>{applyFont(e.target.value);try{localStorage.setItem('treaty:font',e.target.value)}catch(_){}})})();
 function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
 $('#tName').addEventListener('click',()=>$('#bTp').click());
 $('#tStars').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b)return;const v=+b.dataset.ts;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties()});
