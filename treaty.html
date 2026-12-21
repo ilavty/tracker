@@ -289,7 +289,7 @@ function render(keepScroll){
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
-  updTbar();
+  updTbar();try{if(T)localStorage.setItem('treaty:shown:'+T.id,JSON.stringify([...shown]))}catch(e){}
   $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
@@ -495,7 +495,7 @@ function fillSelectors(){
 async function openTreaty(id){
   const it=INDEX.find(x=>x.id===id)||INDEX[0];if(!it)return;
   const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
-  shown.clear();chFilter='all';wrongOnly=false;$('#bWrong').classList.remove('on');$('#bAll').classList.remove('on');
+  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}chFilter='all';wrongOnly=false;$('#bWrong').classList.remove('on');$('#bAll').classList.remove('on');
   fillSelectors();render();$('#main').scrollTop=0;
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
 }
