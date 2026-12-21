@@ -1563,28 +1563,47 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             let cycle = trackerData.data[subject].cycles[cIdx];
             { let v = parseInt(document.getElementById("cycle-max-sessions").value); cycle.maxSessions = (isNaN(v) || v < 1) ? 5 : Math.min(v, 30); }
             let oldCats = toArray(cycle.cats);
-            cycle.cats = Object.keys(newCats).map(catName => {
-                let oldCat = oldCats.find(c => c.name === catName);
-                if (!oldCat) return { name: catName, topics: newCats[catName].map(t => ({ id: Math.random(), name: t })), sessions: [{ id: Date.now(), bars: [] }] };
-                // 주제를 자르거나 합치거나 지워도 막대(날짜)가 제자리를 찾도록 옛 주제 번호 → 새 주제 번호로 옮김
-                let oldT = toArray(oldCat.topics), newNames = newCats[catName];
-                let mp = remapTopicIdx(oldT.map(t => t.name), newNames);
-                let sess = toArray(oldCat.sessions).map(se => {
-                    let bars = [];
-                    toArray(se.bars).forEach(b => {
-                        let ns = -1, ne = -1;
-                        for (let i = b.start; i <= b.end; i++) if (mp.first[i] != null) { ns = mp.first[i]; break; }
-                        for (let i = b.end; i >= b.start; i--) if (mp.last[i] != null) { ne = mp.last[i]; break; }
-                        if (ns < 0 || ne < 0) return;
-                        bars.push(Object.assign({}, b, { start: ns, end: Math.max(ns, ne) }));
-                    });
-                    return Object.assign({}, se, { bars });
+            // 주제 이름으로 옛 위치 → 새 위치(카테고리가 바뀌어도) 찾아서 막대(날짜)를 같이 옮김
+            let newNamesBy = newCats, catNames = Object.keys(newCats);
+            let res = {}; catNames.forEach(cn => { res[cn] = { name: cn, topics: newCats[cn].map(t => ({ id: Math.random(), name: t })), sessions: [] }; });
+            let targets = oldCats.map(() => []);
+            let exactClaim = {}; // cn -> set of new idx already matched in the same category
+            oldCats.forEach((oc, ci) => {
+                let oT = toArray(oc.topics); let nn = newNamesBy[oc.name];
+                if (!nn) return;
+                let mp = remapTopicIdx(oT.map(t => t.name), nn); exactClaim[oc.name] = {};
+                oT.forEach((t, k) => {
+                    let f = mp.first[k], l = mp.last[k]; if (f == null) return;
+                    if (f === l && mp.from[f] === k) { targets[ci][k] = { cat: oc.name, f, l }; exactClaim[oc.name][f] = true; if (t.id != null) res[oc.name].topics[f].id = t.id; }
+                    else targets[ci][k] = { cat: oc.name, f, l, loose: true };
                 });
-                if (!sess.length) sess = [{ id: Date.now(), bars: [] }];
-                let used = {};
-                let topics = newNames.map((t, j) => { let oi = mp.from[j]; let id = (oi != null && oldT[oi] && oldT[oi].id != null) ? oldT[oi].id : Math.random(); return { id, name: t }; });
-                return { name: catName, topics, sessions: sess };
             });
+            let pool = []; catNames.forEach(cn => newNamesBy[cn].forEach((t, j) => { if (!(exactClaim[cn] && exactClaim[cn][j])) pool.push({ cat: cn, j, name: t, used: false }); }));
+            oldCats.forEach((oc, ci) => {
+                toArray(oc.topics).forEach((t, k) => {
+                    if (targets[ci][k] && !targets[ci][k].loose) return;
+                    let p = pool.find(x => !x.used && x.name === t.name && (!targets[ci][k] || true));
+                    if (p) { p.used = true; targets[ci][k] = { cat: p.cat, f: p.j, l: p.j }; if (t.id != null) res[p.cat].topics[p.j].id = t.id; }
+                });
+            });
+            // 세션 틀(옛 카테고리와 같은 이름이면 그대로 가져옴)
+            const ensure = (cn, k) => { let ss = res[cn].sessions; while (ss.length <= k) { let o = oldCats.find(c => c.name === cn); let os = o ? toArray(o.sessions)[ss.length] : null; ss.push(os ? Object.assign({}, os, { bars: [] }) : { id: Date.now() + ss.length, bars: [] }); } };
+            oldCats.forEach((oc, ci) => {
+                toArray(oc.sessions).forEach((se, k) => {
+                    toArray(se.bars).forEach(b => {
+                        let by = {};
+                        for (let q = b.start; q <= b.end; q++) { let t = targets[ci][q]; if (!t) continue; (by[t.cat] = by[t.cat] || []); for (let x = t.f; x <= t.l; x++) by[t.cat].push(x); }
+                        Object.keys(by).forEach(cn => {
+                            let idx = Array.from(new Set(by[cn])).sort((a, b2) => a - b2); let st = idx[0], pv = idx[0];
+                            const emit = (a, z) => { ensure(cn, k); res[cn].sessions[k].bars.push(Object.assign({}, b, { start: a, end: z })); };
+                            for (let u = 1; u <= idx.length; u++) { if (u === idx.length || idx[u] !== pv + 1) { emit(st, pv); st = idx[u]; } pv = idx[u]; }
+                        });
+                    });
+                    catNames.forEach(cn => { if (oldCats.find(c => c.name === cn)) ensure(cn, k); });
+                });
+            });
+            catNames.forEach(cn => { if (!res[cn].sessions.length) res[cn].sessions = [{ id: Date.now() + Math.random(), bars: [] }]; });
+            cycle.cats = catNames.map(cn => res[cn]);
             cycle.customOrder = true; // 이 사이클은 구성수정에 적은 순서 그대로
             renderTrackerCycles(); saveDataToFirebase(); closeAllModals();
         }
