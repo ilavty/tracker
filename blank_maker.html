@@ -137,7 +137,7 @@ body.noside #side{display:none}
 body.text .ov{cursor:text}
 .pno{position:absolute;right:0;bottom:-19px;font-size:11px;color:#aaa}
 .blank{position:absolute;background:var(--bcol);cursor:move}
-.blank.hl{mix-blend-mode:multiply;opacity:.6}
+.blank.hl{mix-blend-mode:multiply;opacity:.8}
 .dot{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0;vertical-align:-2px;border:1px solid rgba(0,0,0,.18)}
 #modeSeg button,#bsel button{padding:8px 11px}
 .hcs{gap:3px}
@@ -1230,7 +1230,7 @@ async function buildPdf(){
     for(const it of items){const o=it.o,pg=pages[o.page];if(!pg)continue;
       if(it.k==='box'){const b=o,q=toPdf(b.page,disp(b));const rad=(b.cell&&b.fill)?0:Math.min(3,q.h/3,q.w/3);
         if(dotOf(b.hl||b.bc)){const[dr,dg,db]=hex(dotOf(b.hl||b.bc));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,borderColor:L.rgb(dr,dg,db),borderWidth:.9,borderDashArray:[1.6,1.6]});continue;}
-        if(b.hl){const[hr,hg,hb]=hex(hcOf(b.hl));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(hr,hg,hb),opacity:.6,blendMode:'Multiply'});continue;}
+        if(b.hl){const[hr,hg,hb]=hex(hcOf(b.hl));pg.drawRectangle({x:q.x,y:q.y,width:q.w,height:q.h,color:L.rgb(hr,hg,hb),opacity:.8,blendMode:'Multiply'});continue;}
         pg.pushOperators(L.pushGraphicsState(),L.setFillingRgbColor(...(b.fill?hex(b.fill):b.bc?hex(hcOf(b.bc)):col)),...rrOps(L,q.x,q.y,q.w,q.h,rad),L.fill(),L.popGraphicsState());continue;}
       if(it.k==='img'){const m=o,src=IMGSRC[m.id];if(!src)continue;
         const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
