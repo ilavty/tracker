@@ -77,7 +77,8 @@ body.notoc #toc{display:none}
 .bk.sh{background:var(--sky2);color:var(--skyd)}
 .bk.wr{background:#fdeaea;color:var(--red)}
 .p.wo{position:relative;padding-right:2.6em}
-.ok{position:absolute;right:0;top:.28em;width:1.7em;height:1.7em;line-height:1.55em;text-align:center;border-radius:50%;background:#fff;border:1.5px solid var(--red);color:var(--red);font-size:.8em;cursor:pointer;user-select:none;-webkit-user-select:none}
+.ok svg{display:block;width:100%;height:100%}
+.ok{box-sizing:border-box;position:absolute;right:0;top:.3em;width:1.5em;height:1.5em;padding:.2em;border-radius:50%;background:#fff;border:1.5px solid var(--red);color:var(--red);font-size:1em;cursor:pointer;user-select:none;-webkit-user-select:none}
 body.edit .ok{display:none}
 body.edit .bk,body.edit .bk.sh{background:#f1e6d9;color:var(--ink);font-weight:400;border-bottom:2px solid var(--brown);border-radius:4px 4px 0 0}
 body.edit .bk.fl::after{display:none}
@@ -179,6 +180,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 let INDEX=[], T=null;            // 조약 목록, 현재 조약 데이터
 let ST={edits:{},wrong:{},t:0};  // 사용자 데이터(조약별)
 let mode='solve', chFilter='all', wrongOnly=false, fs=17;
+const woKeep=new Set();
+function snapWo(){woKeep.clear();const o={};allParas().forEach(P=>{parseSegs(paraText(P.key,P.def)).forEach(s=>{if(!s.b)return;const k=bkey(P.key,s.s,o,false);if(ST.wrong[k])woKeep.add(P.key)})})}
 let FOLD=new Set();const saveFold=()=>{try{localStorage.setItem('treaty:fold:'+T.id,JSON.stringify([...FOLD]))}catch(e){}};
 const NT_SVG='<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 2.5h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H8l-3 2.8V11H2.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z"/><path d="M4.5 5.5h7M4.5 8h4.5"/></svg>';
 const ntH=k=>`<span class="nt${(ST.notes||{})[k]?' has':''}" data-nt="${k}" title="주석">${NT_SVG}</span>`;
@@ -322,9 +325,9 @@ function render(keepScroll){
       b.paras.forEach((p,i)=>{
         const key=b.n+'.'+i,txt=paraText(key,p.text),segs=parseSegs(txt);
         const keys=[];segs.forEach(s=>{if(s.b){nb++;total++}});
-        if(wrongOnly&&!segs.some(s=>s.b&&ST.wrong[bkey(key,s.s,occ,true)]))return;
+        if(wrongOnly&&!woKeep.has(key))return;
         has=true;
-        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
+        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok"><svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
       });
       if(wrongOnly&&!has)return;
       flush();
@@ -398,7 +401,7 @@ $('#doc').addEventListener('click',e=>{
   const at=e.target.closest('.at');
   if(at&&mode!=='text'&&!e.target.closest('.bm')){openNote(at);return}
   const okb=e.target.closest('.ok');
-  if(okb){okb.closest('.p').querySelectorAll('.bk.fl').forEach(b=>{delete ST.wrong[b.dataset.k]});saveST();render(true);return}
+  if(okb){woKeep.delete(okb.closest('.p').dataset.k);okb.closest('.p').querySelectorAll('.bk.fl').forEach(b=>{delete ST.wrong[b.dataset.k]});saveST();render(true);return}
   const ulx=e.target.closest('.sg.ul');
   if(ulx&&((mode==='edit'&&tool==='ul')||(mode==='solve'&&ulPen))){const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;const pe=paraEl(ulx);if(pe){const st=+ulx.dataset.s,len=ulx.textContent.length,key=pe.dataset.k;applyMask(key,defOf(key),(plain,mask,ul)=>{for(let i=st;i<st+len;i++)ul[i]=0})}return}
   const b=e.target.closest('.bk');
@@ -506,7 +509,7 @@ $('#bAll').addEventListener('click',()=>{
 });
 function saveView(){try{if(T)localStorage.setItem('treaty:view:'+T.id,JSON.stringify({wo:wrongOnly,sc:Math.round($('#main').scrollTop)}))}catch(e){}}
 let svT=null;$('#main').addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(saveView,400)},{passive:true});
-$('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;$('#bWrong').classList.toggle('on',wrongOnly);$('#main').scrollTop=0;saveView();render()});
+$('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;if(wrongOnly)snapWo();$('#bWrong').classList.toggle('on',wrongOnly);$('#main').scrollTop=0;saveView();render()});
 $('#bToc').addEventListener('click',()=>document.body.classList.toggle('notoc'));
 $('#toc').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tt]');if(tb){tocTab=tb.dataset.tt;buildToc();return}
@@ -545,7 +548,7 @@ async function openTreaty(id){
   clearTimeout(svT);saveView();
   const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
   shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}FOLD=new Set();try{JSON.parse(localStorage.getItem('treaty:fold:'+T.id)||'[]').forEach(n=>FOLD.add(String(n)))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
-  wrongOnly=!!vw.wo;$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
+  wrongOnly=!!vw.wo;if(wrongOnly)snapWo();$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
   fillSelectors();render();$('#main').scrollTop=vw.sc||0;if(window.__sbUpd)setTimeout(window.__sbUpd,50);
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
 }
