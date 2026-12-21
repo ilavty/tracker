@@ -239,11 +239,11 @@ function krParse(k){
   else{m=k.match(/(?:발효일?|시행)\s*(\d{4})\.\s*(\d+)\.\s*(\d+)/);if(m)fo=nd(m[1],m[2],m[3])}
   return{jn,fo}}
 function krHtml(k){const {jn,fo}=krParse(k);
-  if(jn&&fo&&jn===fo)return `<span><b>한국 발효</b> ${jn}</span>`;
+  if(jn&&fo&&jn===fo)return `<span><b>한국</b> ${jn}</span>`;
   if(jn&&fo)return `<span><b>한국 가입</b> ${jn} <b>발효</b> ${fo}</span>`;
   if(jn)return `<span><b>한국 가입</b> ${jn}</span>`;
   if(fo)return `<span><b>한국 발효</b> ${fo}</span>`;
-  return `<span><b>한국</b> <span style="color:#b3aaa0">정보 없음</span></span>`}
+  return `<span><b>한국</b></span>`}
 function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(krHtml(f.kr));const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${readsHtml()}${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
 function parseSegs(text){const segs=[];let last=0,m;BLK.lastIndex=0;
   const plainPart=t=>{let l=0,mm;const U=/\{\{(.*?)\}\}/g;while((mm=U.exec(t))){if(mm.index>l)segs.push({s:t.slice(l,mm.index),b:0});segs.push({s:mm[1],b:0,u:1});l=mm.index+mm[0].length}if(l<t.length)segs.push({s:t.slice(l),b:0})};
