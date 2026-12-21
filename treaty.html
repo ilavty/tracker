@@ -117,7 +117,7 @@ body.edit .p,body.edit .pre{cursor:text}
 <div id="toast"></div>
 <div id="modal"><div class="box">
   <h3>PDF 저장</h3>
-  <div class="row"><label>양식</label><div class="opt" id="oFmt" style="flex:1"><button data-v="a" class="on">빈칸본 한 열<small>정답은 맨 뒤 별도 페이지</small></button><button data-v="b">2열<small>왼쪽 원문 · 오른쪽 빈칸</small></button></div></div>
+  <div class="row"><label>양식</label><div class="opt" id="oFmt" style="flex:1"><button data-v="a" class="on">빈칸본 2단<small>정답은 각 페이지 맨 아래</small></button><button data-v="b">2열<small>왼쪽 원문 · 오른쪽 빈칸</small></button></div></div>
   <div class="row"><label>범위</label><select id="pRange" style="flex:1"></select></div>
   <div class="row"><label>글자</label><input type="number" id="pFs" value="11" min="8" max="16"> <span style="font-weight:500;color:#9a928a">pt</span></div>
   <div class="act"><button class="btn" id="pCancel">취소</button><button class="btn on" id="pGo">미리보기</button></div>
@@ -338,20 +338,22 @@ $('#bPdf').addEventListener('click',()=>{
 $('#oFmt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pFmt=b.dataset.v;$$('#oFmt button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#pCancel').addEventListener('click',()=>$('#modal').classList.remove('on'));
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')});
-function blankHtml(ans,no){return `<span class="pb" style="min-width:${Math.max(3.2,[...ans.replace(/\s/g,'')].length*1.45)}em"><sup>${no}</sup></span>`}
+function blankHtml(ans,no){return `<span class="pb" style="min-width:${Math.max(3.2,[...ans.replace(/\s/g,'')].length*1.45)}em">${no?`<sup>${no}</sup>`:''}</span>`}
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚';
 const cn=i=>i<CIRC.length?CIRC[i]:'('+(i+1)+')';
 function buildPrint(fmtB,range,pt,preview){
-  let cur='서문',body='',ans='';
+  let cur='서문',body='',pend='',items=[];
+  const addItem=(h,a)=>{items.push({h:pend+h,a});pend=''};
   T.blocks.forEach(b=>{
-    if(b.t==='ch'){cur=b.text;if(range==='all'||range===cur)body+=`<div class="ch">${esc(b.text)}</div>`;return}
-    if(b.t==='sec'){if(range==='all'||range===cur)body+=`<div class="sec">${esc(b.text)}</div>`;return}
+    if(b.t==='ch'){cur=b.text;if(range==='all'||range===cur){const h=`<div class="ch">${esc(b.text)}</div>`;if(fmtB)body+=h;else pend=h}return}
+    if(b.t==='sec'){if(range==='all'||range===cur){const h=`<div class="sec">${esc(b.text)}</div>`;if(fmtB)body+=h;else pend+=h}return}
     if(b.t==='pre'){
       if(!(range==='all'||range==='서문'))return;
-      const txt=paraText('pre.0',b.text),segs=parseSegs(txt);let n=0;
-      const bl=segs.map(s=>s.b?blankHtml(s.s,cn(n++)):esc(s.s)).join(''),or=segs.map(s=>s.b?`<b>${esc(s.s)}</b>`:esc(s.s)).join('');
-      body+=`<div class="ch">서문</div>`+(fmtB?`<div class="two"><div class="c1">${or}</div><div class="c2">${bl}</div></div>`:`<p>${bl}</p>`);
-      if(n)ans+=`<div class="ar"><b>서문</b> ${segs.filter(s=>s.b).map((s,i)=>cn(i)+' '+esc(s.s)).join('  ')}</div>`;
+      const segs=parseSegs(paraText('pre.0',b.text));let n=0;
+      const bl=segs.map(s=>s.b?blankHtml(s.s,fmtB?'':cn(n++)):esc(s.s)).join(''),or=segs.map(s=>s.b?`<b>${esc(s.s)}</b>`:esc(s.s)).join('');
+      const a=n?`<div class="ar"><b>서문</b> ${segs.filter(s=>s.b).map((s,i)=>cn(i)+' '+esc(s.s)).join('  ')}</div>`:'';
+      if(fmtB)body+=`<div class="ch">서문</div><div class="two"><div class="c1">${or}</div><div class="c2">${bl}</div></div>`;
+      else{pend=`<div class="ch">서문</div>`;addItem(`<div class="art"><p>${bl}</p></div>`,a)}
       return}
     if(b.t!=='art')return;
     if(!(range==='all'||range===cur))return;
@@ -359,22 +361,39 @@ function buildPrint(fmtB,range,pt,preview){
     b.paras.forEach((p,i)=>{
       const segs=parseSegs(paraText(b.n+'.'+i,p.text));
       const no=p.no?`<span class="no">${esc(p.no)}</span>`:'';
-      const bl=segs.map(s=>{if(!s.b)return esc(s.s);al.push(s.s);return blankHtml(s.s,cn(n++))}).join('');
+      const bl=segs.map(s=>{if(!s.b)return esc(s.s);al.push(s.s);return blankHtml(s.s,fmtB?'':cn(n++))}).join('');
       const or=segs.map(s=>s.b?`<b>${esc(s.s)}</b>`:esc(s.s)).join('');
       left+=`<p class="l${p.lv}">${no}${or}</p>`;right+=`<p class="l${p.lv}">${no}${bl}</p>`;
     });
     if(fmtB)body+=`<div class="art"><div class="at">제${b.n}조</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
-    else{body+=`<div class="art"><div class="at">제${b.n}조</div>${right}</div>`;if(al.length)ans+=`<div class="ar"><b>제${b.n}조</b> ${al.map((a,i)=>cn(i)+' '+esc(a)).join('  ')}</div>`}
+    else addItem(`<div class="art"><div class="at">제${b.n}조</div>${right}</div>`,al.length?`<div class="ar"><b>제${b.n}조</b> ${al.map((a,i)=>cn(i)+' '+esc(a)).join('  ')}</div>`:'');
   });
-  const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.1;margin:0}
-  h1{font-size:15pt;margin:0 0 8px}.ch{font-weight:600;font-size:1.1em;margin:14px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #111;break-after:avoid}.sec{font-weight:700;color:#7a5a43;margin:8px 0 0;break-after:avoid}
-  .art{break-inside:avoid;margin:5px 0}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:700}
+  const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.05;margin:0}
+  h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1.08em;margin:12px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #111;break-after:avoid;line-height:1.7}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
+  .art{margin:5px 0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
-  .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 b{font-weight:400;text-decoration:underline;text-decoration-thickness:1px}.two .c2{flex:1}
-  .ans{break-before:page}.ans h2{font-size:13pt;margin:0 0 8px}.ar{font-size:.9em;line-height:1.8;margin:2px 0;break-inside:avoid;word-break:keep-all}.ar b{color:#7a5a43;margin-right:6px}`;
-  const pcss=preview?`html{background:#e9e6e1}body{width:210mm;max-width:100%;margin:18px auto;padding:14mm 13mm;background:#fff;box-shadow:0 2px 14px rgba(60,40,20,.12)}.ans{margin-top:28px;padding-top:18px;border-top:2px dashed #bbb}*{scrollbar-width:none}*::-webkit-scrollbar{display:none}`:'';
+  .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 b{font-weight:500;text-decoration:underline;text-decoration-thickness:1px}.two .c2{flex:1}
+  .page{width:184mm;height:268mm;overflow:hidden;break-after:page}.page:last-child{break-after:auto}.in{height:100%;display:flex;flex-direction:column}
+  .cols{flex:1;min-height:0;columns:2;column-gap:9mm;column-fill:auto;overflow:hidden}.foot{flex:none;margin-top:6px;padding-top:5px;border-top:1.2px solid #111}
+  .fi{columns:2;column-gap:9mm;font-size:.82em;line-height:1.7}.ar{break-inside:avoid;word-break:keep-all;margin:1px 0}.ar b{color:#7a5a43;margin-right:5px;font-weight:600}`;
+  const pcss=preview?`html{background:#e9e6e1}body{margin:0;padding:1px 0}.page{background:#fff;padding:14mm 13mm;width:210mm;height:297mm;max-width:none;margin:16px auto;box-shadow:0 2px 14px rgba(60,40,20,.12);break-after:auto}.page .in{height:268mm}body.flat{width:210mm;max-width:100%;margin:18px auto;padding:14mm 13mm;background:#fff;box-shadow:0 2px 14px rgba(60,40,20,.12)}*{scrollbar-width:none}*::-webkit-scrollbar{display:none}`:'';
   const head=`<h1>${esc(T.title)}</h1>`;
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(T.title)}</title><link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet"><style>${css}${pcss}</style></head><body>${head}${body}${fmtB?'':`<div class="ans"><h2>정답</h2>${ans}</div>`}${preview?'':`<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},700)})<\/script>`}</body></html>`;
+  const link=`<link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet">`;
+  if(fmtB){
+    return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(T.title)}</title>${link}<style>${css}${pcss}</style></head><body class="flat">${head}${body}${preview?'':`<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},700)})<\/script>`}</body></html>`;
+  }
+  if(items.length)items[0].h=head+items[0].h;
+  const data=JSON.stringify(items).replace(/</g,'\\u003c');
+  const js=`(function(){var D=${data},PV=${preview?'true':'false'};
+  function mk(){var p=document.createElement('div');p.className='page';p.innerHTML='<div class="in"><div class="cols"></div><div class="foot"></div></div>';return p}
+  function fill(p,l){p.querySelector('.cols').innerHTML=l.map(function(i){return i.h}).join('');var a=l.filter(function(i){return i.a}).map(function(i){return i.a}).join('');var f=p.querySelector('.foot');f.innerHTML=a?'<div class="fi">'+a+'</div>':'';f.style.display=a?'block':'none'}
+  function run(){var root=document.getElementById('root'),m=mk();m.style.position='absolute';m.style.visibility='hidden';m.style.left='0';m.style.top='0';document.body.appendChild(m);
+   function fits(l){fill(m,l);var c=m.querySelector('.cols');return c.scrollWidth<=c.clientWidth+2}
+   var pages=[],cur=[];D.forEach(function(it){var t=cur.concat([it]);if(cur.length&&!fits(t)){pages.push(cur);cur=[it]}else cur=t});if(cur.length)pages.push(cur);
+   document.body.removeChild(m);pages.forEach(function(l){var p=mk();fill(p,l);root.appendChild(p)});
+   if(!PV)setTimeout(function(){window.print()},400)}
+  var go=function(){setTimeout(run,150)};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.addEventListener('load',go)})();`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(T.title)}</title>${link}<style>${css}${pcss}</style></head><body><div id="root"></div><script>${js}<\/script></body></html>`;
 }
 let pOpt=null;
 $('#pGo').addEventListener('click',()=>{
