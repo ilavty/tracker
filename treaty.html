@@ -74,6 +74,10 @@ body.edit .p,body.edit .pre{cursor:text}
 #modal .act{display:flex;gap:8px;margin-top:18px}
 #modal .act .btn{flex:1;text-align:center;padding:11px}
 #modal input[type=number]{width:70px;border:1.5px solid var(--line);border-radius:10px;padding:7px;font-size:.9rem;text-align:center}
+#prev{position:fixed;inset:0;z-index:70;background:#e9e6e1;display:none;flex-direction:column}
+#prev.on{display:flex}
+#prev .pbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+#prev iframe{flex:1;border:0;width:100%;background:#e9e6e1}
 #menu{position:absolute;right:10px;top:48px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(60,40,20,.12);padding:6px;display:none;z-index:30;min-width:190px}
 #menu.on{display:block}
 #menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;font-size:.86rem;font-weight:400;cursor:pointer}
@@ -108,14 +112,14 @@ body.edit .p,body.edit .pre{cursor:text}
 </div>
 </div>
 <div id="fab"><button id="bMake">빈칸 만들기</button></div>
+<div id="prev"><div class="pbar"><button class="btn" id="vBack">← 설정</button><span class="sp"></span><button class="btn" id="vClose">닫기</button><button class="btn on" id="vPrint">인쇄 / PDF 저장</button></div><iframe id="pf"></iframe></div>
 <div id="toast"></div>
 <div id="modal"><div class="box">
   <h3>PDF 저장</h3>
   <div class="row"><label>양식</label><div class="opt" id="oFmt" style="flex:1"><button data-v="a" class="on">빈칸본 한 열<small>정답은 맨 뒤 별도 페이지</small></button><button data-v="b">2열<small>왼쪽 원문 · 오른쪽 빈칸</small></button></div></div>
   <div class="row"><label>범위</label><select id="pRange" style="flex:1"></select></div>
   <div class="row"><label>글자</label><input type="number" id="pFs" value="11" min="8" max="16"> <span style="font-weight:500;color:#9a928a">pt</span></div>
-  <div class="act"><button class="btn" id="pCancel">취소</button><button class="btn on" id="pGo">저장 / 인쇄</button></div>
-  <div style="font-size:.76rem;color:#9a928a;margin-top:10px;line-height:1.5">새 창에서 인쇄 창이 열려. 인쇄 창에서 'PDF로 저장'을 고르면 돼.</div>
+  <div class="act"><button class="btn" id="pCancel">취소</button><button class="btn on" id="pGo">미리보기</button></div>
 </div></div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -336,7 +340,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').cl
 function blankHtml(ans,no){return `<span class="pb" style="min-width:${Math.max(3.2,[...ans.replace(/\s/g,'')].length*1.45)}em"><sup>${no}</sup></span>`}
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚';
 const cn=i=>i<CIRC.length?CIRC[i]:'('+(i+1)+')';
-function buildPrint(fmtB,range,pt){
+function buildPrint(fmtB,range,pt,preview){
   let cur='서문',body='',ans='';
   T.blocks.forEach(b=>{
     if(b.t==='ch'){cur=b.text;if(range==='all'||range===cur)body+=`<div class="ch">${esc(b.text)}</div>`;return}
@@ -367,15 +371,23 @@ function buildPrint(fmtB,range,pt){
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
   .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 b{font-weight:400;text-decoration:underline;text-decoration-thickness:1px}.two .c2{flex:1}
   .ans{break-before:page}.ans h2{font-size:13pt;margin:0 0 8px}.ar{font-size:.9em;line-height:1.8;margin:2px 0;break-inside:avoid;word-break:keep-all}.ar b{color:#7a5a43;margin-right:6px}`;
+  const pcss=preview?`html{background:#e9e6e1}body{width:210mm;max-width:100%;margin:18px auto;padding:14mm 13mm;background:#fff;box-shadow:0 2px 14px rgba(60,40,20,.12)}.ans{margin-top:28px;padding-top:18px;border-top:2px dashed #bbb}*{scrollbar-width:none}*::-webkit-scrollbar{display:none}`:'';
   const head=`<h1>${esc(T.title)}</h1>`;
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(T.title)}</title><link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet"><style>${css}</style></head><body>${head}${body}${fmtB?'':`<div class="ans"><h2>정답</h2>${ans}</div>`}<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},700)})<\/script></body></html>`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(T.title)}</title><link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet"><style>${css}${pcss}</style></head><body>${head}${body}${fmtB?'':`<div class="ans"><h2>정답</h2>${ans}</div>`}${preview?'':`<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},700)})<\/script>`}</body></html>`;
 }
+let pOpt=null;
 $('#pGo').addEventListener('click',()=>{
-  const html=buildPrint(pFmt==='b',$('#pRange').value,+$('#pFs').value||11);
-  $('#modal').classList.remove('on');
+  pOpt={fmtB:pFmt==='b',range:$('#pRange').value,pt:+$('#pFs').value||11};
+  $('#pf').srcdoc=buildPrint(pOpt.fmtB,pOpt.range,pOpt.pt,true);
+  $('#modal').classList.remove('on');$('#prev').classList.add('on');
+});
+$('#vBack').addEventListener('click',()=>{$('#prev').classList.remove('on');$('#modal').classList.add('on')});
+$('#vClose').addEventListener('click',()=>{$('#prev').classList.remove('on');$('#pf').srcdoc=''});
+$('#vPrint').addEventListener('click',()=>{
+  if(!pOpt)return;
   const w=window.open('','_blank');
   if(!w){toast('팝업이 막혀 있어. 팝업을 허용해 줘');return}
-  w.document.open();w.document.write(html);w.document.close();
+  w.document.open();w.document.write(buildPrint(pOpt.fmtB,pOpt.range,pOpt.pt,false));w.document.close();
 });
 
 /* ---------- 시작 ---------- */
