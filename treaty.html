@@ -229,7 +229,22 @@ function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map(
 function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
 $('#tName').addEventListener('click',()=>$('#bTp').click());
 $('#tStars').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b)return;const v=+b.dataset.ts;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties()});
-function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(`<span><b>한국</b> ${f.kr?esc(f.kr.replace(/^한국\s+/,'')):'<span style="color:#b3aaa0">정보 없음</span>'}</span>`);const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${readsHtml()}${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
+function krParse(k){
+  const nd=(y,m,d)=>+y+'.'+(+m)+'.'+(+d);let jn='',fo='',m;
+  if(!k)return{};
+  if(/^한국\s+유엔\s+가입/.test(k)){m=k.match(/(\d{4})\.\s*(\d+)\.\s*(\d+)/);if(m)jn=nd(m[1],m[2],m[3])}
+  else if(/국회비준동의|기탁/.test(k)){
+    for(const part of k.split('/')){m=part.match(/(\d{4})년\s*(\d+)월\s*(\d+)일/);if(!m)continue;
+      if(/기탁/.test(part))jn=nd(m[1],m[2],m[3]);else if(/발효/.test(part))fo=nd(m[1],m[2],m[3])}}
+  else{m=k.match(/(?:발효일?|시행)\s*(\d{4})\.\s*(\d+)\.\s*(\d+)/);if(m)fo=nd(m[1],m[2],m[3])}
+  return{jn,fo}}
+function krHtml(k){const {jn,fo}=krParse(k);
+  if(jn&&fo&&jn===fo)return `<span><b>한국 발효</b> ${jn}</span>`;
+  if(jn&&fo)return `<span><b>한국 가입</b> ${jn} <b>발효</b> ${fo}</span>`;
+  if(jn)return `<span><b>한국 가입</b> ${jn}</span>`;
+  if(fo)return `<span><b>한국 발효</b> ${fo}</span>`;
+  return `<span><b>한국</b> <span style="color:#b3aaa0">정보 없음</span></span>`}
+function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(krHtml(f.kr));const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${readsHtml()}${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
 function parseSegs(text){const segs=[];let last=0,m;BLK.lastIndex=0;
   const plainPart=t=>{let l=0,mm;const U=/\{\{(.*?)\}\}/g;while((mm=U.exec(t))){if(mm.index>l)segs.push({s:t.slice(l,mm.index),b:0});segs.push({s:mm[1],b:0,u:1});l=mm.index+mm[0].length}if(l<t.length)segs.push({s:t.slice(l),b:0})};
   while((m=BLK.exec(text))){if(m.index>last)plainPart(text.slice(last,m.index));segs.push({s:m[1],b:1});last=m.index+m[0].length}
