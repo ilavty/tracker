@@ -38,6 +38,8 @@ body.notoc #toc{display:none}
 .sec{font-size:.92em;font-weight:500;color:var(--brown);margin:1.1em 0 .1em}
 .art{margin:.7em 0 .3em;padding:.2em 0}
 .at{font-weight:600;font-size:.95em;color:var(--brown);cursor:pointer;line-height:1.7;user-select:none;-webkit-user-select:none}
+.bm{margin-left:8px;color:#c9bfb2;font-size:1.05em;cursor:pointer;font-weight:400}.bm.on{color:var(--sky,#5aa9e6)}
+.front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
 .at small{font-weight:500;color:#b3aaa0;margin-left:6px;font-size:.78em}
 .p{padding-left:0;text-indent:0;margin:0}
 .p.l1{padding-left:1.6em}
@@ -99,6 +101,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <select id="selTreaty"></select>
   <div class="seg" id="segMode"><button data-m="solve" class="on">풀기</button><button data-m="edit">편집</button></div>
   <select id="selCh"></select>
+  <select id="selBm" style="display:none"></select>
   <button class="btn" id="bAll">정답 모두</button>
   <button class="btn" id="bWrong">틀린 것만</button>
   <span class="sp"></span>
@@ -155,11 +158,15 @@ function saveST(){
 function loadST(id){
   let l=null;try{l=JSON.parse(localStorage.getItem(SKEY(id))||'null')}catch(e){}
   ST=l||{edits:{},wrong:{},t:0};ST.edits=ST.edits||{};ST.wrong=ST.wrong||{};
-  if(fdb)try{fdb.ref('treaty/'+id).once('value').then(sn=>{const v=sn.val();if(v&&(v.t||0)>(ST.t||0)&&T&&T.id===id){ST={edits:v.edits||{},wrong:v.wrong||{},t:v.t};try{localStorage.setItem(SKEY(id),JSON.stringify(ST))}catch(e){};render()}}).catch(()=>{})}catch(e){}
+  if(fdb)try{fdb.ref('treaty/'+id).once('value').then(sn=>{const v=sn.val();if(v&&(v.t||0)>(ST.t||0)&&T&&T.id===id){ST={edits:v.edits||{},wrong:v.wrong||{},bm:v.bm||{},t:v.t};try{localStorage.setItem(SKEY(id),JSON.stringify(ST))}catch(e){};render()}}).catch(()=>{})}catch(e){}
 }
 
 /* ---------- 데이터 ---------- */
 const BLK=/\[\[(.*?)\]\]/g;
+const LAB=b=>b.lab!=null?b.lab:'제'+b.n+'조';
+let STARS={};try{STARS=JSON.parse(localStorage.getItem('treaty:stars')||'{}')}catch(e){}
+function saveStars(){try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){}if(fdb)try{fdb.ref('treaty_stars').set(STARS)}catch(e){}}
+function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(`<span><b>한국</b> ${f.kr?esc(f.kr):'<span style="color:#b3aaa0">정보 없음</span>'}</span>`);const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
 function parseSegs(text){const segs=[];let last=0,m;BLK.lastIndex=0;while((m=BLK.exec(text))){if(m.index>last)segs.push({s:text.slice(last,m.index),b:0});segs.push({s:m[1],b:1});last=m.index+m[0].length}if(last<text.length)segs.push({s:text.slice(last),b:0});return segs}
 function plainOf(text){return text.replace(BLK,'$1')}
 function paraText(key,def){return ST.edits[key]!=null?ST.edits[key]:def}
@@ -196,18 +203,20 @@ function render(keepScroll){
       });
       if(wrongOnly&&!has)return;
       flush();
-      html+=`<div class="art" data-n="${b.n}"><div class="at" data-n="${b.n}" id="a${b.n}">제${b.n}조</div>${inner}</div>`;
+      const lab=LAB(b),bmk=(ST.bm||{})[b.n];html+=`<div class="art" data-n="${b.n}"><div class="at" data-n="${b.n}" id="a${b.n}">${esc(lab)}${b.ti?`<small>${esc(b.ti)}</small>`:''}<span class="bm${bmk?' on':''}" data-bm="${b.n}">${bmk?'★':'☆'}</span></div>${inner}</div>`;
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
-  $('#doc').innerHTML=html;
+  $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
   allParas().forEach(P=>{parseSegs(paraText(P.key,P.def)).forEach(s=>{if(!s.b)return;tot++;const k=bkey(P.key,s.s,occ2,false);if(shown.has(k))sh++;if(ST.wrong[k])wr++})});
   $('#stat').innerHTML=`빈칸 ${tot} · 확인 <b>${sh}</b> · 틀림 <i>${wr}</i>`;
   if(keepScroll)main.scrollTop=sc;
-  buildToc();
+  buildToc();updBm();
 }
+function updBm(){const l=T.blocks.filter(b=>b.t==='art'&&(ST.bm||{})[b.n]);const e=$('#selBm');e.style.display=l.length?'':'none';e.innerHTML='<option value="">★ 북마크 '+l.length+'</option>'+l.map(b=>`<option value="${b.n}">${esc(LAB(b))} ${esc(b.ti||'')}</option>`).join('')}
+$('#selBm').addEventListener('change',e=>{const n=e.target.value;if(!n)return;if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}const t=document.getElementById('a'+n);if(t)t.scrollIntoView({block:'start'});e.target.value=''});
 function bkey(pkey,ans,occ,peek){const base=pkey+'|'+ans;const n=occ[base]||0;if(!peek)occ[base]=n+1;return base+'#'+n}
 function segHtml(segs,pkey,occ){
   let off=0,out='';
@@ -229,6 +238,11 @@ function buildToc(){
 
 /* ---------- 풀기: 빈칸 누르기 ---------- */
 $('#doc').addEventListener('click',e=>{
+  const bm=e.target.closest('.bm');
+  if(bm){const n=bm.dataset.bm;ST.bm=ST.bm||{};if(ST.bm[n])delete ST.bm[n];else ST.bm[n]=1;saveST();render(true);return}
+  const stb=e.target.closest('.stars span');
+  if(stb){const v=+stb.dataset.st;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties();return}
+  if(e.target.closest('#bNote')){$('#noteBox').classList.toggle('on');e.target.closest('#bNote').classList.toggle('on');return}
   const at=e.target.closest('.at');
   if(at&&mode==='solve'){ // 조 제목 누르면 그 조 전체 가리기/보기
     const art=at.closest('.art');const bks=[...art.querySelectorAll('.bk')];const anyHidden=bks.some(b=>!shown.has(b.dataset.k));
@@ -317,6 +331,7 @@ $('#mReset').addEventListener('click',()=>{if(!confirm('이 조약의 빈칸을 
 $('#mClear').addEventListener('click',()=>{if(!confirm('이 조약의 빈칸을 전부 지울까? (편집 모드에서 새로 만들 수 있어)'))return;allParas().forEach(P=>{const t=paraText(P.key,P.def);const pl=plainOf(t);if(pl!==P.def.replace(BLK,'$1')||t!==pl)ST.edits[P.key]=pl;});saveST();render(true)});
 $('#mWrong').addEventListener('click',()=>{ST.wrong={};saveST();render(true)});
 
+function fillTreaties(){const cur=$('#selTreaty').value;const gs=[];INDEX.forEach(x=>{let g=gs.find(y=>y.n===(x.group||''));if(!g){g={n:x.group||'',l:[]};gs.push(g)}g.l.push(x)});$('#selTreaty').innerHTML=gs.map(g=>`<optgroup label="${esc(g.n)}">${g.l.map(x=>`<option value="${x.id}">${'★'.repeat(STARS[x.id]||0)}${STARS[x.id]?' ':''}${esc(x.title)}</option>`).join('')}</optgroup>`).join('');if(cur)$('#selTreaty').value=cur}
 function fillSelectors(){
   const chs=T.blocks.filter(b=>b.t==='ch'||b.t==='pre');
   $('#selCh').innerHTML='<option value="all">전체</option>'+chs.map(b=>`<option value="${b.t==='pre'?'서문':esc(b.text)}">${b.t==='pre'?'서문':esc(b.text)}</option>`).join('');
@@ -324,7 +339,7 @@ function fillSelectors(){
 }
 async function openTreaty(id){
   const it=INDEX.find(x=>x.id===id)||INDEX[0];if(!it)return;
-  const r=await fetch(it.file+'?v='+Date.now());T=await r.json();loadST(T.id);
+  const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
   shown.clear();chFilter='all';wrongOnly=false;$('#bWrong').classList.remove('on');$('#bAll').classList.remove('on');
   fillSelectors();render();$('#main').scrollTop=0;
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
@@ -368,9 +383,9 @@ function buildPrint(fmtB,range,pt,preview){
       const bl=segs.map(s=>{if(!s.b)return esc(s.s);al.push(s.s);return blankHtml(s.s,fmtB?'':cn(n++))}).join('');
       const or=segs.map(s=>s.b?`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`:esc(s.s)).join('');
       left+=`<p class="l${p.lv}">${no}${or}</p>`;right+=`<p class="l${p.lv}">${no}${bl}</p>`;
-      if(!fmtB)addItem(`<div class="art${i?' k':''}">${i===0?`<div class="at">제${b.n}조</div>`:''}<p class="l${p.lv}">${no}${bl}</p></div>`,'a'+b.n,'제'+b.n+'조',al.slice(a0).map((a,j)=>cn(a0+j)+' '+esc(a)));
+      if(!fmtB)addItem(`<div class="art${i?' k':''}">${i===0?`<div class="at">${esc(LAB(b))}</div>`:''}<p class="l${p.lv}">${no}${bl}</p></div>`,'a'+b.n,LAB(b),al.slice(a0).map((a,j)=>cn(a0+j)+' '+esc(a)));
     });
-    if(fmtB)body+=`<div class="art"><div class="at">제${b.n}조</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
+    if(fmtB)body+=`<div class="art"><div class="at">${esc(LAB(b))}</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
 
   });
   const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.05;margin:0}
@@ -479,9 +494,10 @@ $('#vPrint').addEventListener('click',()=>{
 (async function(){
   try{
     const r=await fetch('treaty_data/index.json?v='+Date.now());INDEX=await r.json();
-    $('#selTreaty').innerHTML=INDEX.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('');
+    fillTreaties();
     let last=null;try{last=localStorage.getItem('treaty:last')}catch(e){}
     const id=INDEX.some(x=>x.id===last)?last:INDEX[0].id;$('#selTreaty').value=id;
+    if(fdb)try{fdb.ref('treaty_stars').once('value').then(sn=>{const v=sn.val();if(v){STARS=Object.assign({},v,STARS);try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c}}).catch(()=>{})}catch(e){}
     await openTreaty(id);
     if(innerWidth>760)document.body.classList.remove('notoc');
   }catch(e){$('#doc').innerHTML='<div class="empty">불러오지 못했어요</div>';console.error(e)}

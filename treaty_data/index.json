@@ -1,7 +1,457 @@
 [
- {
-  "id": "un-charter",
-  "title": "국제연합헌장",
-  "file": "treaty_data/un-charter.json"
- }
+{
+"id": "un-charter",
+"title": "국제연합헌장",
+"file": "treaty_data/un-charter.json",
+"group": "Ⅲ 국제기구"
+},
+{
+"id": "vclt",
+"title": "조약법에 관한 비엔나협약(1969)",
+"file": "treaty_data/vclt.json",
+"group": "Ⅰ 국제법의 연원",
+"warn": "스캔본을 OCR한 거라 오탈자가 있어요. 텍스트 파일 있으면 교체할 수 있어요"
+},
+{
+"id": "unilateral",
+"title": "일방적 선언에 적용되는 제지도원칙(ILC 2006)",
+"file": "treaty_data/unilateral.json",
+"group": "Ⅰ 국제법의 연원"
+},
+{
+"id": "vcdr",
+"title": "외교관계에 관한 비엔나협약",
+"file": "treaty_data/vcdr.json",
+"group": "Ⅱ 국가"
+},
+{
+"id": "asr",
+"title": "국가책임 초안(ILC 2001)",
+"file": "treaty_data/asr.json",
+"group": "Ⅱ 국가"
+},
+{
+"id": "dp",
+"title": "외교적 보호 초안(ILC 2006)",
+"file": "treaty_data/dp.json",
+"group": "Ⅱ 국가"
+},
+{
+"id": "icj",
+"title": "국제사법재판소(ICJ) 규정",
+"file": "treaty_data/icj.json",
+"group": "Ⅱ 국가"
+},
+{
+"id": "udhr",
+"title": "세계인권선언",
+"file": "treaty_data/udhr.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "iccpr",
+"title": "시민적 및 정치적 권리에 관한 국제규약(B규약)",
+"file": "treaty_data/iccpr.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "iccpr-op1",
+"title": "B규약 제1선택의정서",
+"file": "treaty_data/iccpr-op1.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "iccpr-op2",
+"title": "B규약 제2선택의정서",
+"file": "treaty_data/iccpr-op2.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icescr",
+"title": "경제적·사회적 및 문화적 권리에 관한 국제규약(A규약)",
+"file": "treaty_data/icescr.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icescr-op",
+"title": "A규약 선택의정서",
+"file": "treaty_data/icescr-op.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "genocide",
+"title": "집단살해죄의 방지와 처벌에 관한 협약",
+"file": "treaty_data/genocide.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "cat",
+"title": "고문방지협약",
+"file": "treaty_data/cat.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "cat-op",
+"title": "고문방지협약 선택의정서",
+"file": "treaty_data/cat-op.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icerd",
+"title": "인종차별철폐협약",
+"file": "treaty_data/icerd.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "cedaw",
+"title": "여성차별철폐협약",
+"file": "treaty_data/cedaw.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "cedaw-op",
+"title": "여성차별철폐협약 선택의정서",
+"file": "treaty_data/cedaw-op.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "crc",
+"title": "아동권리협약",
+"file": "treaty_data/crc.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "crpd",
+"title": "장애인권리협약",
+"file": "treaty_data/crpd.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "crpd-op",
+"title": "장애인권리협약 선택의정서",
+"file": "treaty_data/crpd-op.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icmw",
+"title": "이주노동자권리협약",
+"file": "treaty_data/icmw.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icpped",
+"title": "강제실종방지협약",
+"file": "treaty_data/icpped.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "refugee",
+"title": "난민의 지위에 관한 협약",
+"file": "treaty_data/refugee.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "refugee-pr",
+"title": "난민의 지위에 관한 의정서",
+"file": "treaty_data/refugee-pr.json",
+"group": "Ⅳ 국제인권법"
+},
+{
+"id": "icc",
+"title": "국제형사재판소(ICC) 로마규정",
+"file": "treaty_data/icc.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "gc1",
+"title": "제네바 제1협약(육전 부상자·병자)",
+"file": "treaty_data/gc1.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "gc2",
+"title": "제네바 제2협약(해상 부상자·병자·조난자)",
+"file": "treaty_data/gc2.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "gc3",
+"title": "제네바 제3협약(포로)",
+"file": "treaty_data/gc3.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "gc4",
+"title": "제네바 제4협약(민간인)",
+"file": "treaty_data/gc4.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "ap1",
+"title": "제네바 제1추가의정서",
+"file": "treaty_data/ap1.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "ap2",
+"title": "제네바 제2추가의정서",
+"file": "treaty_data/ap2.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "unclos",
+"title": "UN해양법협약",
+"file": "treaty_data/unclos.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "unclos-a5",
+"title": "UN해양법협약 제5부속서(조정)",
+"file": "treaty_data/unclos-a5.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "unclos-a6",
+"title": "UN해양법협약 제6부속서(국제해양법재판소 규정)",
+"file": "treaty_data/unclos-a6.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "unclos-a7",
+"title": "UN해양법협약 제7부속서(중재재판)",
+"file": "treaty_data/unclos-a7.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "unclos-a8",
+"title": "UN해양법협약 제8부속서(특별중재재판)",
+"file": "treaty_data/unclos-a8.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "outer-space",
+"title": "우주조약(달 및 기타 천체 포함 외기권 탐색·이용 원칙 조약, 1967)",
+"file": "treaty_data/outer-space.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "antarctic",
+"title": "남극조약",
+"file": "treaty_data/antarctic.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "rescue",
+"title": "우주항공사 구조·귀환 협정",
+"file": "treaty_data/rescue.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "liability",
+"title": "우주물체 손해책임협약",
+"file": "treaty_data/liability.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "registration",
+"title": "우주물체 등록협약",
+"file": "treaty_data/registration.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "unfccc",
+"title": "기후변화협약",
+"file": "treaty_data/unfccc.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "kyoto",
+"title": "교토의정서",
+"file": "treaty_data/kyoto.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "paris",
+"title": "파리협정",
+"file": "treaty_data/paris.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "cbd",
+"title": "생물다양성협약",
+"file": "treaty_data/cbd.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "cartagena",
+"title": "카르타헤나 의정서",
+"file": "treaty_data/cartagena.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "cites",
+"title": "CITES(멸종위기종 국제거래협약)",
+"file": "treaty_data/cites.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "basel",
+"title": "바젤협약",
+"file": "treaty_data/basel.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "london",
+"title": "런던덤핑협약",
+"file": "treaty_data/london.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "london-pr",
+"title": "런던덤핑협약 1996년 의정서",
+"file": "treaty_data/london-pr.json",
+"group": "Ⅴ 국제법의 객체"
+},
+{
+"id": "rio",
+"title": "리우선언",
+"file": "treaty_data/rio.json",
+"group": "Ⅴ 국제법의 객체",
+"noplain": 1,
+"warn": "일반본 없이 빈칸본만 있어서 빈칸이 밑줄로 보여요. 일반본 파일이 필요해요"
+},
+{
+"id": "tokyo",
+"title": "동경협약",
+"file": "treaty_data/tokyo.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "hague",
+"title": "헤이그협약(항공기 불법납치)",
+"file": "treaty_data/hague.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "montreal",
+"title": "몬트리올협약",
+"file": "treaty_data/montreal.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "montreal-pr",
+"title": "몬트리올 의정서(1988)",
+"file": "treaty_data/montreal-pr.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "beijing",
+"title": "북경협약(2010)",
+"file": "treaty_data/beijing.json",
+"group": "Ⅵ 국제범죄·국제안보"
+},
+{
+"id": "npt",
+"title": "핵무기비확산조약(NPT)",
+"file": "treaty_data/npt.json",
+"group": "Ⅵ 국제범죄·국제안보",
+"noplain": 1,
+"warn": "일반본 없이 빈칸본만 있어서 빈칸이 밑줄로 보여요. 일반본 파일이 필요해요"
+},
+{
+"id": "wto",
+"title": "WTO 설립협정(마라케쉬)",
+"file": "treaty_data/wto.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "dsu",
+"title": "분쟁해결양해(DSU)",
+"file": "treaty_data/dsu.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "gatt-kr",
+"title": "GATT 한국 가입 의정서",
+"file": "treaty_data/gatt-kr.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "sps",
+"title": "SPS협정",
+"file": "treaty_data/sps.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "tbt",
+"title": "TBT협정",
+"file": "treaty_data/tbt.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "adagr",
+"title": "반덤핑협정",
+"file": "treaty_data/adagr.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "scm",
+"title": "보조금·상계조치협정",
+"file": "treaty_data/scm.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "sg",
+"title": "세이프가드협정",
+"file": "treaty_data/sg.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "gats",
+"title": "GATS",
+"file": "treaty_data/gats.json",
+"group": "Ⅶ 국제경제법"
+},
+{
+"id": "rok-us",
+"title": "한미상호방위조약",
+"file": "treaty_data/rok-us.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "terr-sea",
+"title": "영해 및 접속수역법",
+"file": "treaty_data/terr-sea.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "eez",
+"title": "배타적 경제수역 및 대륙붕에 관한 법률",
+"file": "treaty_data/eez.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "refugee-act",
+"title": "난민법",
+"file": "treaty_data/refugee-act.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "pko",
+"title": "국제연합 평화유지활동 참여에 관한 법률",
+"file": "treaty_data/pko.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "pd-act",
+"title": "공공외교법",
+"file": "treaty_data/pd-act.json",
+"group": "Ⅷ 우리나라 관련 규범"
+},
+{
+"id": "extradition",
+"title": "범죄인 인도법",
+"file": "treaty_data/extradition.json",
+"group": "Ⅷ 우리나라 관련 규범"
+}
 ]
