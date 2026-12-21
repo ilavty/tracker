@@ -1403,8 +1403,8 @@ restoreSession();
   function openSolve(view){
     ST.view=view===true?1:0;sv.classList.toggle('view',!!ST.view);
     if(!S.name){toast('먼저 PDF를 열어줘요');return;}
-    ST.list=[...new Set(S.boxes.filter(b=>!b.hl&&(!ST.view||bcol(b))).map(b=>b.page))].filter(i=>S.pages[i]).sort((a,b)=>a-b);
-    if(!ST.list.length){toast(ST.view?'색 빈칸이 아직 없어요':'빈칸이 아직 없어요');return;}
+    ST.list=ST.view?S.pages.map((_,i)=>i):[...new Set(S.boxes.filter(b=>!b.hl).map(b=>b.page))].filter(i=>S.pages[i]).sort((a,b)=>a-b);
+    if(!ST.list.length){toast('빈칸이 아직 없어요');return;}
     let i=0;try{i=+localStorage.getItem(lsKey())||0;}catch(e){}
     ST.i=Math.min(i,ST.list.length-1);ST.open={};ST.Z=1;
     const g=mix(S.bcol||'#ebebeb',.45),w=mix('#8cc8ec',.72);sv.style.setProperty('--sg',g);sv.style.setProperty('--sw',w);sv.style.setProperty('--sg0',S.bcol||'#ebebeb');sv.style.setProperty('--sw0','#8cc8ec');
