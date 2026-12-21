@@ -221,6 +221,8 @@ body.dragover #empty{background:var(--sky2)}
 #solve .sbk{position:absolute;background:var(--sg0,#ebebeb);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #solve .sbk.cl{opacity:1}
 #solve .sbk.op{mix-blend-mode:multiply}
+#solve .sbk.hv{mix-blend-mode:multiply;opacity:.8;cursor:default}
+#solve.view .cnt,#solve.view #svReset{display:none}
 #solve .sbk.cl.wr{background:var(--sw0,#8cc8ec)}
 #solve .sbk.op{background:var(--sg,#f4f4f4)}
 #solve .sbk.op.wr{background:var(--sw,#e3f2fa)}
@@ -235,6 +237,7 @@ body.dragover #empty{background:var(--sky2)}
 <header>
   <button class="btn" id="sideBtn" title="목차/페이지 열고 닫기">☰</button>
   <button class="btn" id="solveBtn" title="문제 풀기">풀기</button>
+  <button class="btn" id="viewBtn" title="색 빈칸을 형광펜처럼 보기 (회색 빈칸 제외)">보기</button>
   <div class="brand">BLANK<span>MAKER</span></div>
   <div id="fname" class="hidden"></div><div id="sync" title="저장 상태"></div>
   <div class="tools">
@@ -1325,10 +1328,11 @@ restoreSession();
 /* ---------- 문제 풀기: 빈칸을 터치해 열고(글자 보임) → 한 번 더 하늘색(틀림) → 한 번 더 다시 가림. 확대·이동 가능 ---------- */
 (function(){
   const sv=$('#solve'),stage=$('#svStage'),jumpEl=$('#svJump'),totEl=$('#svTot');
-  const ST={list:[],i:0,open:{},tok:0,sheet:null,timer:0,Z:1,pan:{x:0,y:0},bw:1,bh:1,hi:0};
+  const ST={view:0,list:[],i:0,open:{},tok:0,sheet:null,timer:0,Z:1,pan:{x:0,y:0},bw:1,bh:1,hi:0};
   const lsKey=()=>'bm:solve:'+S.name;
   const wrCount=()=>S.boxes.filter(b=>b.wr&&!b.hl).length;
-  const paint=(e,b)=>{if(e)e.className='sbk '+(ST.open[b.id]?'op':'cl')+(b.wr?' wr':'');};
+  const bcol=b=>{if(b.bc&&!b.cell){const c=hcOf(b.bc);if(c&&!dotOf(b.bc))return c;}return null;};
+  const paint=(e,b)=>{if(!e)return;e.className='sbk '+(ST.open[b.id]?'op':'cl')+(b.wr?' wr':'');const c=bcol(b);if(c){e.style.setProperty('--sg0',c);e.style.setProperty('--sg',mix(c,.45));}};
   const queueSave=()=>{clearTimeout(ST.timer);ST.timer=setTimeout(()=>{try{save();}catch(e){}},700);};
   const mix=(hex,t)=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return hex;const n=parseInt(m[1],16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*t));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');};
   const dpr=()=>Math.min(window.devicePixelRatio||1,2.5);
@@ -1364,15 +1368,15 @@ restoreSession();
     if(ST.sheet){freeVis(ST.sheet.querySelector('.pv'));ST.sheet.remove();}
     const sh=document.createElement('div');sh.className='sheet';
     v.classList.add('pv');v.draggable=false;sh.appendChild(v);
-    S.boxes.filter(b=>b.page===pi&&!b.hl).forEach(b=>{const d=disp(b),e=document.createElement('div');e.dataset.id=b.id;
+    S.boxes.filter(b=>b.page===pi&&!b.hl&&(!ST.view||bcol(b))).forEach(b=>{const d=disp(b),e=document.createElement('div');e.dataset.id=b.id;
       Object.assign(e.style,{left:d.x/p.w*100+'%',top:d.y/p.h*100+'%',width:d.w/p.w*100+'%',height:d.h/p.h*100+'%',borderRadius:Math.min(3,d.h/3,d.w/3)*fit*ST.Z+'px'});
-      paint(e,b);sh.appendChild(e);});
+      if(ST.view){e.className='sbk hv';e.style.background=bcol(b);}else paint(e,b);sh.appendChild(e);});
     stage.appendChild(sh);ST.sheet=sh;
     ST.pan.x=(r.width-ST.bw*ST.Z)/2;ST.pan.y=8;layout();
     try{localStorage.setItem(lsKey(),String(ST.i));}catch(e){}
   }
   function cycle(id){
-    const b=S.boxes.find(x=>x.id===id);if(!b)return;
+    const b=S.boxes.find(x=>x.id===id);if(!b||ST.view)return;
     if(!ST.open[id])ST.open[id]=1;
     else if(!b.wr)b.wr=1;
     else{delete ST.open[id];delete b.wr;}
@@ -1395,17 +1399,18 @@ restoreSession();
     else if(k==='0'){e.preventDefault();e.stopPropagation();zoomCenter(1/ST.Z);}
   };
   function onMsg(e){if(e.data&&e.data.type==='bmZoom'){e.stopImmediatePropagation();zoomCenter(e.data.dir===0?1/ST.Z:e.data.dir>0?1.25:1/1.25);}}
-  function close(){clearTimeout(ST.timer);clearTimeout(ST.hi);try{save();}catch(e){}sv.classList.add('hidden');document.removeEventListener('keydown',key,true);removeEventListener('message',onMsg,true);if(ST.sheet){freeVis(ST.sheet.querySelector('.pv'));ST.sheet.remove();ST.sheet=null;}ST.tok++;}
-  function openSolve(){
+  function close(){ST.view=0;clearTimeout(ST.timer);clearTimeout(ST.hi);try{save();}catch(e){}sv.classList.add('hidden');document.removeEventListener('keydown',key,true);removeEventListener('message',onMsg,true);if(ST.sheet){freeVis(ST.sheet.querySelector('.pv'));ST.sheet.remove();ST.sheet=null;}ST.tok++;}
+  function openSolve(view){
+    ST.view=view===true?1:0;sv.classList.toggle('view',!!ST.view);
     if(!S.name){toast('먼저 PDF를 열어줘요');return;}
-    ST.list=[...new Set(S.boxes.filter(b=>!b.hl).map(b=>b.page))].filter(i=>S.pages[i]).sort((a,b)=>a-b);
-    if(!ST.list.length){toast('빈칸이 아직 없어요');return;}
+    ST.list=[...new Set(S.boxes.filter(b=>!b.hl&&(!ST.view||bcol(b))).map(b=>b.page))].filter(i=>S.pages[i]).sort((a,b)=>a-b);
+    if(!ST.list.length){toast(ST.view?'색 빈칸이 아직 없어요':'빈칸이 아직 없어요');return;}
     let i=0;try{i=+localStorage.getItem(lsKey())||0;}catch(e){}
     ST.i=Math.min(i,ST.list.length-1);ST.open={};ST.Z=1;
     const g=mix(S.bcol||'#ebebeb',.45),w=mix('#8cc8ec',.72);sv.style.setProperty('--sg',g);sv.style.setProperty('--sw',w);sv.style.setProperty('--sg0',S.bcol||'#ebebeb');sv.style.setProperty('--sw0','#8cc8ec');
     sv.classList.remove('hidden');document.addEventListener('keydown',key,true);addEventListener('message',onMsg,true);show();
   }
-  $('#solveBtn').onclick=openSolve;$('#svClose').onclick=close;
+  $('#solveBtn').onclick=()=>openSolve();$('#viewBtn').onclick=()=>openSolve(true);$('#svClose').onclick=close;
   $('#svPrev').onclick=()=>go(-1);$('#svNext').onclick=()=>go(1);
   jumpEl.onfocus=()=>jumpEl.select();jumpEl.onchange=jumpTo;
   $('#svZi').onclick=()=>zoomCenter(1.25);$('#svZo').onclick=()=>zoomCenter(1/1.25);$('#svZv').onclick=()=>zoomCenter(1/ST.Z);
