@@ -1585,6 +1585,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 let topics = newNames.map((t, j) => { let oi = mp.from[j]; let id = (oi != null && oldT[oi] && oldT[oi].id != null) ? oldT[oi].id : Math.random(); return { id, name: t }; });
                 return { name: catName, topics, sessions: sess };
             });
+            cycle.customOrder = true; // 이 사이클은 구성수정에 적은 순서 그대로
             renderTrackerCycles(); saveDataToFirebase(); closeAllModals();
         }
         
@@ -1609,7 +1610,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
                 let isClosed = cycle.isOpen === false; let theme = trackerThemes[cycle.palIdx || 0]; let tColor = theme.text; let bgRgb = theme.rgb;
                 let parsedDef = trackerData.settingsText ? parseSettingsText(trackerData.settingsText) : trackerData.subjectDef;
                 let defCats = parsedDef[subject] ? Object.keys(parsedDef[subject]) : [];
-                cycle.cats = toArray(cycle.cats); cycle.cats.sort((a, b) => { let aIdx = defCats.indexOf(a.name); let bIdx = defCats.indexOf(b.name); if (aIdx === -1) aIdx = 999; if (bIdx === -1) bIdx = 999; return aIdx - bIdx; });
+                cycle.cats = toArray(cycle.cats); if (!cycle.customOrder) cycle.cats.sort((a, b) => { let aIdx = defCats.indexOf(a.name); let bIdx = defCats.indexOf(b.name); if (aIdx === -1) aIdx = 999; if (bIdx === -1) bIdx = 999; return aIdx - bIdx; });
                 
                 let allDates = []; 
                 let isCycleCompleted = true; // 5회독 전체 완료 여부
