@@ -369,7 +369,7 @@ function buildPrint(fmtB,range,pt,preview){
     else addItem(`<div class="art"><div class="at">제${b.n}조</div>${right}</div>`,al.length?`<div class="ar"><b>제${b.n}조</b> ${al.map((a,i)=>cn(i)+' '+esc(a)).join('  ')}</div>`:'');
   });
   const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.05;margin:0}
-  h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1.08em;margin:12px 0 4px;padding-bottom:2px;border-bottom:1.5px solid #111;break-after:avoid;line-height:1.7}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
+  h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1em;margin:12px 0 5px;padding:1px 12px;background:#1a1a1a;color:#fff;border-radius:7px;break-after:avoid;line-height:1.8;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
   .art{margin:5px 0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
   .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 .ab{font-weight:500}.two .c1 .ab i{font-style:normal;font-weight:800;margin:0 1px}.two .c2{flex:1}
