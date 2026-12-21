@@ -1,9 +1,9 @@
-// DESK 아이폰 위젯 (Scriptable). 위젯 설정의 Parameter: plan(기본) / card / overview / board(꾸민 위젯 판)
+// DESK 아이폰 위젯 (Scriptable). 위젯 설정의 Parameter: plan(기본) / card / overview / board(꾸민 위젯 판) / week(이번 주 캘린더)
 // 앱(또는 단축어 '앱에서 실행')으로 돌리면 꾸민 위젯 판 사진을 새로 찍어둠
 const DB = "https://tracker-d3a39-default-rtdb.firebaseio.com/";
 const SITE = "https://tracker-tau-seven.vercel.app/";
 const _P = String((args.widgetParameter || (typeof WMODE !== 'undefined' ? WMODE : '') || (config.runsInWidget ? 'plan' : 'board'))).trim().toLowerCase();
-const MODE = _P.startsWith('c') ? 'card' : _P.startsWith('o') ? 'ov' : _P.startsWith('b') ? 'board' : 'plan';
+const MODE = _P.startsWith('c') ? 'card' : _P.startsWith('o') ? 'ov' : _P.startsWith('b') ? 'board' : _P.startsWith('w') ? 'week' : 'plan';
 const FAM = config.widgetFamily || 'large';
 const ACC = FAM.startsWith('accessory');
 const fm = FileManager.local();
@@ -140,6 +140,56 @@ if (MODE === 'board') {
     w.addSpacer();
   }
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
+} else if (MODE === 'week') {
+  // 이번 주 캘린더 (월~일): 날짜별 공부계획(과목 색) + 회독 기록. 잠금화면/작은 위젯은 오늘 할 일
+  const B = 'study_records/my_study_data_final10/';
+  const [pd, tg, trk] = await Promise.all([getJSON(B + 'plannerData', 'pd'), getJSON(B + 'plannerTags', 'tg'), getJSON(B + 'trackerData', 'trk')]);
+  const P = parse(pd) || {}, TAGS = arr(parse(tg)), TR = parse(trk) || {};
+  const now = new Date(); if (now.getHours() < 5) now.setDate(now.getDate() - 1); now.setHours(0, 0, 0, 0);
+  const keyOf = d => (d.getMonth() + 1) + '.' + d.getDate();
+  const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const days = []; for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); days.push(d); }
+  const THEMES = ['#5a97eb', '#ff6b6b', '#4ecdc4', '#ffa62b', '#9b5de5'];
+  const by = {}; const put = (k, o) => { (by[k] = by[k] || []).push(o); };
+  const data = (TR && TR.data) || {};
+  Object.keys(data).forEach(sub => arr(data[sub] && data[sub].cycles).forEach(cy => {
+    const col = THEMES[cy.palIdx || 0] || THEMES[0];
+    arr(cy.cats).forEach(cat => { const tp = arr(cat.topics);
+      arr(cat.sessions).forEach(se => arr(se.bars).forEach(b => { const k = String(b && b.text || '').trim(); const a = tp[b.start]; if (k) put(k, { tx: strip(a ? a.name : cat.name), color: col, done: true, rev: true }); })); });
+  }));
+  days.forEach(d => { const k = keyOf(d);
+    arr(P[k] && P[k].items).forEach(it => { if (!it) return; const t = TAGS.find(x => x.id === it.tag) || {}; const col = hexOk(t.color) || '#c9c9c9'; const subs = arr(it.subItems);
+      if (strip(it.text)) put(k, { tx: strip(it.text), tag: strip(t.name || ''), color: col, done: !!it.hl });
+      subs.forEach(s => { if (strip(s.text)) put(k, { tx: strip(s.text), tag: strip(t.name || ''), color: col, done: !!s.hl }); }); });
+  });
+  w.url = SITE;
+  const todayKey = keyOf(now);
+  if (ACC || FAM === 'small') {
+    const td = (by[todayKey] || []).filter(r => !r.rev); const left = td.filter(r => !r.done);
+    const h = w.addText(`${todayKey} · ${td.length - left.length}/${td.length}`); h.font = F(ACC ? 12 : 17, 'b'); if (!ACC) h.textColor = INK;
+    if (!ACC) w.addSpacer(6);
+    left.slice(0, ACC ? 2 : 5).forEach(r => { const t = w.addText((r.tag ? r.tag + ' ' : '') + r.tx); t.font = F(ACC ? 12 : 12); t.lineLimit = 1; if (!ACC) { t.textColor = INK; w.addSpacer(3); } });
+    if (!ACC) w.addSpacer();
+  } else {
+    w.setPadding(10, 8, 8, 8);
+    const CW = 43, MAXN = FAM === 'medium' ? 6 : FAM === 'extraLarge' ? 30 : 18;
+    const head = w.addStack(); head.spacing = 0;
+    days.forEach((d, i) => { const c = head.addStack(); c.layoutVertically(); c.size = new Size(CW, 36);
+      const r1 = c.addStack(); r1.addSpacer(); const a = r1.addText(DOW[d.getDay()].slice(0, 3)); a.font = F(8.5, 'm'); a.textColor = SUB; r1.addSpacer();
+      const r2 = c.addStack(); r2.addSpacer(); const cir = r2.addStack(); cir.size = new Size(22, 22); cir.cornerRadius = 11; cir.centerAlignContent();
+      const isT = keyOf(d) === todayKey; if (isT) cir.backgroundColor = INK;
+      const n = cir.addText(String(d.getDate())); n.font = F(13, 'b'); n.textColor = isT ? BG : INK; r2.addSpacer(); });
+    w.addSpacer(6);
+    const body = w.addStack(); body.topAlignContent(); body.spacing = 0;
+    days.forEach(d => { const col = body.addStack(); col.layoutVertically(); col.size = new Size(CW, 0); col.setPadding(0, 1, 0, 1);
+      const list = by[keyOf(d)] || [];
+      list.slice(0, MAXN).forEach(r => { const chip = col.addStack(); chip.setPadding(1.5, 2, 1.5, 2); chip.cornerRadius = 3; chip.backgroundColor = new Color(r.color, r.done ? 0.28 : 0.95);
+        const t = chip.addText(r.tx); t.font = F(8.5, 'm'); t.lineLimit = 1;
+        t.textColor = r.done ? INK : (lum(r.color) > .62 ? new Color('#111111') : Color.white()); col.addSpacer(2); });
+      if (list.length > MAXN) { const m = col.addText('+' + (list.length - MAXN)); m.font = F(8.5, 'm'); m.textColor = SUB; } });
+    w.addSpacer();
+  }
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 } else if (MODE === 'plan') {
   const [pd, tg] = await Promise.all([getJSON('study_records/my_study_data_final10/plannerData', 'pd'), getJSON('study_records/my_study_data_final10/plannerTags', 'tg')]);
   const P = parse(pd) || {}, TAGS = arr(parse(tg));
