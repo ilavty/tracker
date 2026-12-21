@@ -75,7 +75,8 @@ body.edit .bk.fl::after{display:none}
 body.edit .bk{min-width:0!important;padding:0 .12em;margin:0 .04em}
 body.edit #doc{user-select:text;-webkit-user-select:text}
 body.edit .p,body.edit .pre{cursor:text}
-.bk.ul,.sg.ul{text-decoration:underline;text-decoration-color:var(--skyd);text-decoration-thickness:2px;text-underline-offset:.25em}
+.sg.ul{text-decoration:underline;text-decoration-color:var(--skyd);text-decoration-thickness:2px;text-underline-offset:.25em}
+.bk.ul::after{content:'';position:absolute;left:-.16em;right:-.16em;bottom:.19em;height:2px;background:var(--skyd);pointer-events:none}
 .txed{display:block}.txed textarea{width:100%;font:inherit;line-height:1.7;letter-spacing:inherit;border:1.5px solid var(--sky);border-radius:10px;padding:8px 10px;background:#fbf9f6;resize:none;color:inherit}.txb{display:flex;gap:6px;margin:6px 0 8px}.txb .btn{font-size:.78rem;padding:5px 12px}body.txm .p:hover,body.txm .pre:hover{background:#faf6f0}
 #fab{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:none;z-index:40;gap:8px}
 #fab.on{display:flex}
