@@ -55,11 +55,14 @@ body.notoc #toc{display:none}
 .ch:first-child{margin-top:0}
 .sec{font-size:.92em;font-weight:500;color:var(--brown);margin:1.1em 0 .1em}
 .art{margin:.7em 0 .3em;padding:.2em 0}
-.nt{display:inline-block;margin:0 .3em 0 .1em;color:#b79b83;opacity:.4;cursor:pointer;font-size:.95em;vertical-align:-.12em;user-select:none;-webkit-user-select:none;padding:2px}.nt.has{opacity:1;color:#c08a2e}.nt:hover{opacity:1}
+.nt{display:inline-block;margin:0 .3em 0 .1em;color:#b79b83;opacity:.4;cursor:pointer;font-size:1.3em;vertical-align:-.12em;user-select:none;-webkit-user-select:none;padding:2px}.nt.has{opacity:1;color:#c08a2e}.nt:hover{opacity:1}
 .nt.has svg{fill:#f6e2b0}.no[data-nt]{cursor:pointer}
-#ntpop{position:fixed;z-index:60;width:min(320px,86vw);background:#fffdf6;border:1.5px solid #e6d3a3;border-radius:12px;box-shadow:0 10px 28px rgba(60,40,20,.18);padding:10px;display:none}#ntpop.on{display:block}
-#ntpop textarea{width:100%;min-height:96px;border:0;background:transparent;resize:vertical;font:inherit;font-size:.9rem;line-height:1.6;outline:none;color:var(--ink)}
-#ntpop .nb{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+#ntpop{position:fixed;z-index:60;width:fit-content;min-width:170px;max-width:min(340px,86vw);background:#fffdf6;border:1.5px solid #e6d3a3;border-radius:12px;box-shadow:0 10px 28px rgba(60,40,20,.18);padding:10px 12px;display:none}#ntpop.on{display:block}
+#ntpop .nv{font-size:.9rem;line-height:1.65;color:var(--ink);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+#ntpop textarea{display:none;width:100%;min-width:230px;border:0;background:transparent;resize:none;overflow:hidden;font:inherit;font-size:.9rem;line-height:1.65;outline:none;color:var(--ink);padding:0}
+#ntpop.ed .nv{display:none}#ntpop.ed textarea{display:block}
+#ntpop .nb{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}#ntpop .nb .btn{padding:5px 11px;font-size:.78rem}
+#ntpop .nb [data-nb]{display:none}#ntpop:not(.ed) [data-nb=close],#ntpop:not(.ed) [data-nb=edit],#ntpop.ed [data-nb=del],#ntpop.ed [data-nb=ok]{display:inline-block}
 .fold{display:inline-block;width:1.7em;text-align:center;color:#b3aaa0;cursor:pointer;font-size:.9em;margin-left:-.4em}.fold:hover{color:var(--brown)}.art.fd>p{display:none}
 .at{font-weight:600;font-size:.95em;color:var(--brown);cursor:pointer;line-height:1.7;user-select:none;-webkit-user-select:none}
 .bm{margin-left:8px;color:#c9bfb2;font-size:1.05em;cursor:pointer;font-weight:400}.bm.on{color:var(--sky,#5aa9e6)}
@@ -146,7 +149,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <div id="menu"><div id="fontRow"><span>본문 글꼴</span><select id="selFont"><option value="">기본(페이퍼로지)</option><option value="rd">리디바탕</option><option value="ns">노토 세리프</option><option value="pt">프리텐다드</option></select></div><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
 </header>
 <div id="tbar"><span id="tName"></span><span id="tStars"></span><span id="tRd"></span></div>
-<div id="ntpop"><textarea></textarea><div class="nb"><button class="btn" data-nb="del">삭제</button><button class="btn sky" data-nb="ok">완료</button></div></div>
+<div id="ntpop"><div class="nv"></div><textarea rows="1"></textarea><div class="nb"><button class="btn" data-nb="del">삭제</button><button class="btn" data-nb="close">닫기</button><button class="btn" data-nb="edit">수정</button><button class="btn sky" data-nb="ok">완료</button></div></div>
 <div id="body">
   <nav id="toc"></nav>
   <div id="main"><div id="doc"></div></div>
@@ -245,14 +248,20 @@ const FONTS={rd:"'RIDIBatang','Noto Serif KR',serif",ns:"'Noto Serif KR',serif",
 function applyFont(v){if(FONTS[v])document.documentElement.style.setProperty('--bf',FONTS[v]);else document.documentElement.style.removeProperty('--bf')}
 (function(){let v='';try{v=localStorage.getItem('treaty:font')||''}catch(e){}$('#selFont').value=v;applyFont(v);
 $('#selFont').addEventListener('change',e=>{applyFont(e.target.value);try{localStorage.setItem('treaty:font',e.target.value)}catch(_){}})})();
-let ntKey=null;
-function openNote(el){const k=el.dataset.nt;ntKey=k;const pop=$('#ntpop'),ta=pop.querySelector('textarea');ta.value=(ST.notes||{})[k]||'';
-  const r=el.getBoundingClientRect(),H=document.body.getBoundingClientRect();pop.classList.add('on');
-  const w=pop.offsetWidth;let x=Math.min(Math.max(8,el.classList.contains('nt')?r.left-w+30:r.left),innerWidth-w-8),y=r.bottom+6;if(y+170>innerHeight)y=Math.max(8,r.top-180);
-  pop.style.left=x+'px';pop.style.top=y+'px';ta.focus()}
-function closeNote(save){const pop=$('#ntpop');if(!pop.classList.contains('on'))return;const v=pop.querySelector('textarea').value.trim();pop.classList.remove('on');
-  if(save&&ntKey){ST.notes=ST.notes||{};const o=ST.notes[ntKey]||'';if(v&&v!==o)ST.notes[ntKey]=v;else if(!v&&o)delete ST.notes[ntKey];else{ntKey=null;return}saveST();render(true)}ntKey=null}
-$('#ntpop').addEventListener('click',e=>{const b=e.target.closest('[data-nb]');if(!b)return;if(b.dataset.nb==='del')$('#ntpop textarea').value='';closeNote(true)});
+let ntKey=null,ntAnchor=null;
+function ntPlace(){const pop=$('#ntpop'),el=ntAnchor;if(!el)return;const r=el.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let x=Math.min(Math.max(8,el.classList.contains('nt')?r.left-w+30:r.left),innerWidth-w-8),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);
+  pop.style.left=x+'px';pop.style.top=y+'px'}
+function ntFit(){const ta=$('#ntpop textarea');ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
+function ntMode(ed){const pop=$('#ntpop'),ta=pop.querySelector('textarea');pop.classList.toggle('ed',ed);
+  if(ed){ta.style.width=Math.max(230,pop.querySelector('.nv').offsetWidth||0)+'px';ntFit();ntPlace();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}else ntPlace()}
+function openNote(el){const k=el.dataset.nt;ntKey=k;ntAnchor=el;const pop=$('#ntpop'),ta=pop.querySelector('textarea'),v=(ST.notes||{})[k]||'';
+  ta.value=v;pop.querySelector('.nv').textContent=v;pop.classList.add('on');ntMode(!v)}
+function closeNote(save){const pop=$('#ntpop');if(!pop.classList.contains('on'))return;const ed=pop.classList.contains('ed'),v=pop.querySelector('textarea').value.trim();pop.classList.remove('on','ed');
+  if(save&&ed&&ntKey){ST.notes=ST.notes||{};const o=ST.notes[ntKey]||'';if(v&&v!==o)ST.notes[ntKey]=v;else if(!v&&o)delete ST.notes[ntKey];else{ntKey=null;return}saveST();render(true)}ntKey=null}
+$('#ntpop textarea').addEventListener('input',()=>{ntFit();ntPlace()});
+$('#ntpop').addEventListener('click',e=>{const b=e.target.closest('[data-nb]');if(!b)return;const a=b.dataset.nb;
+  if(a==='edit'){ntMode(true);return}if(a==='close'){closeNote(false);return}if(a==='del')$('#ntpop textarea').value='';closeNote(true)});
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)});
 document.addEventListener('touchstart',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)},{passive:true});
 function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
@@ -315,7 +324,7 @@ function render(keepScroll){
         const keys=[];segs.forEach(s=>{if(s.b){nb++;total++}});
         if(wrongOnly&&!segs.some(s=>s.b&&ST.wrong[bkey(key,s.s,occ,true)]))return;
         has=true;
-        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>${(ST.notes||{})[key]?ntH(key):''}`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}${(ST.notes||{})[key]&&!p.no?ntH(key):''}</p>`;
+        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'?' wo':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'?'<span class="ok">✓</span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
       });
       if(wrongOnly&&!has)return;
       flush();
