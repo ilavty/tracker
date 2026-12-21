@@ -374,8 +374,8 @@ function buildPrint(fmtB,range,pt,preview){
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
   .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 b{font-weight:500;text-decoration:underline;text-decoration-thickness:1px}.two .c2{flex:1}
   .page{width:184mm;height:268mm;overflow:hidden;break-after:page}.page:last-child{break-after:auto}.in{height:100%;display:flex;flex-direction:column}
-  .cols{flex:1;min-height:0;columns:2;column-gap:9mm;column-fill:auto;overflow:hidden}.foot{flex:none;margin-top:6px;padding-top:5px;border-top:1.2px solid #111}
-  .fi{columns:2;column-gap:9mm;font-size:.82em;line-height:1.7}.ar{break-inside:avoid;word-break:keep-all;margin:1px 0}.ar b{color:#7a5a43;margin-right:5px;font-weight:600}`;
+  .cols{flex:1;min-height:0;columns:2;column-gap:9mm;column-fill:auto;overflow:hidden;position:relative}.cols::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #b9b2aa}.foot{flex:none;margin-top:6px;padding-top:5px;border-top:1.2px solid #111}
+  .fi{font-size:.82em;line-height:1.75}.ar{display:inline-block;word-break:keep-all;margin:1px 18px 1px 0}.ar b{color:#7a5a43;margin-right:5px;font-weight:600}`;
   const pcss=preview?`html{background:#e9e6e1}body{margin:0;padding:1px 0}.page{background:#fff;padding:14mm 13mm;width:210mm;height:297mm;max-width:none;margin:16px auto;box-shadow:0 2px 14px rgba(60,40,20,.12);break-after:auto}.page .in{height:268mm}body.flat{width:210mm;max-width:100%;margin:18px auto;padding:14mm 13mm;background:#fff;box-shadow:0 2px 14px rgba(60,40,20,.12)}*{scrollbar-width:none}*::-webkit-scrollbar{display:none}`:'';
   const head=`<h1>${esc(T.title)}</h1>`;
   const link=`<link href="https://cdn.jsdelivr.net/gh/fonts-archive/Paperlogy/Paperlogy.css" rel="stylesheet">`;
