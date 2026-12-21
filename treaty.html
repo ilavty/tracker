@@ -343,7 +343,7 @@ const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒�
 const cn=i=>i<CIRC.length?CIRC[i]:'('+(i+1)+')';
 function buildPrint(fmtB,range,pt,preview){
   let cur='서문',body='',pend='',items=[];
-  const addItem=(h,a)=>{items.push({h:pend+h,a});pend=''};
+  const addItem=(h,k,lab,ans)=>{items.push({h:pend+h,k,lab,ans:ans||[]});pend=''};
   T.blocks.forEach(b=>{
     if(b.t==='ch'){cur=b.text;if(range==='all'||range===cur){const h=`<div class="ch">${esc(b.text)}</div>`;if(fmtB)body+=h;else pend=h}return}
     if(b.t==='sec'){if(range==='all'||range===cur){const h=`<div class="sec">${esc(b.text)}</div>`;if(fmtB)body+=h;else pend+=h}return}
@@ -351,9 +351,9 @@ function buildPrint(fmtB,range,pt,preview){
       if(!(range==='all'||range==='서문'))return;
       const segs=parseSegs(paraText('pre.0',b.text));let n=0;
       const bl=segs.map(s=>s.b?blankHtml(s.s,fmtB?'':cn(n++)):esc(s.s)).join(''),or=segs.map(s=>s.b?`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`:esc(s.s)).join('');
-      const a=n?`<div class="ar"><b>서문</b> ${segs.filter(s=>s.b).map((s,i)=>cn(i)+' '+esc(s.s)).join('  ')}</div>`:'';
+      const a=segs.filter(s=>s.b).map((s,i)=>cn(i)+' '+esc(s.s));
       if(fmtB)body+=`<div class="ch">서문</div><div class="two"><div class="c1">${or}</div><div class="c2">${bl}</div></div>`;
-      else{pend=`<div class="ch">서문</div>`;addItem(`<div class="art"><p>${bl}</p></div>`,a)}
+      else{pend=`<div class="ch">서문</div>`;addItem(`<div class="art"><p>${bl}</p></div>`,'pre','서문',a)}
       return}
     if(b.t!=='art')return;
     if(!(range==='all'||range===cur))return;
@@ -361,16 +361,18 @@ function buildPrint(fmtB,range,pt,preview){
     b.paras.forEach((p,i)=>{
       const segs=parseSegs(paraText(b.n+'.'+i,p.text));
       const no=p.no?`<span class="no">${esc(p.no)}</span>`:'';
+      const a0=al.length;
       const bl=segs.map(s=>{if(!s.b)return esc(s.s);al.push(s.s);return blankHtml(s.s,fmtB?'':cn(n++))}).join('');
       const or=segs.map(s=>s.b?`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`:esc(s.s)).join('');
       left+=`<p class="l${p.lv}">${no}${or}</p>`;right+=`<p class="l${p.lv}">${no}${bl}</p>`;
+      if(!fmtB)addItem(`<div class="art${i?' k':''}">${i===0?`<div class="at">제${b.n}조</div>`:''}<p class="l${p.lv}">${no}${bl}</p></div>`,'a'+b.n,'제'+b.n+'조',al.slice(a0).map((a,j)=>cn(a0+j)+' '+esc(a)));
     });
     if(fmtB)body+=`<div class="art"><div class="at">제${b.n}조</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
-    else addItem(`<div class="art"><div class="at">제${b.n}조</div>${right}</div>`,al.length?`<div class="ar"><b>제${b.n}조</b> ${al.map((a,i)=>cn(i)+' '+esc(a)).join('  ')}</div>`:'');
+
   });
   const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.05;margin:0}
   h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1em;margin:12px 0 5px;padding:1px 12px;background:#1a1a1a;color:#fff;border-radius:7px;break-after:avoid;line-height:1.8;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
-  .art{margin:5px 0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
+  .art{margin:5px 0 0}.art.k{margin-top:0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
   .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 .ab{font-weight:500}.two .c1 .ab i{font-style:normal;font-weight:800;margin:0 1px}.two .c2{flex:1}
   .page{width:184mm;height:268mm;overflow:hidden;break-after:page}.page:last-child{break-after:auto}.in{height:100%;display:flex;flex-direction:column}
@@ -386,7 +388,7 @@ function buildPrint(fmtB,range,pt,preview){
   const data=JSON.stringify(items).replace(/</g,'\\u003c');
   const js=`(function(){var D=${data},PV=${preview?'true':'false'};
   function mk(){var p=document.createElement('div');p.className='page';p.innerHTML='<div class="in"><div class="cols"></div><div class="foot"></div></div>';return p}
-  function fill(p,l){p.querySelector('.cols').innerHTML=l.map(function(i){return i.h}).join('');var a=l.filter(function(i){return i.a}).map(function(i){return i.a}).join('');var f=p.querySelector('.foot');f.innerHTML=a?'<div class="fi">'+a+'</div>':'';f.style.display=a?'block':'none'}
+  function fill(p,l){p.querySelector('.cols').innerHTML=l.map(function(i){return i.h}).join('');var g=[],q;l.forEach(function(i){if(!i.ans.length)return;if(q&&q.k===i.k)q.a=q.a.concat(i.ans);else{q={k:i.k,lab:i.lab,a:i.ans.slice()};g.push(q)}});var a=g.map(function(x){return '<div class="ar"><b>'+x.lab+'</b> '+x.a.join('  ')+'</div>'}).join('');var f=p.querySelector('.foot');f.innerHTML=a?'<div class="fi">'+a+'</div>':'';f.style.display=a?'block':'none'}
   function run(){var root=document.getElementById('root'),m=mk();m.style.position='absolute';m.style.visibility='hidden';m.style.left='0';m.style.top='0';document.body.appendChild(m);
    function fits(l){fill(m,l);var c=m.querySelector('.cols');return c.scrollWidth<=c.clientWidth+2}
    var pages=[],cur=[];D.forEach(function(it){var t=cur.concat([it]);if(cur.length&&!fits(t)){pages.push(cur);cur=[it]}else cur=t});if(cur.length)pages.push(cur);
