@@ -458,7 +458,9 @@ $('#bAll').addEventListener('click',()=>{
   if(anyHidden)bks.forEach(b=>shown.add(b.dataset.k));else shown.clear();
   $('#bAll').classList.toggle('on',anyHidden);render(true);
 });
-$('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;$('#bWrong').classList.toggle('on',wrongOnly);shown.clear();$('#main').scrollTop=0;render()});
+function saveView(){try{if(T)localStorage.setItem('treaty:view:'+T.id,JSON.stringify({wo:wrongOnly,sc:Math.round($('#main').scrollTop)}))}catch(e){}}
+let svT=null;$('#main').addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(saveView,400)},{passive:true});
+$('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;$('#bWrong').classList.toggle('on',wrongOnly);$('#main').scrollTop=0;saveView();render()});
 $('#bToc').addEventListener('click',()=>document.body.classList.toggle('notoc'));
 $('#toc').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tt]');if(tb){tocTab=tb.dataset.tt;buildToc();return}
@@ -494,9 +496,11 @@ function fillSelectors(){
 }
 async function openTreaty(id){
   const it=INDEX.find(x=>x.id===id)||INDEX[0];if(!it)return;
+  clearTimeout(svT);saveView();
   const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
-  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}chFilter='all';wrongOnly=false;$('#bWrong').classList.remove('on');$('#bAll').classList.remove('on');
-  fillSelectors();render();$('#main').scrollTop=0;
+  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
+  wrongOnly=!!vw.wo;$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
+  fillSelectors();render();$('#main').scrollTop=vw.sc||0;if(window.__sbUpd)setTimeout(window.__sbUpd,50);
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
 }
 $('#selTreaty').addEventListener('change',e=>{document.body.classList.remove('tp');$('#bTp').classList.remove('on');openTreaty(e.target.value)});
