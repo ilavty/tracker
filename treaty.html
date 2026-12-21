@@ -392,7 +392,12 @@ $('#toc').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tt]');if(tb){tocTab=tb.dataset.tt;buildToc();return}
   const bj=e.target.closest('[data-bj]');
   if(bj){if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}const t=document.getElementById('a'+bj.dataset.bj);if(t)t.scrollIntoView({block:'start'});if(innerWidth<=760)document.body.classList.add('notoc');return}
-  const a=e.target.closest('a');if(!a)return;chFilter=a.dataset.c;$('#selCh').value=chFilter;$('#main').scrollTop=0;render();if(innerWidth<=760)document.body.classList.add('notoc')});
+  const a=e.target.closest('a');if(!a)return;
+  if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}
+  const c=a.dataset.c;
+  if(c==='all')$('#main').scrollTop=0;
+  else{const h=[...document.querySelectorAll('#doc .ch')].find(x=>x.textContent.trim()===c);if(h)h.scrollIntoView({block:'start'})}
+  if(innerWidth<=760)document.body.classList.add('notoc')});
 $('#selCh').addEventListener('change',e=>{chFilter=e.target.value;$('#main').scrollTop=0;render()});
 function setFs(d){fs=Math.max(13,Math.min(28,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');try{localStorage.setItem('treaty:fs',fs)}catch(e){}}
 let LS=0,LH=2.15;try{const a=localStorage.getItem('treaty:ls'),b=localStorage.getItem('treaty:lh');if(a!==null)LS=+a;if(b!==null)LH=+b}catch(e){}
