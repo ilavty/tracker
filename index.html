@@ -1524,6 +1524,35 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             document.getElementById("cycle-settings-modal").style.display = "flex";
         }
 
+        function remapTopicIdx(oldN, newN) {
+            const n = oldN.length, m = newN.length;
+            const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+            for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = oldN[i] === newN[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+            const first = new Array(n).fill(null), last = new Array(n).fill(null), from = new Array(m).fill(null);
+            let i = 0, j = 0;
+            const gap = (i1, j1) => {
+                const ng = j1 - j, og = i1 - i;
+                for (let k = 0; k < og; k++) {
+                    if (ng <= 0) continue;
+                    if (ng === og) { first[i + k] = last[i + k] = j + k; from[j + k] = i + k; }
+                    else { first[i + k] = j; last[i + k] = j1 - 1; }
+                }
+            };
+            while (i < n && j < m) {
+                if (oldN[i] === newN[j]) { first[i] = last[i] = j; from[j] = i; i++; j++; }
+                else {
+                    // 다음 일치 지점 찾기
+                    let ei = i, ej = j; 
+                    let bi = -1, bj = -1;
+                    for (let a = i; a < n && bi < 0; a++) for (let b = j; b < m; b++) if (oldN[a] === newN[b] && L[a][b] === L[i][j]) { bi = a; bj = b; break; }
+                    if (bi < 0) { bi = n; bj = m; }
+                    gap(bi, bj); i = bi; j = bj;
+                }
+            }
+            if (i < n || j < m) gap(n, m);
+            return { first, last, from };
+        }
+
         function saveCycleSettings() {
             pushUndoState();
             let cIdx = parseInt(document.getElementById("cycle-settings-cidx").value);
@@ -1536,7 +1565,25 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             let oldCats = toArray(cycle.cats);
             cycle.cats = Object.keys(newCats).map(catName => {
                 let oldCat = oldCats.find(c => c.name === catName);
-                return { name: catName, topics: newCats[catName].map(t => ({ id: Math.random(), name: t })), sessions: oldCat ? oldCat.sessions : [{ id: Date.now(), bars: [] }] };
+                if (!oldCat) return { name: catName, topics: newCats[catName].map(t => ({ id: Math.random(), name: t })), sessions: [{ id: Date.now(), bars: [] }] };
+                // 주제를 자르거나 합치거나 지워도 막대(날짜)가 제자리를 찾도록 옛 주제 번호 → 새 주제 번호로 옮김
+                let oldT = toArray(oldCat.topics), newNames = newCats[catName];
+                let mp = remapTopicIdx(oldT.map(t => t.name), newNames);
+                let sess = toArray(oldCat.sessions).map(se => {
+                    let bars = [];
+                    toArray(se.bars).forEach(b => {
+                        let ns = -1, ne = -1;
+                        for (let i = b.start; i <= b.end; i++) if (mp.first[i] != null) { ns = mp.first[i]; break; }
+                        for (let i = b.end; i >= b.start; i--) if (mp.last[i] != null) { ne = mp.last[i]; break; }
+                        if (ns < 0 || ne < 0) return;
+                        bars.push(Object.assign({}, b, { start: ns, end: Math.max(ns, ne) }));
+                    });
+                    return Object.assign({}, se, { bars });
+                });
+                if (!sess.length) sess = [{ id: Date.now(), bars: [] }];
+                let used = {};
+                let topics = newNames.map((t, j) => { let oi = mp.from[j]; let id = (oi != null && oldT[oi] && oldT[oi].id != null) ? oldT[oi].id : Math.random(); return { id, name: t }; });
+                return { name: catName, topics, sessions: sess };
             });
             renderTrackerCycles(); saveDataToFirebase(); closeAllModals();
         }
