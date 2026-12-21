@@ -38,6 +38,11 @@ body.notoc #toc{display:none}
 #tpage a{display:block;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:.84rem;line-height:1.35;cursor:pointer}#tpage a:hover{background:var(--sky2)}
 #tpage a b{font-weight:500;margin-right:6px}#tpage a small{color:#8a8279;font-size:.92em}#tpage a.m{border-color:var(--sky)}#tpage a .st{color:#e0a800;margin-left:4px}
 #tpage .sec{margin:10px 0 4px;font-size:.8rem;color:#8a8279}
+#tbar{display:flex;align-items:center;gap:12px;padding:7px 16px;background:#fff;border-bottom:1px solid var(--line);flex:none}
+#tName{font-weight:600;font-size:.98rem;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tStars span{cursor:pointer;font-size:1.15rem;color:#e0a800;padding:0 2px}#tRd{margin-left:auto;font-size:.78rem;color:#8a8279;white-space:nowrap}
+#sbar{position:absolute;right:0;top:6px;bottom:6px;width:22px;z-index:25;touch-action:none}#sbar.off{display:none}
+#sthumb{position:absolute;right:4px;width:8px;border-radius:6px;background:#b79b83;opacity:.7;touch-action:none}#sbar:hover #sthumb,#sbar.drag #sthumb{opacity:1;background:var(--brown)}
 #main{flex:1;overflow-y:auto;padding:22px 18px 120px;-webkit-overflow-scrolling:touch}
 #doc{max-width:760px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:30px 34px 40px;box-shadow:0 2px 14px rgba(60,40,20,.06);font-size:var(--fs);line-height:var(--lh);letter-spacing:var(--ls);text-align:left}
 #doc .p,#doc .pre{text-align:left}
@@ -111,11 +116,12 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 <header>
   <button class="btn" id="bToc" title="목차">목차</button>
   <button class="btn" id="bTp">조약 목차</button>
-  <select id="selTreaty"></select>
+  <select id="selTreaty" style="display:none"></select>
   <div class="seg" id="segMode"><button data-m="solve" class="on">풀기</button><button data-m="edit">편집</button><button data-m="text">글수정</button></div>
   <select id="selCh"></select>
   <select id="selBm" style="display:none"></select>
   <div class="seg" id="segTool" style="display:none"><button data-t="blank" class="on">빈칸</button><button data-t="ul">밑줄</button></div>
+  <button class="btn on" id="bUlPen" title="풀 때 드래그하면 밑줄">밑줄</button>
   <button class="btn" id="bAll">정답 모두</button>
   <button class="btn" id="bWrong">틀린 것만</button>
   <span class="sp"></span>
@@ -127,10 +133,12 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <div id="typo"><div class="r"><span>자간</span><button class="btn" data-ty="ls-">−</button><b id="vLs"></b><button class="btn" data-ty="ls+">+</button></div><div class="r"><span>행간</span><button class="btn" data-ty="lh-">−</button><b id="vLh"></b><button class="btn" data-ty="lh+">+</button></div></div>
   <div id="menu"><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
 </header>
+<div id="tbar"><span id="tName"></span><span id="tStars"></span><span id="tRd"></span></div>
 <div id="body">
   <nav id="toc"></nav>
   <div id="main"><div id="doc"></div></div>
   <div id="tpage"></div>
+  <div id="sbar"><div id="sthumb"></div></div>
 </div>
 </div>
 <div id="fab"><button id="bMake">빈칸 만들기</button></div>
@@ -201,6 +209,25 @@ let READS={};try{READS=JSON.parse(localStorage.getItem('treaty:reads')||'{}')}ca
 function saveReads(){try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){}if(fdb)try{fdb.ref('treaty_reads').set(READS)}catch(e){}}
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map((d,i)=>`<span class="rd"><b>${i+1}회독</b><input type="date" value="${esc(d)}" data-ri="${i}"><i data-rx="${i}">×</i></span>`).join('')}<button class="nbtn" id="bRead">+ 회독</button></div>`}
+(function(){
+  const M=$('#main'),B=$('#sbar'),Th=$('#sthumb');
+  function upd(){const ch=M.clientHeight,sh=M.scrollHeight,h=B.clientHeight;if(sh<=ch+2){B.classList.add('off');return}B.classList.remove('off');
+    const th=Math.max(44,h*ch/sh),top=(M.scrollTop/(sh-ch))*(h-th);Th.style.height=th+'px';Th.style.top=top+'px'}
+  M.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);
+  try{new ResizeObserver(upd).observe($('#doc'))}catch(e){}
+  let drag=null;
+  B.addEventListener('pointerdown',e=>{B.setPointerCapture(e.pointerId);const r=Th.getBoundingClientRect();const onThumb=e.clientY>=r.top&&e.clientY<=r.bottom;drag={y:e.clientY,st:M.scrollTop,off:onThumb?0:1};B.classList.add('drag');
+    if(!onThumb){move(e.clientY-r.height/2,true)}e.preventDefault()});
+  function move(y,abs){const h=B.clientHeight,th=Th.offsetHeight,sh=M.scrollHeight,ch=M.clientHeight;
+    if(abs){const top=Math.max(0,Math.min(h-th,y-B.getBoundingClientRect().top));M.scrollTop=top/(h-th)*(sh-ch);drag.y=y;drag.st=M.scrollTop;return}
+    M.scrollTop=drag.st+(y-drag.y)*(sh-ch)/(h-th)}
+  B.addEventListener('pointermove',e=>{if(drag)move(e.clientY)});
+  const end=()=>{drag=null;B.classList.remove('drag')};B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
+  window.__sbUpd=upd;setTimeout(upd,300);
+})();
+function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
+$('#tName').addEventListener('click',()=>$('#bTp').click());
+$('#tStars').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b)return;const v=+b.dataset.ts;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties()});
 function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(`<span><b>한국</b> ${f.kr?esc(f.kr):'<span style="color:#b3aaa0">정보 없음</span>'}</span>`);const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${readsHtml()}${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
 function parseSegs(text){const segs=[];let last=0,m;BLK.lastIndex=0;
   const plainPart=t=>{let l=0,mm;const U=/\{\{(.*?)\}\}/g;while((mm=U.exec(t))){if(mm.index>l)segs.push({s:t.slice(l,mm.index),b:0});segs.push({s:mm[1],b:0,u:1});l=mm.index+mm[0].length}if(l<t.length)segs.push({s:t.slice(l),b:0})};
@@ -246,6 +273,7 @@ function render(keepScroll){
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
+  updTbar();
   $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
@@ -312,7 +340,7 @@ $('#doc').addEventListener('click',e=>{
   const okb=e.target.closest('.ok');
   if(okb){okb.closest('.p').querySelectorAll('.bk.fl').forEach(b=>{delete ST.wrong[b.dataset.k]});saveST();render(true);return}
   const ulx=e.target.closest('.sg.ul');
-  if(ulx&&mode==='edit'&&tool==='ul'){const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;const pe=paraEl(ulx);if(pe){const st=+ulx.dataset.s,len=ulx.textContent.length,key=pe.dataset.k;applyMask(key,defOf(key),(plain,mask,ul)=>{for(let i=st;i<st+len;i++)ul[i]=0})}return}
+  if(ulx&&((mode==='edit'&&tool==='ul')||(mode==='solve'&&ulPen))){const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;const pe=paraEl(ulx);if(pe){const st=+ulx.dataset.s,len=ulx.textContent.length,key=pe.dataset.k;applyMask(key,defOf(key),(plain,mask,ul)=>{for(let i=st;i<st+len;i++)ul[i]=0})}return}
   const b=e.target.closest('.bk');
   if(!b)return;
   if(mode==='edit'){
@@ -371,10 +399,10 @@ function openTx(pe){
     else if(k==='rs'){delete ST.edits[key];saveST();render(true)}else render(true)});
 }
 let tool='blank';
-function makeBlank(){
+function makeBlank(forceUl){
   const info=curSelInfo();if(!info){toast('먼저 빈칸으로 만들 글자를 드래그해 줘');return}
   const key=info.pe.dataset.k;
-  if(tool==='ul'){applyMask(key,defOf(key),(plain,mask,ul)=>{let all=true;for(let i=info.s;i<info.e;i++)if(!mask[i]&&!ul[i]&&!/\s/.test(plain[i]))all=false;for(let i=info.s;i<info.e;i++)if(!mask[i])ul[i]=all?0:1});getSelection().removeAllRanges();updateFab();return}
+  if(forceUl||tool==='ul'){applyMask(key,defOf(key),(plain,mask,ul)=>{let all=true;for(let i=info.s;i<info.e;i++)if(!mask[i]&&!ul[i]&&!/\s/.test(plain[i]))all=false;for(let i=info.s;i<info.e;i++)if(!mask[i])ul[i]=all?0:1});getSelection().removeAllRanges();updateFab();return}
   applyMask(key,defOf(key),(plain,mask)=>{for(let i=info.s;i<info.e;i++)mask[i]=1});
   getSelection().removeAllRanges();updateFab();
 }
@@ -385,15 +413,19 @@ function removeBlank(b){
 function updateFab(){const on=mode==='edit'&&!!curSelInfo();$('#fab').classList.toggle('on',on)}
 document.addEventListener('selectionchange',()=>{if(mode==='edit')updateFab()});
 $('#bMake').addEventListener('click',makeBlank);
-let abT=null;function autoBlank(d){clearTimeout(abT);abT=setTimeout(()=>{if(mode==='edit'&&curSelInfo())makeBlank()},d)}
-$('#doc').addEventListener('pointerup',()=>{if(mode==='edit')autoBlank(180)});
-document.addEventListener('selectionchange',()=>{if(mode==='edit'&&curSelInfo())autoBlank(900)});
+let ulPen=true;try{ulPen=localStorage.getItem('treaty:ulpen')!=='0'}catch(e){}
+const penOn=()=>mode==='edit'||(mode==='solve'&&ulPen);
+let abT=null;function autoBlank(d){clearTimeout(abT);abT=setTimeout(()=>{if(!penOn()||!curSelInfo())return;makeBlank(mode==='solve')},d)}
+$('#bUlPen').classList.toggle('on',ulPen);
+$('#bUlPen').addEventListener('click',()=>{ulPen=!ulPen;$('#bUlPen').classList.toggle('on',ulPen);try{localStorage.setItem('treaty:ulpen',ulPen?'1':'0')}catch(e){}});
+$('#doc').addEventListener('pointerup',()=>{if(penOn())autoBlank(180)});
+document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBlank(900)});
 /* 애플펜슬: 사파리는 펜슬 드래그를 스크롤로 처리하므로 직접 선택 범위를 만든다 (손가락은 그대로 스크롤) */
 (function(){
   let st=null;
   const caret=(x,y)=>{let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){r=document.createRange();r.setStart(p.offsetNode,p.offset)}}return r&&r.startContainer?{n:r.startContainer,o:r.startOffset}:null};
   const D=$('#doc');
-  D.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(mode!=='edit'||!t||t.touchType!=='stylus'){st=null;return}st={x:t.clientX,y:t.clientY,a:caret(t.clientX,t.clientY),mv:false}},{passive:true});
+  D.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(!penOn()||!t||t.touchType!=='stylus'){st=null;return}st={x:t.clientX,y:t.clientY,a:caret(t.clientX,t.clientY),mv:false}},{passive:true});
   D.addEventListener('touchmove',e=>{if(!st||!st.a)return;const t=e.changedTouches[0];if(!t||t.touchType!=='stylus')return;
     if(!st.mv&&Math.hypot(t.clientX-st.x,t.clientY-st.y)<6)return;st.mv=true;e.preventDefault();
     const c=caret(t.clientX,t.clientY);if(!c)return;try{getSelection().setBaseAndExtent(st.a.n,st.a.o,c.n,c.o)}catch(x){}},{passive:false});
@@ -403,7 +435,7 @@ document.addEventListener('selectionchange',()=>{if(mode==='edit'&&curSelInfo())
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
 /* ---------- 헤더 동작 ---------- */
-$('#segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#segMode button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('edit',mode==='edit'||mode==='text');document.body.classList.toggle('txm',mode==='text');$('#segTool').style.display=mode==='edit'?'':'none';$('#bAll').style.display=$('#bWrong').style.display=(mode!=='solve')?'none':'';getSelection().removeAllRanges();updateFab();render(true)});
+$('#segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#segMode button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('edit',mode==='edit'||mode==='text');document.body.classList.toggle('txm',mode==='text');$('#segTool').style.display=mode==='edit'?'':'none';$('#bUlPen').style.display=mode==='solve'?'':'none';$('#bAll').style.display=$('#bWrong').style.display=(mode!=='solve')?'none':'';getSelection().removeAllRanges();updateFab();render(true)});
 $('#segTool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;$$('#segTool button').forEach(x=>x.classList.toggle('on',x===b));$('#bMake').textContent=tool==='ul'?'밑줄 긋기':'빈칸 만들기'});
 $('#bAll').addEventListener('click',()=>{
   const bks=$$('#doc .bk');const anyHidden=bks.some(b=>!shown.has(b.dataset.k));
