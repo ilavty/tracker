@@ -31,6 +31,7 @@ select{border:1.5px solid var(--line);background:#fff;border-radius:999px;paddin
 #toc a{display:block;padding:7px 10px;border-radius:9px;font-size:.84rem;font-weight:400;color:#8a8279;cursor:pointer;line-height:1.35}
 #toc a:hover,#toc a.on{background:var(--sky2);color:var(--ink)}
 body.notoc #toc{display:none}
+#toc .tt{display:flex;gap:4px;margin:0 0 8px}#toc .tt button{flex:1;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 0;font-size:.8rem;cursor:pointer}#toc .tt button.on{background:var(--ink);border-color:var(--ink);color:#fff}#toc a small{color:#a79d92}
 #tpage{display:none;position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:18px 22px 60px}body.tp #tpage{display:block}
 #tpage h4{margin:22px 0 8px;font-weight:500;font-size:.95rem;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:5px}#tpage h4:first-child{margin-top:0}
 #tpage .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
@@ -226,7 +227,7 @@ function render(keepScroll){
   if(keepScroll)main.scrollTop=sc;
   buildToc();updBm();
 }
-function updBm(){const l=T.blocks.filter(b=>b.t==='art'&&(ST.bm||{})[b.n]);const e=$('#selBm');e.style.display=l.length?'':'none';e.innerHTML='<option value="">★ 북마크 '+l.length+'</option>'+l.map(b=>`<option value="${b.n}">${esc(LAB(b))} ${esc(b.ti||'')}</option>`).join('')}
+function updBm(){const l=T.blocks.filter(b=>b.t==='art'&&(ST.bm||{})[b.n]);const e=$('#selBm');e.style.display='none';e.innerHTML='<option value="">★ 북마크 '+l.length+'</option>'+l.map(b=>`<option value="${b.n}">${esc(LAB(b))} ${esc(b.ti||'')}</option>`).join('')}
 $('#selBm').addEventListener('change',e=>{const n=e.target.value;if(!n)return;if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}const t=document.getElementById('a'+n);if(t)t.scrollIntoView({block:'start'});e.target.value=''});
 function bkey(pkey,ans,occ,peek){const base=pkey+'|'+ans;const n=occ[base]||0;if(!peek)occ[base]=n+1;return base+'#'+n}
 function segHtml(segs,pkey,occ){
@@ -247,11 +248,20 @@ function buildTp(){
 }
 $('#bTp').addEventListener('click',()=>{const on=!document.body.classList.contains('tp');document.body.classList.toggle('tp',on);$('#bTp').classList.toggle('on',on);if(on){buildTp();$('#tpage').scrollTop=0}});
 $('#tpage').addEventListener('click',e=>{const a=e.target.closest('[data-tp]');if(!a)return;document.body.classList.remove('tp');$('#bTp').classList.remove('on');$('#selTreaty').value=a.dataset.tp;openTreaty(a.dataset.tp)});
+let tocTab='toc';
 function buildToc(){
-  const t=[`<a data-c="all" class="${chFilter==='all'?'on':''}">전체</a>`];
-  T.blocks.forEach(b=>{if(b.t==='pre')t.push(`<a data-c="서문" class="${chFilter==='서문'?'on':''}">서문</a>`);if(b.t==='ch')t.push(`<a data-c="${esc(b.text)}" class="${chFilter===b.text?'on':''}">${esc(b.text)}</a>`)});
-  $('#toc').innerHTML=t.join('');
+  const tabs=`<div class="tt"><button data-tt="toc" class="${tocTab==='toc'?'on':''}">목차</button><button data-tt="bm" class="${tocTab==='bm'?'on':''}">북마크</button></div>`;
+  let t=[];
+  if(tocTab==='bm'){
+    const l=T.blocks.filter(b=>b.t==='art'&&(ST.bm||{})[b.n]);
+    t=l.length?l.map(b=>`<a data-bj="${b.n}">${esc(LAB(b))}${b.ti?` <small>${esc(b.ti)}</small>`:''}</a>`):['<div class="emp"></div>'];
+  }else{
+    t=[`<a data-c="all" class="${chFilter==='all'?'on':''}">전체</a>`];
+    T.blocks.forEach(b=>{if(b.t==='pre')t.push(`<a data-c="서문" class="${chFilter==='서문'?'on':''}">서문</a>`);if(b.t==='ch')t.push(`<a data-c="${esc(b.text)}" class="${chFilter===b.text?'on':''}">${esc(b.text)}</a>`)});
+  }
+  $('#toc').innerHTML=tabs+t.join('');
 }
+
 
 /* ---------- 풀기: 빈칸 누르기 ---------- */
 $('#doc').addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.ri;if(i===undefined||!e.target.value)return;READS[T.id][+i]=e.target.value;saveReads();fillTreaties()});
@@ -358,7 +368,11 @@ $('#bAll').addEventListener('click',()=>{
 });
 $('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;$('#bWrong').classList.toggle('on',wrongOnly);shown.clear();$('#main').scrollTop=0;render()});
 $('#bToc').addEventListener('click',()=>document.body.classList.toggle('notoc'));
-$('#toc').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;chFilter=a.dataset.c;$('#selCh').value=chFilter;$('#main').scrollTop=0;render();if(innerWidth<=760)document.body.classList.add('notoc')});
+$('#toc').addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tt]');if(tb){tocTab=tb.dataset.tt;buildToc();return}
+  const bj=e.target.closest('[data-bj]');
+  if(bj){if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}const t=document.getElementById('a'+bj.dataset.bj);if(t)t.scrollIntoView({block:'start'});if(innerWidth<=760)document.body.classList.add('notoc');return}
+  const a=e.target.closest('a');if(!a)return;chFilter=a.dataset.c;$('#selCh').value=chFilter;$('#main').scrollTop=0;render();if(innerWidth<=760)document.body.classList.add('notoc')});
 $('#selCh').addEventListener('change',e=>{chFilter=e.target.value;$('#main').scrollTop=0;render()});
 function setFs(d){fs=Math.max(13,Math.min(28,fs+d));document.documentElement.style.setProperty('--fs',fs+'px');try{localStorage.setItem('treaty:fs',fs)}catch(e){}}
 $('#bMinus').addEventListener('click',()=>setFs(-1));$('#bPlus').addEventListener('click',()=>setFs(1));
