@@ -39,7 +39,7 @@ body.notoc #toc{display:none}
 .art{margin:.7em 0 .3em;padding:.2em 0}
 .at{font-weight:600;font-size:.95em;color:var(--brown);cursor:pointer;line-height:1.7;user-select:none;-webkit-user-select:none}
 .bm{margin-left:8px;color:#c9bfb2;font-size:1.05em;cursor:pointer;font-weight:400}.bm.on{color:var(--sky,#5aa9e6)}
-.front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
+.front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.reads{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.reads .rd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;background:#fff}.reads input[type=date]{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:8.2em}.reads i{font-style:normal;cursor:pointer;color:#b3aaa0;padding:0 4px}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
 .at small{font-weight:500;color:#b3aaa0;margin-left:6px;font-size:.78em}
 .p{padding-left:0;text-indent:0;margin:0}
 .p.l1{padding-left:1.6em}
@@ -166,7 +166,11 @@ const BLK=/\[\[(.*?)\]\]/g;
 const LAB=b=>b.lab!=null?b.lab:'제'+b.n+'조';
 let STARS={};try{STARS=JSON.parse(localStorage.getItem('treaty:stars')||'{}')}catch(e){}
 function saveStars(){try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){}if(fdb)try{fdb.ref('treaty_stars').set(STARS)}catch(e){}}
-function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(`<span><b>한국</b> ${f.kr?esc(f.kr):'<span style="color:#b3aaa0">정보 없음</span>'}</span>`);const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
+let READS={};try{READS=JSON.parse(localStorage.getItem('treaty:reads')||'{}')}catch(e){}
+function saveReads(){try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){}if(fdb)try{fdb.ref('treaty_reads').set(READS)}catch(e){}}
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map((d,i)=>`<span class="rd"><b>${i+1}회독</b><input type="date" value="${esc(d)}" data-ri="${i}"><i data-rx="${i}">×</i></span>`).join('')}<button class="nbtn" id="bRead">+ 회독</button></div>`}
+function frontHtml(){const f=T.front||{};const rows=[];if(f.adopt)rows.push(`<span><b>채택</b> ${esc(f.adopt)}</span>`);if(f.force)rows.push(`<span><b>발효</b> ${esc(f.force)}</span>`);rows.push(`<span><b>한국</b> ${f.kr?esc(f.kr):'<span style="color:#b3aaa0">정보 없음</span>'}</span>`);const st=STARS[T.id]||0;const stars=`<span class="stars">${[1,2,3].map(i=>`<span data-st="${i}" class="${i<=st?'on':''}">★</span>`).join('')}</span>`;return `<div class="front"><div class="row2">${rows.join('')}${stars}${T.note?'<button class="nbtn" id="bNote">첨언</button>':''}</div>${readsHtml()}${T.note?`<div class="note" id="noteBox">${esc(T.note)}</div>`:''}${T.noplain?'<div class="warn">일반본 없이 빈칸본만 있어서 밑줄이 그대로 보여요</div>':''}${T.warn?`<div class="warn">${esc(T.warn)}</div>`:''}</div>`}
 function parseSegs(text){const segs=[];let last=0,m;BLK.lastIndex=0;while((m=BLK.exec(text))){if(m.index>last)segs.push({s:text.slice(last,m.index),b:0});segs.push({s:m[1],b:1});last=m.index+m[0].length}if(last<text.length)segs.push({s:text.slice(last),b:0});return segs}
 function plainOf(text){return text.replace(BLK,'$1')}
 function paraText(key,def){return ST.edits[key]!=null?ST.edits[key]:def}
@@ -237,11 +241,15 @@ function buildToc(){
 }
 
 /* ---------- 풀기: 빈칸 누르기 ---------- */
+$('#doc').addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.ri;if(i===undefined||!e.target.value)return;READS[T.id][+i]=e.target.value;saveReads();fillTreaties()});
 $('#doc').addEventListener('click',e=>{
   const bm=e.target.closest('.bm');
   if(bm){const n=bm.dataset.bm;ST.bm=ST.bm||{};if(ST.bm[n])delete ST.bm[n];else ST.bm[n]=1;saveST();render(true);return}
   const stb=e.target.closest('.stars span');
   if(stb){const v=+stb.dataset.st;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties();return}
+  if(e.target.closest('#bRead')){(READS[T.id]=READS[T.id]||[]).push(todayStr());saveReads();render(true);fillTreaties();return}
+  const rx=e.target.closest('[data-rx]');
+  if(rx){READS[T.id].splice(+rx.dataset.rx,1);if(!READS[T.id].length)delete READS[T.id];saveReads();render(true);fillTreaties();return}
   if(e.target.closest('#bNote')){$('#noteBox').classList.toggle('on');e.target.closest('#bNote').classList.toggle('on');return}
   const at=e.target.closest('.at');
   if(at&&mode==='solve'){ // 조 제목 누르면 그 조 전체 가리기/보기
@@ -331,7 +339,7 @@ $('#mReset').addEventListener('click',()=>{if(!confirm('이 조약의 빈칸을 
 $('#mClear').addEventListener('click',()=>{if(!confirm('이 조약의 빈칸을 전부 지울까? (편집 모드에서 새로 만들 수 있어)'))return;allParas().forEach(P=>{const t=paraText(P.key,P.def);const pl=plainOf(t);if(pl!==P.def.replace(BLK,'$1')||t!==pl)ST.edits[P.key]=pl;});saveST();render(true)});
 $('#mWrong').addEventListener('click',()=>{ST.wrong={};saveST();render(true)});
 
-function fillTreaties(){const cur=$('#selTreaty').value;const gs=[];INDEX.forEach(x=>{let g=gs.find(y=>y.n===(x.group||''));if(!g){g={n:x.group||'',l:[]};gs.push(g)}g.l.push(x)});$('#selTreaty').innerHTML=gs.map(g=>`<optgroup label="${esc(g.n)}">${g.l.map(x=>`<option value="${x.id}">${'★'.repeat(STARS[x.id]||0)}${STARS[x.id]?' ':''}${esc(x.title)}</option>`).join('')}</optgroup>`).join('');if(cur)$('#selTreaty').value=cur}
+function fillTreaties(){const cur=$('#selTreaty').value;const gs=[];INDEX.forEach(x=>{let g=gs.find(y=>y.n===(x.group||''));if(!g){g={n:x.group||'',l:[]};gs.push(g)}g.l.push(x)});$('#selTreaty').innerHTML=gs.map(g=>`<optgroup label="${esc(g.n)}">${g.l.map(x=>`<option value="${x.id}">${'★'.repeat(STARS[x.id]||0)}${STARS[x.id]?' ':''}${esc(x.title)}${(READS[x.id]||[]).length?' · '+READS[x.id].length+'회독':''}</option>`).join('')}</optgroup>`).join('');if(cur)$('#selTreaty').value=cur}
 function fillSelectors(){
   const chs=T.blocks.filter(b=>b.t==='ch'||b.t==='pre');
   $('#selCh').innerHTML='<option value="all">전체</option>'+chs.map(b=>`<option value="${b.t==='pre'?'서문':esc(b.text)}">${b.t==='pre'?'서문':esc(b.text)}</option>`).join('');
@@ -498,6 +506,7 @@ $('#vPrint').addEventListener('click',()=>{
     let last=null;try{last=localStorage.getItem('treaty:last')}catch(e){}
     const id=INDEX.some(x=>x.id===last)?last:INDEX[0].id;$('#selTreaty').value=id;
     if(fdb)try{fdb.ref('treaty_stars').once('value').then(sn=>{const v=sn.val();if(v){STARS=Object.assign({},v,STARS);try{localStorage.setItem('treaty:stars',JSON.stringify(STARS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c}}).catch(()=>{})}catch(e){}
+    if(fdb)try{fdb.ref('treaty_reads').once('value').then(sn=>{const v=sn.val();if(v){Object.keys(v).forEach(k=>{const r=Array.isArray(v[k])?v[k]:Object.values(v[k]);READS[k]=[...new Set([...(READS[k]||[]),...r])].sort()});try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c}}).catch(()=>{})}catch(e){}
     await openTreaty(id);
     if(innerWidth>760)document.body.classList.remove('notoc');
   }catch(e){$('#doc').innerHTML='<div class="empty">불러오지 못했어요</div>';console.error(e)}
