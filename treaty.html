@@ -31,6 +31,12 @@ select{border:1.5px solid var(--line);background:#fff;border-radius:999px;paddin
 #toc a{display:block;padding:7px 10px;border-radius:9px;font-size:.84rem;font-weight:400;color:#8a8279;cursor:pointer;line-height:1.35}
 #toc a:hover,#toc a.on{background:var(--sky2);color:var(--ink)}
 body.notoc #toc{display:none}
+#tpage{display:none;position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:18px 22px 60px}body.tp #tpage{display:block}
+#tpage h4{margin:22px 0 8px;font-weight:500;font-size:.95rem;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:5px}#tpage h4:first-child{margin-top:0}
+#tpage .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+#tpage a{display:block;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:.84rem;line-height:1.35;cursor:pointer}#tpage a:hover{background:var(--sky2)}
+#tpage a b{font-weight:500;margin-right:6px}#tpage a small{color:#8a8279;font-size:.92em}#tpage a.m{border-color:var(--sky)}#tpage a .st{color:#e0a800;margin-left:4px}
+#tpage .sec{margin:10px 0 4px;font-size:.8rem;color:#8a8279}
 #main{flex:1;overflow-y:auto;padding:22px 18px 120px;-webkit-overflow-scrolling:touch}
 #doc{max-width:760px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:30px 34px 40px;box-shadow:0 2px 14px rgba(60,40,20,.06);font-size:var(--fs);line-height:2.15}
 .ch{font-size:1.1em;font-weight:600;margin:1.6em 0 .4em;padding-bottom:.25em;border-bottom:2px solid var(--ink);line-height:1.5}
@@ -98,6 +104,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 <div id="app">
 <header>
   <button class="btn" id="bToc" title="목차">목차</button>
+  <button class="btn" id="bTp">조문 목차</button>
   <select id="selTreaty"></select>
   <div class="seg" id="segMode"><button data-m="solve" class="on">풀기</button><button data-m="edit">편집</button></div>
   <select id="selCh"></select>
@@ -115,9 +122,9 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 <div id="body">
   <nav id="toc"></nav>
   <div id="main"><div id="doc"></div></div>
+  <div id="tpage"></div>
 </div>
 </div>
-<button class="btn" id="fsx">전체화면 끄기</button>
 <div id="fab"><button id="bMake">빈칸 만들기</button></div>
 <div id="prev"><div class="pbar"><button class="btn" id="vBack">← 설정</button><span class="sp"></span><button class="btn" id="vClose">닫기</button><button class="btn" id="vSave" style="display:none">PDF 파일 저장</button><button class="btn sky" id="vGn">굿노트용 PDF 만들기</button><button class="btn on" id="vPrint">인쇄 / PDF 저장</button></div><iframe id="pf"></iframe></div>
 <div id="toast"></div>
@@ -234,6 +241,21 @@ function segHtml(segs,pkey,occ){
   });
   return out;
 }
+function buildTp(){
+  let h='',open=false;const bm=ST.bm||{};
+  const close=()=>{if(open)h+='</div>';open=false};
+  const g=()=>{if(!open){h+='<div class="g">';open=true}};
+  T.blocks.forEach(b=>{
+    if(b.t==='pre'){close();h+='<h4>서문</h4>';h+='<div class="g"><a data-tp="pre"><b>서문</b></a></div>'}
+    else if(b.t==='ch'){close();h+=`<h4>${esc(b.text)}</h4>`}
+    else if(b.t==='sec'){close();h+=`<div class="sec">${esc(b.text)}</div>`}
+    else if(b.t==='art'){g();h+=`<a data-tp="${b.n}" class="${bm[b.n]?'m':''}"><b>${esc(LAB(b))}</b>${b.ti?`<small>${esc(b.ti)}</small>`:''}${bm[b.n]?'<span class="st">★</span>':''}</a>`}
+  });close();$('#tpage').innerHTML=h;
+}
+$('#bTp').addEventListener('click',()=>{const on=!document.body.classList.contains('tp');document.body.classList.toggle('tp',on);$('#bTp').classList.toggle('on',on);if(on){buildTp();$('#tpage').scrollTop=0}});
+$('#tpage').addEventListener('click',e=>{const a=e.target.closest('[data-tp]');if(!a)return;document.body.classList.remove('tp');$('#bTp').classList.remove('on');if(chFilter!=='all'){chFilter='all';$('#selCh').value='all';render()}
+  if(a.dataset.tp==='pre'){$('#main').scrollTop=0;return}
+  const t=document.getElementById('a'+a.dataset.tp);if(t)t.scrollIntoView({block:'start'})});
 function buildToc(){
   const t=[`<a data-c="all" class="${chFilter==='all'?'on':''}">전체</a>`];
   T.blocks.forEach(b=>{if(b.t==='pre')t.push(`<a data-c="서문" class="${chFilter==='서문'?'on':''}">서문</a>`);if(b.t==='ch')t.push(`<a data-c="${esc(b.text)}" class="${chFilter===b.text?'on':''}">${esc(b.text)}</a>`)});
@@ -318,6 +340,9 @@ function removeBlank(b){
 function updateFab(){const on=mode==='edit'&&!!curSelInfo();$('#fab').classList.toggle('on',on)}
 document.addEventListener('selectionchange',()=>{if(mode==='edit')updateFab()});
 $('#bMake').addEventListener('click',makeBlank);
+let abT=null;function autoBlank(d){clearTimeout(abT);abT=setTimeout(()=>{if(mode==='edit'&&curSelInfo())makeBlank()},d)}
+$('#doc').addEventListener('pointerup',()=>{if(mode==='edit')autoBlank(180)});
+document.addEventListener('selectionchange',()=>{if(mode==='edit'&&curSelInfo())autoBlank(900)});
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
 /* ---------- 헤더 동작 ---------- */
@@ -352,7 +377,7 @@ async function openTreaty(id){
   fillSelectors();render();$('#main').scrollTop=0;
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
 }
-$('#selTreaty').addEventListener('change',e=>openTreaty(e.target.value));
+$('#selTreaty').addEventListener('change',e=>{document.body.classList.remove('tp');$('#bTp').classList.remove('on');openTreaty(e.target.value)});
 
 /* ---------- PDF (새 창 인쇄 → PDF로 저장) ---------- */
 let pFmt='a';
@@ -475,14 +500,15 @@ function gnSave(){if(!gnFile)return;const u=URL.createObjectURL(gnFile),a=docume
 $('#vSave').addEventListener('click',gnSave);
 /* 전체화면 */
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
+let fsOn=false;
 function fsToggle(){
+  fsOn=!fsOn;document.body.classList.toggle('fsmode',fsOn);$('#bFs').classList.toggle('on',fsOn);
+  if(window.parent!==window){try{parent.postMessage({type:'dbFull',on:fsOn},'*')}catch(e){}return}
   const de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;
-  if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
-  if(document.body.classList.contains('focus')){document.body.classList.remove('focus');return}
-  if(rq){try{const p=rq.call(de);if(p&&p.catch)p.catch(()=>document.body.classList.add('focus'));return}catch(e){}}
-  document.body.classList.add('focus');
+  if(fsOn){if(rq)try{const p=rq.call(de);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+  else if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
 }
-$('#bFs').addEventListener('click',fsToggle);$('#fsx').addEventListener('click',fsToggle);
+$('#bFs').addEventListener('click',fsToggle);
 $('#pGo').addEventListener('click',()=>{
   pOpt={fmtB:pFmt==='b',range:$('#pRange').value,pt:+$('#pFs').value||11};
   gnReset();
