@@ -55,6 +55,7 @@ body.notoc #toc{display:none}
 .ch:first-child{margin-top:0}
 .sec{font-size:.92em;font-weight:500;color:var(--brown);margin:1.1em 0 .1em}
 .art{margin:.7em 0 .3em;padding:.2em 0}
+.fold{display:inline-block;width:1.7em;text-align:center;color:#b3aaa0;cursor:pointer;font-size:.9em;margin-left:-.4em}.fold:hover{color:var(--brown)}.art.fd>p{display:none}
 .at{font-weight:600;font-size:.95em;color:var(--brown);cursor:pointer;line-height:1.7;user-select:none;-webkit-user-select:none}
 .bm{margin-left:8px;color:#c9bfb2;font-size:1.05em;cursor:pointer;font-weight:400}.bm.on{color:var(--sky,#5aa9e6)}
 .front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.reads{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.reads .rd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;background:#fff}.reads input[type=date]{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:8.2em}.reads i{font-style:normal;cursor:pointer;color:#b3aaa0;padding:0 4px}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
@@ -169,6 +170,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 let INDEX=[], T=null;            // 조약 목록, 현재 조약 데이터
 let ST={edits:{},wrong:{},t:0};  // 사용자 데이터(조약별)
 let mode='solve', chFilter='all', wrongOnly=false, fs=17;
+let FOLD=new Set();const saveFold=()=>{try{localStorage.setItem('treaty:fold:'+T.id,JSON.stringify([...FOLD]))}catch(e){}};
 const shown=new Set();          // 이번 화면에서 정답 펼친 빈칸 키
 const SKEY=id=>'treaty:'+id;
 try{fs=+localStorage.getItem('treaty:fs')||17}catch(e){}
@@ -299,7 +301,7 @@ function render(keepScroll){
       });
       if(wrongOnly&&!has)return;
       flush();
-      const lab=LAB(b),bmk=(ST.bm||{})[b.n];html+=`<div class="art" data-n="${b.n}"><div class="at" data-n="${b.n}" id="a${b.n}">${esc(lab)}${b.ti?`<small>${esc(b.ti)}</small>`:''}<span class="bm${bmk?' on':''}" data-bm="${b.n}">${bmk?'★':'☆'}</span></div>${inner}</div>`;
+      const lab=LAB(b),bmk=(ST.bm||{})[b.n],fd=FOLD.has(String(b.n));html+=`<div class="art${fd?' fd':''}" data-n="${b.n}"><div class="at" data-n="${b.n}" id="a${b.n}"><span class="fold" data-fold="${b.n}">${fd?'▸':'▾'}</span>${esc(lab)}${b.ti?`<small>${esc(b.ti)}</small>`:''}<span class="bm${bmk?' on':''}" data-bm="${b.n}">${bmk?'★':'☆'}</span></div>${inner}</div>`;
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
@@ -359,6 +361,8 @@ $('#doc').addEventListener('click',e=>{
   const rx=e.target.closest('[data-rx]');
   if(rx){READS[T.id].splice(+rx.dataset.rx,1);if(!READS[T.id].length)delete READS[T.id];saveReads();render(true);fillTreaties();return}
   if(e.target.closest('#bNote')){$('#noteBox').classList.toggle('on');e.target.closest('#bNote').classList.toggle('on');return}
+  const fb=e.target.closest('.fold');
+  if(fb){const n=fb.dataset.fold;if(FOLD.has(n))FOLD.delete(n);else FOLD.add(n);saveFold();render(true);return}
   if(mode==='text'){
     if(e.target.closest('.txed'))return;
     const pe=e.target.closest('.p,.pre');if(pe&&!pe.querySelector('.txed'))openTx(pe);return}
@@ -514,7 +518,7 @@ async function openTreaty(id){
   const it=INDEX.find(x=>x.id===id)||INDEX[0];if(!it)return;
   clearTimeout(svT);saveView();
   const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
-  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
+  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}FOLD=new Set();try{JSON.parse(localStorage.getItem('treaty:fold:'+T.id)||'[]').forEach(n=>FOLD.add(String(n)))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
   wrongOnly=!!vw.wo;$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
   fillSelectors();render();$('#main').scrollTop=vw.sc||0;if(window.__sbUpd)setTimeout(window.__sbUpd,50);
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
