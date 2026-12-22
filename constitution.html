@@ -1038,6 +1038,28 @@ try{const y=+localStorage.getItem(SK)||0;if(y)requestAnimationFrame(()=>{app.scr
 <script>
 const F={s:document.getElementById('fs'),q:document.getElementById('fq'),a:document.getElementById('fa'),g:document.getElementById('fg')};
 const src=k=>document.getElementById({s:'SRC_S',q:'SRC_Q',a:'SRC_A'}[k]).textContent.replace(/<\\\/script/g,'</script');
+/* 정리·조문 탭: 보이는 스크롤바 (드래그 가능) */
+function addSB(fr,pick){try{
+  const d=fr.contentDocument,w=fr.contentWindow;if(!d||!d.body||d.getElementById('xsb'))return;
+  const st=d.createElement('style');st.textContent='#xsb{position:fixed;right:0;top:6px;bottom:6px;width:22px;z-index:99999;touch-action:none}#xsb.off{display:none}#xth{position:absolute;right:4px;width:8px;border-radius:6px;background:#b79b83;opacity:.7;touch-action:none}#xsb:hover #xth,#xsb.drag #xth{opacity:1;background:#7a5232}';
+  d.head.appendChild(st);
+  const B=d.createElement('div');B.id='xsb';const Th=d.createElement('div');Th.id='xth';B.appendChild(Th);d.body.appendChild(B);
+  const M=()=>pick(d),ev=()=>M()===d.scrollingElement?w:M();
+  function upd(){const m=M();if(!m)return;const ch=m===d.scrollingElement?w.innerHeight:m.clientHeight,sh=m.scrollHeight,h=B.clientHeight;
+    if(sh<=ch+2){B.classList.add('off');return}B.classList.remove('off');const th=Math.max(44,h*ch/sh);Th.style.height=th+'px';Th.style.top=(m.scrollTop/(sh-ch))*(h-th)+'px'}
+  ev().addEventListener('scroll',upd,{passive:true});w.addEventListener('resize',upd);
+  try{new w.ResizeObserver(upd).observe(d.body)}catch(e){}
+  let drag=null;
+  function move(y,abs){const m=M(),ch=m===d.scrollingElement?w.innerHeight:m.clientHeight,sh=m.scrollHeight,h=B.clientHeight,th=Th.offsetHeight;
+    if(abs){const top=Math.max(0,Math.min(h-th,y-B.getBoundingClientRect().top-th/2));m.scrollTop=top/(h-th)*(sh-ch);drag.y=y;drag.st=m.scrollTop;return}
+    m.scrollTop=drag.st+(y-drag.y)*(sh-ch)/(h-th)}
+  B.addEventListener('pointerdown',e=>{B.setPointerCapture(e.pointerId);const r=Th.getBoundingClientRect(),on=e.clientY>=r.top&&e.clientY<=r.bottom;drag={y:e.clientY,st:M().scrollTop};B.classList.add('drag');if(!on)move(e.clientY,true);e.preventDefault()});
+  B.addEventListener('pointermove',e=>{if(drag)move(e.clientY)});
+  const end=()=>{drag=null;B.classList.remove('drag')};B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
+  setTimeout(upd,300);setTimeout(upd,1500);
+}catch(e){}}
+F.s.addEventListener('load',()=>addSB(F.s,d=>d.scrollingElement));
+F.a.addEventListener('load',()=>addSB(F.a,d=>d.getElementById('app')));
 function show(v){for(const k in F){if(k===v){if(k==='g'){if(!F[k].getAttribute('src'))F[k].src='constitution_gichul.html'}else if(!F[k].srcdoc)F[k].srcdoc=src(k)}F[k].classList.toggle('on',k===v)}
  document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));try{localStorage.setItem('hbView',v)}catch(e){}}
 document.querySelector('.sw').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
