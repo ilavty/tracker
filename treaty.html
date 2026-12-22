@@ -341,6 +341,7 @@ function render(keepScroll){
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
   updTbar();try{if(T)localStorage.setItem(skey(),JSON.stringify([...shown]))}catch(e){}
   $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
+  {const bs=document.querySelectorAll('#doc .bk');$('#bAll').classList.toggle('on',bs.length>0&&[...bs].every(b=>shown.has(b.dataset.k)))}
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
   allParas().forEach(P=>{parseSegs(paraText(P.key,P.def)).forEach(s=>{if(!s.b)return;tot++;const k=bkey(P.key,s.s,occ2,false);if(shown.has(k))sh++;if(ST.wrong[k])wr++})});
