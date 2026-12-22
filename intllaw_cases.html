@@ -222,6 +222,11 @@ window.makeCloud=function(path,key,getState,applyState){
 #ilc .cov .bk.open{cursor:pointer}
 #ilc .edt .bk{cursor:pointer;background:rgba(143,199,222,.3)}
 #ilc .edt .it>.t{cursor:text}
+#ilc .colm .it>.t{cursor:text}#ilc .colm [data-cs]{cursor:pointer}
+#ilc .colpen{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle}
+#ilc .colpen .cp{font:inherit;font-size:13px;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#ilc .colpen .cp.r[aria-pressed="true"]{background:var(--yes);border-color:var(--yes);color:#fff}
+#ilc .colpen .cp.b[aria-pressed="true"]{background:var(--no);border-color:var(--no);color:#fff}
 #ilc .dly h3{margin:0 0 4px}
 #ilc .dly .dn{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
 #ilc .dly .dc{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
@@ -379,17 +384,17 @@ function noteHTML(n,bk){
 const modal=$("#ilc-modal");
 function openM(html){modal.innerHTML=`<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}<button type="button" class="x" data-close="1" aria-label="닫기">×</button></div></div>`;modal.hidden=false;document.body.style.overflow="hidden"}
 function closeM(){const md=modal.querySelector(".md");if(md&&md._closeSub)md._closeSub();modal.hidden=true;modal.innerHTML="";document.body.style.overflow=""}
-const BLK={cov:false,edt:false};
+const BLK={cov:false,edt:false,col:false,pen:"r"};
 function show(id,keep){
-  const r=find(id);if(!r)return;
+  const r=find(id);if(!r)return;COLMAP=(store.col||{})[id]||null;
   const ov0=keep&&modal.querySelector('.md'),sc0=ov0?ov0.scrollTop:0,sc1=keep&&modal.querySelector('.ov')?modal.querySelector('.ov').scrollTop:0;
   openM(`<h3>${esc(r.name)}</h3>
     <div class="meta"><span><b>${esc(r.court)}</b></span><span>${esc(r.year)}</span><span>${esc(r.parties)}</span></div>
     <div>${r.cats.map(c=>`<span class="cat">${C[c]||c}</span>`).join("")}</div>
     ${kwOf(r.id).length?`<div class="mkw">${kwOf(r.id).map(x=>`<button type="button" data-kwgo="${esc(x)}" title="이 키워드 판례 모아보기">${esc(x)}</button>`).join("")}</div>`:""}
     ${r.flag?`<div class="flag">* ${esc(r.flag)}</div>`:""}
-    ${r.note&&r.note.items&&r.note.items.length?`<div class="bkbar"><button type="button" data-bk="view" aria-pressed="${!BLK.cov&&!BLK.edt}">보기</button><button type="button" data-bk="cov" aria-pressed="${BLK.cov}">가리기</button><button type="button" data-bk="edt" aria-pressed="${BLK.edt}">빈칸 지정</button></div>`:""}
-    <div class="bkwrap${BLK.cov?" cov":""}${BLK.edt?" edt":""}" data-id="${r.id}">${noteHTML(r.note,(store.bl||{})[r.id])||'<div class="empty">아직 정리한 노트가 없어요</div>'}</div>
+    ${r.note&&r.note.items&&r.note.items.length?`<div class="bkbar"><button type="button" data-bk="view" aria-pressed="${!BLK.cov&&!BLK.edt}">보기</button><button type="button" data-bk="cov" aria-pressed="${BLK.cov}">가리기</button><button type="button" data-bk="edt" aria-pressed="${BLK.edt}">빈칸 지정</button><button type="button" data-bk="col" aria-pressed="${BLK.col}">색칠</button></div><span class="colpen"${BLK.col?"":" hidden"}><button type="button" class="cp r" data-pen="r" aria-pressed="${BLK.pen==="r"}">빨강</button><button type="button" class="cp b" data-pen="b" aria-pressed="${BLK.pen==="b"}">파랑</button></span>`:""}
+    <div class="bkwrap${BLK.cov?" cov":""}${BLK.edt?" edt":""}${BLK.col?" colm":""}" data-id="${r.id}">${noteHTML(r.note,(store.bl||{})[r.id])||'<div class="empty">아직 정리한 노트가 없어요</div>'}</div>
     ${r.note2?`<div class="sub">국제분쟁의 평화적 해결 수단 파트 정리</div>${noteHTML(r.note2)}`:""}
     <div class="mdacts">
       ${r.mine?`<button type="button" class="btn del" data-act="del" data-id="${r.id}">삭제</button>`:""}
@@ -402,7 +407,7 @@ function blAdd(id,i,a,b){if(b<=a)return;if(!store.bl)store.bl={};const m=store.b
 function blDel(id,i,a,b){const m=(store.bl||{})[id];if(!m||!m[i])return;m[i]=m[i].filter(r=>!(r[0]===a&&r[1]===b));if(!m[i].length)delete m[i];if(!Object.keys(m).length)delete store.bl[id];save()}
 let blTimer=0,blLast=0;
 document.addEventListener("selectionchange",()=>{
-  if(!BLK.edt||modal.hidden)return;clearTimeout(blTimer);
+  if(!(BLK.edt||BLK.col)||modal.hidden)return;clearTimeout(blTimer);
   blTimer=setTimeout(()=>{
     const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return;const rg=sel.getRangeAt(0);
     const sp=(rg.startContainer.nodeType===1?rg.startContainer:rg.startContainer.parentElement).closest("[data-i]");
@@ -410,23 +415,30 @@ document.addEventListener("selectionchange",()=>{
     const wr=sp&&sp.closest(".bkwrap");if(!sp||!wr||sp!==sp2)return;
     const pre=document.createRange();pre.selectNodeContents(sp);pre.setEnd(rg.startContainer,rg.startOffset);
     const o0=+sp.dataset.off||0,a=pre.toString().length+o0,b=a+rg.toString().length;
-    blAdd(wr.dataset.id,+sp.dataset.i,a,b);blLast=Date.now();sel.removeAllRanges();show(wr.dataset.id,true);
+    if(BLK.col)colAdd(wr.dataset.id,+sp.dataset.i,a,b,BLK.pen);else blAdd(wr.dataset.id,+sp.dataset.i,a,b);blLast=Date.now();sel.removeAllRanges();show(wr.dataset.id,true);
   },450);
 });
-const YES=new Set(["적극","P","o","O","인정","위반","可","有","있음","위법"]),NO=new Set(["소극","N","x","X","부정","기각","불가","위반x","위반아님","위반 아님","無","없음","위법아님","위법x"]);
-function yn(t){return t.replace(/(\?:?|:)(\s*)(위반 아님|위반아님|위반x|위법아님|위법x|적극|소극|인정|부정|기각|불가|위반|위법|있음|없음|可|有|無|P|N|o|O|x|X)(\s?[xX])?(?=$|[\s,.(/)])/g,(m,a,sp,w,ng)=>{ng=ng&&!/^[xX]$/.test(w)?ng:"";const y=YES.has(w)!==!!ng;return `${a}${sp}<span class="${y?"y":"n"}">${w}${ng}</span>`})}
-function bt(n,bk){
-  const R=bk&&bk[n.i];if(!R||!R.length)return yn(esc(n.t));
-  const t=String(n.t),L=R.slice().sort((a,b)=>a[0]-b[0]);let o="",p=0;
-  for(const [a,b] of L){const s0=Math.max(a,p),e0=Math.min(b,t.length);if(e0<=s0)continue;if(s0>p)o+=yn(esc(t.slice(p,s0)));o+=`<span class="bk" data-s="${s0}" data-e="${e0}">${esc(t.slice(s0,e0))}</span>`;p=e0}
-  if(p<t.length)o+=yn(esc(t.slice(p)));return o;
+/* 빨강/파랑: 자동 아님, 직접 지정 (store.col[id][줄번호]=[[시작,끝,"r"|"b"],...]) */
+let COLMAP=null;
+function colAdd(id,i,a,b,c){if(b<=a)return;if(!store.col)store.col={};const m=store.col[id]||(store.col[id]={});let L=[];(m[i]||[]).forEach(r=>{if(r[1]<=a||r[0]>=b){L.push(r);return}if(r[0]<a)L.push([r[0],a,r[2]]);if(r[1]>b)L.push([b,r[1],r[2]])});L.push([a,b,c]);L.sort((x,y)=>x[0]-y[0]);m[i]=L;save()}
+function colDel(id,i,a,b){const m=(store.col||{})[id];if(!m||!m[i])return;m[i]=m[i].filter(r=>!(r[0]===a&&r[1]===b));if(!m[i].length)delete m[i];if(!Object.keys(m).length)delete store.col[id];save()}
+function ctxt(t,a0,b0,off,C){ /* t[a0,b0) 구간을 색 입혀서 */
+  let o="",p=a0;
+  for(const [a,b,c] of C){const s0=Math.max(a-off,p),e0=Math.min(b-off,b0);if(e0<=s0)continue;if(s0>p)o+=esc(t.slice(p,s0));o+=`<span class="${c==="r"?"y":"n"}" data-cs="${a}" data-ce="${b}">${esc(t.slice(s0,e0))}</span>`;p=e0}
+  if(p<b0)o+=esc(t.slice(p,b0));return o}
+function bt(n,bk,off=0){
+  const t=String(n.t),C=((COLMAP&&COLMAP[n.i])||[]).filter(r=>r[1]>off).slice().sort((a,b)=>a[0]-b[0]);
+  const R=bk&&bk[n.i];if(!R||!R.length)return ctxt(t,0,t.length,off,C);
+  const L=R.slice().sort((a,b)=>a[0]-b[0]);let o="",p=0;
+  for(const [a,b] of L){const s0=Math.max(a,p),e0=Math.min(b,t.length);if(e0<=s0)continue;if(s0>p)o+=ctxt(t,p,s0,off,C);o+=`<span class="bk" data-s="${s0}" data-e="${e0}">${ctxt(t,s0,e0,off,C)}</span>`;p=e0}
+  if(p<t.length)o+=ctxt(t,p,t.length,off,C);return o;
 }
 function tree(items,bk){
   const LV={h:0,a:1,r:1,p:1,b:2,c:3,d:4,img:9};
   const top={lv:-1,ch:[]},st=[top];
   for(let ii=0;ii<items.length;ii++){const [k,t]=items[ii];const lv=LV[k]??1;while(st[st.length-1].lv>=lv)st.pop();const n={k,t,lv,ch:[],i:ii};st[st.length-1].ch.push(n);st.push(n)}
   const rfm=n=>{const m=String(n.t).match(/^(.*?)\s*¶\s*/);return m&&m[1].length<=12&&m[0].length<String(n.t).length?m:null};
-  const rfHtml=(n,m)=>{const off=m[0].length,R=bk&&bk[n.i],bk2=R?{[n.i]:R.filter(r=>r[1]>off).map(r=>[Math.max(r[0],off)-off,r[1]-off])}:null,n2={t:String(n.t).slice(off),i:n.i};return `<span class="rf">${m[1]?`<span class="rfl">${esc(m[1])}</span>`:""}<span class="rft" data-i="${n.i}" data-off="${off}">${bt(n2,bk2).replace(/data-s="(\d+)" data-e="(\d+)"/g,(x,p,q)=>`data-s="${+p+off}" data-e="${+q+off}"`)}</span></span>`};
+  const rfHtml=(n,m)=>{const off=m[0].length,R=bk&&bk[n.i],bk2=R?{[n.i]:R.filter(r=>r[1]>off).map(r=>[Math.max(r[0],off)-off,r[1]-off])}:null,n2={t:String(n.t).slice(off),i:n.i};return `<span class="rf">${m[1]?`<span class="rfl">${esc(m[1])}</span>`:""}<span class="rft" data-i="${n.i}" data-off="${off}">${bt(n2,bk2,off).replace(/data-s="(\d+)" data-e="(\d+)"/g,(x,p,q)=>`data-s="${+p+off}" data-e="${+q+off}"`)}</span></span>`};
   const it=n=>{if(n.k==="img")return imgHTML(n.t);const rm=rfm(n);return `<div class="it ${n.k}${/^\s*(\(\d+\)|\d+[.)]|[①-⑳])/.test(n.t)||rm?" nb":""}"><div class="t">${rm?rfHtml(n,rm):`<span data-i="${n.i}">${bt(n,bk)}</span>`}</div>${n.ch.length?`<div class="grp">${n.ch.map(it).join("")}</div>`:""}</div>`};
   let out="",buf=[],no=0;
   const fl=()=>{if(buf.length)out+=`<div class="grp" style="margin-left:0">${buf.map(it).join("")}</div>`;buf=[]};
@@ -645,11 +657,17 @@ root.addEventListener("click",e=>{
   if(t.closest("#ilc-ctog")){setFilt("court");return}
   const bkb=t.closest("[data-bk]");
   if(bkb){const k=bkb.dataset.bk,wr=modal.querySelector(".bkwrap");
-    BLK.cov=k==="cov";BLK.edt=k==="edt";
-    if(wr){wr.classList.toggle("cov",BLK.cov);wr.classList.toggle("edt",BLK.edt)}
-    modal.querySelectorAll("[data-bk]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bk==="view"?!BLK.cov&&!BLK.edt:!!BLK[x.dataset.bk])));
+    BLK.cov=k==="cov";BLK.edt=k==="edt";BLK.col=k==="col";
+    if(wr){wr.classList.toggle("cov",BLK.cov);wr.classList.toggle("edt",BLK.edt);wr.classList.toggle("colm",BLK.col)}
+    const cp=modal.querySelector(".colpen");if(cp)cp.hidden=!BLK.col;
+    modal.querySelectorAll("[data-bk]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bk==="view"?!BLK.cov&&!BLK.edt&&!BLK.col:!!BLK[x.dataset.bk])));
     modal.querySelectorAll(".bk").forEach(x=>x.classList.remove("open"));return}
+  const pn=t.closest("[data-pen]");
+  if(pn){BLK.pen=pn.dataset.pen;modal.querySelectorAll("[data-pen]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.pen===BLK.pen)));return}
+  const csx=t.closest(".bkwrap [data-cs]");
+  if(csx&&BLK.col){const wr=csx.closest(".bkwrap"),sp=csx.closest("[data-i]");colDel(wr.dataset.id,+sp.dataset.i,+csx.dataset.cs,+csx.dataset.ce);show(wr.dataset.id,true);return}
   const bkx=t.closest(".bkwrap .bk");
+  if(bkx&&BLK.col)return;
   if(bkx){const wr=bkx.closest(".bkwrap");
     if(BLK.edt){const sp=bkx.closest("[data-i]");blDel(wr.dataset.id,+sp.dataset.i,+bkx.dataset.s,+bkx.dataset.e);show(wr.dataset.id,true)}
     else if(BLK.cov)bkx.classList.toggle("open");return}
@@ -966,7 +984,7 @@ document.addEventListener("keydown",e=>{
 
 /* ===== 판례 프린트 ===== */
 function openPrint(){
-  const data={C,settings:store.print||null,cases:(NUM=>all().map(r=>({id:r.id,no:NUM[r.id]||"",name:r.name,court:r.court,year:r.year,parties:r.parties,cats:r.cats,note:r.note,note2:r.note2})).sort((a,b)=>(a.no||1e9)-(b.no||1e9)))(caseNums())};
+  const data={C,settings:store.print||null,cases:(NUM=>all().map(r=>({id:r.id,no:NUM[r.id]||"",name:r.name,court:r.court,year:r.year,parties:r.parties,cats:r.cats,note:r.note,note2:r.note2,col:(store.col||{})[r.id]||null})).sort((a,b)=>(a.no||1e9)-(b.no||1e9)))(caseNums())};
   const json=JSON.stringify(data).replace(/</g,"\\u003c");
   closePrint();
   const ov=document.createElement("div");ov.id="ilc-print-ov";
@@ -979,7 +997,7 @@ function dbFull(on){try{if(window.parent!==window)window.parent.postMessage({typ
 function closePrint(){const o=document.getElementById("ilc-print-ov");if(o){o.remove();document.documentElement.style.overflow="";dbFull(false)}}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ilc-print-ov"))closePrint()});
 function printPageHTML(){
-  const data={C,settings:store.print||null,cases:(NUM=>all().map(r=>({id:r.id,no:NUM[r.id]||"",name:r.name,court:r.court,year:r.year,parties:r.parties,cats:r.cats,note:r.note,note2:r.note2})).sort((a,b)=>(a.no||1e9)-(b.no||1e9)))(caseNums())};
+  const data={C,settings:store.print||null,cases:(NUM=>all().map(r=>({id:r.id,no:NUM[r.id]||"",name:r.name,court:r.court,year:r.year,parties:r.parties,cats:r.cats,note:r.note,note2:r.note2,col:(store.col||{})[r.id]||null})).sort((a,b)=>(a.no||1e9)-(b.no||1e9)))(caseNums())};
   return PRINT_PAGE.replace("__DATA__",JSON.stringify(data).replace(/</g,"\\u003c"));
 }
 const PRINT_MODE=/[?&]print=1/.test(location.search);
@@ -1110,17 +1128,16 @@ if(!S.m3){if(S.pz===88)S.pz=100;S.m3=1}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MK={h:"•",a:"✓",b:"-",c:"‣",d:"◦",r:"➸",p:"·"};
 const LV={h:0,a:1,r:1,p:1,b:2,c:3,d:4};
-const YES=new Set(["적극","P","o","O","인정","위반","可","有","있음","위법"]);
-function yn(t){return t.replace(/(\\?:?|:)(\\s*)(위반 아님|위반아님|위반x|위법아님|위법x|적극|소극|인정|부정|기각|불가|위반|위법|있음|없음|可|有|無|P|N|o|O|x|X)(\\s?[xX])?(?=$|[\\s,.(/)])/g,(m,a,sp,w,ng)=>{ng=ng&&!/^[xX]$/.test(w)?ng:"";const y=YES.has(w)!==!!ng;return a+sp+'<span class="'+(y?"y":"n")+'">'+w+ng+'</span>'})}
+function cl(t,R){t=String(t);if(!R||!R.length)return esc(t);var L=R.slice().sort(function(a,b){return a[0]-b[0]}),o="",p=0;L.forEach(function(r){var s0=Math.max(r[0],p),e0=Math.min(r[1],t.length);if(e0<=s0)return;if(s0>p)o+=esc(t.slice(p,s0));o+='<span class="'+(r[2]==="r"?"y":"n")+'">'+esc(t.slice(s0,e0))+'</span>';p=e0});if(p<t.length)o+=esc(t.slice(p));return o}
 /* 줄 HTML 목록 (계층선 포함) */
-function lineHTML(items){
+function lineHTML(items,col){
   const out=[],stack=[];let first=true;
-  for(const [k,t] of (items||[])){
+  for(const [idx,[k,t]] of (items||[]).entries()){
     if(k==="img"){const [src,wh]=String(t).split("|");const m=(wh||"").match(/(\\d+)x(\\d+)/);const pw=(S.imgw||{})[src]||100;out.push('<div class="ln img" data-src="'+esc(src)+'"><img src="'+esc(src)+'" alt=""'+(m?' width="'+m[1]+'" height="'+m[2]+'"':'')+' style="width:'+pw+'%"><span class="isz"><button data-iz="-10">−</button><b>'+pw+'%</b><button data-iz="10">+</button></span></div>');first=false;continue}
     const d=LV[k]??1;
     while(stack.length&&stack[stack.length-1]>=d)stack.pop();
     const g=stack.map(()=>'<span class="g"></span>').join("");
-    const nb=/^\\s*(\\(\\d+\\)|\\d+[.)]|[①-⑳])/.test(t);out.push('<div class="ln '+k+(k==="h"&&first?" first":"")+'">'+g+(nb?'':'<span class="m">'+MK[k]+'</span>')+'<span class="t">'+yn(esc(t))+'</span></div>');
+    const nb=/^\\s*(\\(\\d+\\)|\\d+[.)]|[①-⑳])/.test(t);out.push('<div class="ln '+k+(k==="h"&&first?" first":"")+'">'+g+(nb?'':'<span class="m">'+MK[k]+'</span>')+'<span class="t">'+cl(t,col&&col[idx])+'</span></div>');
     stack.push(d);first=false;
   }
   return out;
@@ -1140,7 +1157,7 @@ function blocks(){
     });
     if(!rs.length)return;
     B.push({type:"cat",name:D.C[c],html:'<div class="cat">'+esc(D.C[c])+'</div>'});
-    rs.forEach(({r,n})=>B.push({type:"case",name:r.name,title:'<div class="ttl" data-k="'+B.length+'" data-id="'+esc(r.id)+'" data-c="'+c+'"><span class="mv"><button type="button" data-mv="-1" title="위로">▲</button><button type="button" data-mv="1" title="아래로">▼</button></span>'+esc(r.name)+'</div>',src:'<div class="src">'+esc(n.src||[r.court,r.year,r.parties].filter(Boolean).join(", "))+'</div>',lines:lineHTML(n.items),kw:n.tags?'<div class="kw">'+n.tags.split(/,\s*/).filter(Boolean).map(x=>'<span>'+esc(x.trim())+'</span>').join("")+'</div>':""}));
+    rs.forEach(({r,n})=>B.push({type:"case",name:r.name,title:'<div class="ttl" data-k="'+B.length+'" data-id="'+esc(r.id)+'" data-c="'+c+'"><span class="mv"><button type="button" data-mv="-1" title="위로">▲</button><button type="button" data-mv="1" title="아래로">▼</button></span>'+esc(r.name)+'</div>',src:'<div class="src">'+esc(n.src||[r.court,r.year,r.parties].filter(Boolean).join(", "))+'</div>',lines:lineHTML(n.items,n===r.note?r.col:null),kw:n.tags?'<div class="kw">'+n.tags.split(/,\s*/).filter(Boolean).map(x=>'<span>'+esc(x.trim())+'</span>').join("")+'</div>':""}));
   });
   return B;
 }
