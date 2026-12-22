@@ -24,6 +24,8 @@ header{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
 .seg button{border:0;background:none;padding:7px 14px;font-size:.84rem;font-weight:500;cursor:pointer}
 .seg button.on{background:var(--ink);color:#fff}
+.seg button+button{border-left:1.5px solid var(--line)}#segOX button{display:inline-flex;align-items:center;justify-content:center;min-width:2.6em}
+header{gap:5px}header .btn{padding:6px 11px}.seg button{padding:6px 12px}
 select{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:.84rem;font-weight:500;max-width:200px}
 .sp{flex:1}
 .stat{font-size:.8rem;color:var(--brown);font-weight:500;white-space:nowrap}
@@ -139,8 +141,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <select id="selBm" style="display:none"></select>
   <div class="seg" id="segTool" style="display:none"><button data-t="blank" class="on">빈칸</button><button data-t="ul">밑줄</button></div>
   <button class="btn on" id="bUlPen" title="풀 때 드래그하면 밑줄">밑줄</button>
-  <button class="btn" id="bAll" title="정답 모두 보기/가리기">O</button>
-  <button class="btn" id="bRed" title="틀린 빈칸만 가리고, 나머지는 보이게" aria-label="틀린 빈칸만 가리기"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="display:block"><path d="M8 2.2 14.3 13.3H1.7Z"/></svg></button>
+  <div class="seg" id="segOX"><button id="bAll" title="정답 모두 보기/가리기">O</button><button id="bRed" title="틀린 빈칸만 가리고, 나머지는 보이게" aria-label="틀린 빈칸만 가리기"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="display:block"><path d="M8 2.2 14.3 13.3H1.7Z"/></svg></button></div>
   <button class="btn" id="bWrong" title="오답 모아보기">오답</button>
   <span class="sp"></span>
   <span class="stat" id="stat"></span>
@@ -523,7 +524,7 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
 /* ---------- 헤더 동작 ---------- */
-$('#segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#segMode button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('edit',mode==='edit'||mode==='text');document.body.classList.toggle('txm',mode==='text');$('#segTool').style.display=mode==='edit'?'':'none';$('#bUlPen').style.display=mode==='solve'?'':'none';$('#bAll').style.display=$('#bWrong').style.display=$('#bRed').style.display=(mode!=='solve')?'none':'';getSelection().removeAllRanges();updateFab();render(true)});
+$('#segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#segMode button').forEach(x=>x.classList.toggle('on',x===b));document.body.classList.toggle('edit',mode==='edit'||mode==='text');document.body.classList.toggle('txm',mode==='text');$('#segTool').style.display=mode==='edit'?'':'none';$('#bUlPen').style.display=mode==='solve'?'':'none';$('#segOX').style.display=$('#bWrong').style.display=(mode!=='solve')?'none':'';getSelection().removeAllRanges();updateFab();render(true)});
 $('#segTool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;$$('#segTool button').forEach(x=>x.classList.toggle('on',x===b));$('#bMake').textContent=tool==='ul'?'밑줄 긋기':'빈칸 만들기'});
 $('#bRed').addEventListener('click',()=>{
   const o={};allParas().forEach(P=>{parseSegs(paraText(P.key,P.def)).forEach(sg=>{if(!sg.b)return;const k=bkey(P.key,sg.s,o,false);if(ST.wrong[k])shown.delete(k);else shown.add(k)})});
