@@ -183,6 +183,8 @@ let INDEX=[], T=null;            // 조약 목록, 현재 조약 데이터
 let ST={edits:{},wrong:{},t:0};  // 사용자 데이터(조약별)
 let mode='solve', chFilter='all', wrongOnly=false, fs=17;
 const woKeep=new Set();
+const skey=(wo=wrongOnly)=>'treaty:shown'+(wo?'x':'')+':'+T.id;
+function loadShown(){shown.clear();try{JSON.parse(localStorage.getItem(skey())||'[]').forEach(k=>shown.add(k))}catch(e){}}
 function snapWo(){woKeep.clear();const o={};allParas().forEach(P=>{parseSegs(paraText(P.key,P.def)).forEach(s=>{if(!s.b)return;const k=bkey(P.key,s.s,o,false);if(ST.wrong[k])woKeep.add(P.key)})})}
 let FOLD=new Set();const saveFold=()=>{try{localStorage.setItem('treaty:fold:'+T.id,JSON.stringify([...FOLD]))}catch(e){}};
 const NT_SVG='<svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 2.5h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H8l-3 2.8V11H2.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z"/><path d="M4.5 5.5h7M4.5 8h4.5"/></svg>';
@@ -337,7 +339,7 @@ function render(keepScroll){
     }
   });
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
-  updTbar();try{if(T)localStorage.setItem('treaty:shown:'+T.id,JSON.stringify([...shown]))}catch(e){}
+  updTbar();try{if(T)localStorage.setItem(skey(),JSON.stringify([...shown]))}catch(e){}
   $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
@@ -532,7 +534,7 @@ $('#bAll').addEventListener('click',()=>{
 });
 function saveView(){try{if(T)localStorage.setItem('treaty:view:'+T.id,JSON.stringify({wo:wrongOnly,sc:Math.round($('#main').scrollTop)}))}catch(e){}}
 let svT=null;$('#main').addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(saveView,400)},{passive:true});
-$('#bWrong').addEventListener('click',()=>{wrongOnly=!wrongOnly;if(wrongOnly)snapWo();$('#bWrong').classList.toggle('on',wrongOnly);$('#main').scrollTop=0;saveView();render()});
+$('#bWrong').addEventListener('click',()=>{try{localStorage.setItem(skey(),JSON.stringify([...shown]))}catch(e){}wrongOnly=!wrongOnly;if(wrongOnly)snapWo();loadShown();$('#bAll').classList.toggle('on',shown.size>0);$('#bWrong').classList.toggle('on',wrongOnly);$('#main').scrollTop=0;saveView();render()});
 $('#bToc').addEventListener('click',()=>document.body.classList.toggle('notoc'));
 $('#toc').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tt]');if(tb){tocTab=tb.dataset.tt;buildToc();return}
@@ -570,8 +572,8 @@ async function openTreaty(id){
   const it=INDEX.find(x=>x.id===id)||INDEX[0];if(!it)return;
   clearTimeout(svT);saveView();
   const r=await fetch(it.file+'?v='+Date.now());T=await r.json();if(it.noplain)T.noplain=1;if(it.warn)T.warn=it.warn;loadST(T.id);
-  shown.clear();try{JSON.parse(localStorage.getItem('treaty:shown:'+T.id)||'[]').forEach(k=>shown.add(k))}catch(e){}FOLD=new Set();try{JSON.parse(localStorage.getItem('treaty:fold:'+T.id)||'[]').forEach(n=>FOLD.add(String(n)))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
-  wrongOnly=!!vw.wo;if(wrongOnly)snapWo();$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
+  shown.clear();FOLD=new Set();try{JSON.parse(localStorage.getItem('treaty:fold:'+T.id)||'[]').forEach(n=>FOLD.add(String(n)))}catch(e){}chFilter='all';let vw={};try{vw=JSON.parse(localStorage.getItem('treaty:view:'+T.id)||'{}')}catch(e){}
+  wrongOnly=!!vw.wo;if(wrongOnly)snapWo();loadShown();$('#bWrong').classList.toggle('on',wrongOnly);$('#bAll').classList.toggle('on',shown.size>0);
   fillSelectors();render();$('#main').scrollTop=vw.sc||0;if(window.__sbUpd)setTimeout(window.__sbUpd,50);
   try{localStorage.setItem('treaty:last',T.id)}catch(e){}
 }
