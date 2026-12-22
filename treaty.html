@@ -502,8 +502,8 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
   D.addEventListener('pointerdown',e=>{pd=e.pointerType==='pen'?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null});
   D.addEventListener('pointerup',e=>{if(!pd||e.pointerType!=='pen')return;const d=pd;pd=null;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>500)return;
-    const sel=getSelection();if(sel&&!sel.isCollapsed)return;
     const el=e.target.closest&&e.target.closest('.bk');if(!el||mode!=='solve')return;
+    const sel=getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();clearTimeout(abT);
     last=Date.now();el.click()});
   D.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-last<700){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
