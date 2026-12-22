@@ -68,7 +68,7 @@ body.notoc #toc{display:none}
 .fold{display:inline-block;width:1.7em;text-align:center;color:#b3aaa0;cursor:pointer;font-size:.9em;margin-left:-.4em}.fold:hover{color:var(--brown)}.art.fd>p{display:none}
 .at{font-weight:600;font-size:.95em;color:var(--brown);cursor:pointer;line-height:1.7;user-select:none;-webkit-user-select:none}
 .bm{margin-left:8px;color:#c9bfb2;font-size:1.05em;cursor:pointer;font-weight:400}.bm.on{color:var(--sky,#5aa9e6)}
-.front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.reads{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.reads .rd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;background:#fff}.reads input[type=date]{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:8.2em}.reads i{font-style:normal;cursor:pointer;color:#b3aaa0;padding:0 4px}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
+.front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.reads{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.reads .rd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;background:#fff}.reads .rd i{cursor:pointer;font-style:normal;color:#8a8279;padding:0 4px}.reads .rd i:hover{color:var(--brown)}.reads .rd u{text-decoration:none;color:#b3aaa0}.reads input[type=date]{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:8.2em}.reads i{font-style:normal;cursor:pointer;color:#b3aaa0;padding:0 4px}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
 .at small{font-weight:500;color:#b3aaa0;margin-left:6px;font-size:.78em}
 .p{padding-left:0;text-indent:0;margin:0}
 .p.l1{padding-left:1.6em}
@@ -235,7 +235,10 @@ function saveStars(){try{localStorage.setItem('treaty:stars',JSON.stringify(STAR
 let READS={};try{READS=JSON.parse(localStorage.getItem('treaty:reads')||'{}')}catch(e){}
 function saveReads(){try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){}if(fdb)try{fdb.ref('treaty_reads').set(READS)}catch(e){}}
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map((d,i)=>`<span class="rd"><b>${i+1}회독</b><input type="date" value="${esc(d)}" data-ri="${i}"><i data-rx="${i}">×</i></span>`).join('')}<button class="nbtn" id="bRead">+ 회독</button></div>`}
+const rdParse=e=>{e=String(e||'');return e.includes('~')?{k:'r',d:e.split('~')}:e.includes('·')?{k:'m',d:e.split('·')}:{k:'s',d:[e]}};
+const rdJoin=(k,d)=>k==='r'?d.slice(0,2).join('~'):d.join('·');
+function readsHtml(){const a=READS[T.id]||[];return `<div class="reads">${a.map((e,i)=>{const {k,d}=rdParse(e);const sep=k==='r'?'<u>-</u>':'<u>·</u>';
+  return `<span class="rd"><b>${i+1}회독</b>${d.map((x,j)=>`<input type="date" value="${esc(x)}" data-ri="${i}" data-rj="${j}">`).join(sep)}${k!=='m'?`<i data-rt="${i}" title="기간(날짜-날짜)">~</i>`:''}${k!=='r'?`<i data-ra="${i}" title="날짜 추가">+</i>`:''}${k==='m'?`<i data-rm="${i}" title="마지막 날짜 빼기">−</i>`:''}<i data-rx="${i}">×</i></span>`}).join('')}<button class="nbtn" id="bRead">+ 회독</button></div>`}
 (function(){
   const M=$('#main'),B=$('#sbar'),Th=$('#sthumb');
   function upd(){const ch=M.clientHeight,sh=M.scrollHeight,h=B.clientHeight;if(sh<=ch+2){B.classList.add('off');return}B.classList.remove('off');
@@ -387,13 +390,19 @@ function buildToc(){
 
 
 /* ---------- 풀기: 빈칸 누르기 ---------- */
-$('#doc').addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.ri;if(i===undefined||!e.target.value)return;READS[T.id][+i]=e.target.value;saveReads();fillTreaties()});
+$('#doc').addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.ri;if(i===undefined||!e.target.value)return;const p=rdParse(READS[T.id][+i]);p.d[+e.target.dataset.rj]=e.target.value;READS[T.id][+i]=rdJoin(p.k,p.d);saveReads();fillTreaties()});
 $('#doc').addEventListener('click',e=>{
   const bm=e.target.closest('.bm');
   if(bm){const n=bm.dataset.bm;ST.bm=ST.bm||{};if(ST.bm[n])delete ST.bm[n];else ST.bm[n]=1;saveST();render(true);return}
   const stb=e.target.closest('.stars span');
   if(stb){const v=+stb.dataset.st;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties();return}
   if(e.target.closest('#bRead')){(READS[T.id]=READS[T.id]||[]).push(todayStr());saveReads();render(true);fillTreaties();return}
+  const rb=e.target.closest('[data-rt],[data-ra],[data-rm]');
+  if(rb){const i=+(rb.dataset.rt??rb.dataset.ra??rb.dataset.rm);const p=rdParse(READS[T.id][i]);let {k,d}=p;
+    if(rb.dataset.rt!==undefined){if(k==='s'){k='r';d=[d[0],d[0]]}else if(k==='r'){k='s';d=[d[0]]}}
+    else if(rb.dataset.ra!==undefined){if(k==='s'){k='m';d=[d[0],d[0]]}else if(k==='m')d.push(d[d.length-1])}
+    else if(rb.dataset.rm!==undefined&&k==='m'){d.pop();if(d.length<2)k='s'}
+    READS[T.id][i]=rdJoin(k,d);saveReads();render(true);fillTreaties();return}
   const rx=e.target.closest('[data-rx]');
   if(rx){READS[T.id].splice(+rx.dataset.rx,1);if(!READS[T.id].length)delete READS[T.id];saveReads();render(true);fillTreaties();return}
   if(e.target.closest('#bNote')){$('#noteBox').classList.toggle('on');e.target.closest('#bNote').classList.toggle('on');return}
