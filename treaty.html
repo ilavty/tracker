@@ -24,7 +24,7 @@ header{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
 .seg button{border:0;background:none;padding:7px 14px;font-size:.84rem;font-weight:500;cursor:pointer}
 .seg button.on{background:var(--ink);color:#fff}
-.seg button+button{border-left:1.5px solid var(--line)}#segOX button{display:inline-flex;align-items:center;justify-content:center;min-width:2.6em}
+#segOX button+button{border-left:0;position:relative}#segOX button+button::before{content:'';position:absolute;left:0;top:50%;height:46%;transform:translateY(-50%);border-left:1.5px solid var(--line)}.seg:not(#segOX) button+button{border-left:1.5px solid var(--line)}#segOX button{display:inline-flex;align-items:center;justify-content:center;min-width:2.6em}
 header{gap:5px}header .btn{padding:6px 11px}.seg button{padding:6px 12px}
 select{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:.84rem;font-weight:500;max-width:200px}
 .sp{flex:1}
