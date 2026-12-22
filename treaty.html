@@ -513,8 +513,8 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
 })();
 /* 애플펜슬 콕: 첫 탭이 click으로 안 오는 경우가 있어 pointerup에서 직접 처리 */
 (function(){const D=$('#doc');let pd=null,last=0;
-  D.addEventListener('pointerdown',e=>{pd=e.pointerType==='pen'?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null});
-  D.addEventListener('pointerup',e=>{if(!pd||e.pointerType!=='pen')return;const d=pd;pd=null;
+  D.addEventListener('pointerdown',e=>{pd=(e.pointerType==='pen'||e.pointerType==='touch')?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null});
+  D.addEventListener('pointerup',e=>{if(!pd||(e.pointerType!=='pen'&&e.pointerType!=='touch'))return;const d=pd;pd=null;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||Date.now()-d.t>500)return;
     const el=e.target.closest&&e.target.closest('.bk');if(!el||mode!=='solve')return;
     const sel=getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();clearTimeout(abT);
