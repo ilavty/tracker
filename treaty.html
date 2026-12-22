@@ -150,7 +150,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <button class="btn sky" id="bPdf">PDF</button>
   <button class="btn" id="bMenu">⋯</button>
   <div id="typo"><div class="r"><span>자간</span><button class="btn" data-ty="ls-">−</button><b id="vLs"></b><button class="btn" data-ty="ls+">+</button></div><div class="r"><span>행간</span><button class="btn" data-ty="lh-">−</button><b id="vLh"></b><button class="btn" data-ty="lh+">+</button></div></div>
-  <div id="menu"><div id="fontRow"><span>본문 글꼴</span><select id="selFont"><option value="">기본(페이퍼로지)</option><option value="rd">리디바탕</option><option value="ns">노토 세리프</option><option value="pt">프리텐다드</option></select></div><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
+  <div id="menu"><div id="fontRow"><span>본문 글꼴</span><select id="selFont"><option value="">기본(페이퍼로지)</option><option value="rd">리디바탕</option><option value="ns">노토 세리프</option><option value="pt">프리텐다드</option></select></div><button id="mDbg">터치 확인(진단용)</button><button id="mReset">이 조약 빈칸 기본값으로</button><button id="mClear">이 조약 빈칸 전부 지우기</button><button id="mWrong">틀림 표시 모두 지우기</button></div>
 </header>
 <div id="tbar"><span id="tName"></span><span id="tStars"></span><span id="tRd"></span></div>
 <div id="ntpop"><div class="nv"></div><textarea rows="1"></textarea><div class="nb"><button class="btn" data-nb="del">삭제</button><button class="btn" data-nb="close">닫기</button><button class="btn" data-nb="edit">수정</button><button class="btn sky" data-nb="ok">완료</button></div></div>
@@ -528,6 +528,17 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
     const sel=getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();clearTimeout(abT);
     last=Date.now();bk.click()},{passive:true});
   D.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-last<700){e.stopImmediatePropagation();e.preventDefault()}},true);
+})();
+/* 터치 진단용: ⋯ 메뉴 > 터치 확인. 씹힐 때 어떤 이벤트가 들어오는지 화면에 표시 */
+(function(){let on=false,box=null,lines=[];
+  const log=e=>{const t=e.target,cl=(t.className&&t.className.baseVal===undefined?String(t.className):'').split(' ').slice(0,2).join('.');
+    const ty=e.pointerType||(e.changedTouches&&e.changedTouches[0]&&e.changedTouches[0].touchType)||'';
+    lines.push(`${(performance.now()/1000).toFixed(2)} ${e.type} ${ty} ${t.tagName.toLowerCase()}${cl?'.'+cl:''}${e.isTrusted===false?' (synthetic)':''}`);
+    if(lines.length>14)lines.shift();box.textContent=lines.join('\n')};
+  const evs=['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click'];
+  $('#mDbg').addEventListener('click',()=>{on=!on;$('#menu').classList.remove('on');
+    if(on){box=document.createElement('pre');box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:200;margin:0;padding:8px 10px;background:rgba(0,0,0,.78);color:#9fe;font:11px/1.35 monospace;border-radius:8px;pointer-events:none;max-width:92vw;white-space:pre-wrap';document.body.appendChild(box);lines=[];evs.forEach(n=>document.addEventListener(n,log,true))}
+    else{evs.forEach(n=>document.removeEventListener(n,log,true));box&&box.remove()}});
 })();
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
