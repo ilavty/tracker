@@ -501,10 +501,18 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
 (function(){const D=$('#doc');let pd=null,last=0;
   D.addEventListener('pointerdown',e=>{pd=e.pointerType==='pen'?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null});
   D.addEventListener('pointerup',e=>{if(!pd||e.pointerType!=='pen')return;const d=pd;pd=null;
-    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>500)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||Date.now()-d.t>500)return;
     const el=e.target.closest&&e.target.closest('.bk');if(!el||mode!=='solve')return;
     const sel=getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();clearTimeout(abT);
     last=Date.now();el.click()});
+  /* 손끝이 살짝 미끄러져 pointercancel(스크롤 시작)로 취소된 펜슬 탭도 touchend로 살림 */
+  let ts=null;
+  D.addEventListener('touchstart',e=>{const t=e.changedTouches[0];ts=t&&t.touchType==='stylus'?{x:t.clientX,y:t.clientY,t:Date.now()}:null},{passive:true});
+  D.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(!ts||!t||t.touchType!=='stylus'){ts=null;return}const d=ts;ts=null;
+    if(Math.hypot(t.clientX-d.x,t.clientY-d.y)>14||Date.now()-d.t>500||Date.now()-last<400||mode!=='solve')return;
+    const el=document.elementFromPoint(t.clientX,t.clientY),bk=el&&el.closest&&el.closest('.bk');if(!bk)return;
+    const sel=getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();clearTimeout(abT);
+    last=Date.now();bk.click()},{passive:true});
   D.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-last<700){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
