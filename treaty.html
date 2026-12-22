@@ -418,8 +418,7 @@ $('#doc').addEventListener('click',e=>{
   }
   const k=b.dataset.k;
   // 회색 → 파랑 → 빨강(틀림 표시) → 회색(틀림 표시도 해제)
-  if(!shown.has(k)&&ST.wrong[k]){delete ST.wrong[k];saveST()}
-  else if(!shown.has(k))shown.add(k);
+  if(!shown.has(k))shown.add(k);
   else if(ST.wrong[k]){shown.delete(k);delete ST.wrong[k];saveST()}
   else{ST.wrong[k]=1;saveST()}
   render(true);
