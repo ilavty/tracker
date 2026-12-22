@@ -116,7 +116,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 #menu{position:absolute;right:10px;top:48px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(60,40,20,.12);padding:6px;display:none;z-index:30;min-width:190px}
 #menu.on{display:block}
 #fontRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;font-size:.86rem;border-bottom:1px solid var(--line);margin-bottom:4px}#fontRow select{border:1.5px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;font-size:.82rem}
-#doc{font-family:var(--bf,inherit)}#doc .ttl,#doc h1,#doc h2,#doc h3,#doc .ch,#doc .front,#doc .bm,#doc .no,#doc .reads{font-family:'Paperlogy','GmarketSans',sans-serif}
+#doc{font-family:var(--bf,inherit);touch-action:manipulation;-webkit-tap-highlight-color:transparent}#doc .ttl,#doc h1,#doc h2,#doc h3,#doc .ch,#doc .front,#doc .bm,#doc .no,#doc .reads{font-family:'Paperlogy','GmarketSans',sans-serif}
 #menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;font-size:.86rem;font-weight:400;cursor:pointer}
 #menu button:hover{background:var(--sky2)}
 @media (max-width:760px){
@@ -496,6 +496,16 @@ document.addEventListener('selectionchange',()=>{if(penOn()&&curSelInfo())autoBl
     const c=caret(t.clientX,t.clientY);if(!c)return;try{getSelection().setBaseAndExtent(st.a.n,st.a.o,c.n,c.o)}catch(x){}},{passive:false});
   const end=()=>{if(st&&st.mv)autoBlank(120);st=null};
   D.addEventListener('touchend',end);D.addEventListener('touchcancel',end);
+})();
+/* 애플펜슬 콕: 첫 탭이 click으로 안 오는 경우가 있어 pointerup에서 직접 처리 */
+(function(){const D=$('#doc');let pd=null,last=0;
+  D.addEventListener('pointerdown',e=>{pd=e.pointerType==='pen'?{x:e.clientX,y:e.clientY,t:Date.now(),el:e.target}:null});
+  D.addEventListener('pointerup',e=>{if(!pd||e.pointerType!=='pen')return;const d=pd;pd=null;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>500)return;
+    const sel=getSelection();if(sel&&!sel.isCollapsed)return;
+    const el=e.target.closest&&e.target.closest('.bk');if(!el||mode!=='solve')return;
+    last=Date.now();el.click()});
+  D.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-last<700){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
 $('#bMake').addEventListener('mousedown',e=>e.preventDefault());
 
