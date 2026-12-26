@@ -3543,10 +3543,17 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             const cats = arr(cy.cats);
             const th = (typeof trackerThemes !== 'undefined' && trackerThemes[cy.palIdx || 0]) || { text: '#5a97eb', rgb: '90,151,235' };
             // 사이클 안 분류(cat)마다 따로: 그 분류 첫 기록 ~ 그 분류 마지막 주제 끝낸 날
+            // 사이클이 아직 안 끝났으면(트래커 IN PROGRESS), 마지막 회독 줄에 빈 칸이 있는 분류는 오늘까지 이어 그림
+            const maxS = getMaxSessions(cy);
+            const catDone = c => { const s = toArray(c.sessions)[maxS - 1]; return !!s && toArray(s.bars).some(b => b.end === toArray(c.topics).length - 1); };
+            const cyDone = cats.every(catDone);
+            const catFull = c => { const s = toArray(c.sessions)[maxS - 1], bars = s ? toArray(s.bars) : []; return toArray(c.topics).every((t, i) => bars.some(b => b.start <= i && i <= b.end)); };
             cats.forEach(c => {
                 const all = []; arr(c.sessions).forEach(se => arr(se.bars).forEach(b => { const d = pd(b && b.text); if (d) all.push(d); }));
                 if (!all.length) return; const st = new Date(Math.min(...all)); let en = null;
-                const N = arr(c.topics).length, f = arr(c.sessions)[0], eb = f && arr(f.bars).find(b => b.end === N - 1); if (eb) en = pd(eb.text);
+                const N = toArray(c.topics).length, f = arr(c.sessions)[0], eb = f && arr(f.bars).find(b => b.end === N - 1); if (eb) en = pd(eb.text);
+                // 끝난 분류인데 첫 줄 끝 칸이 날짜가 아니면("애매" 등) 마지막 기록 날짜에서 끝냄
+                if (cyDone) en = en || new Date(Math.max(...all)); else en = catFull(c) ? new Date(Math.max(...all)) : null;
                 out.push({ name: sub + ' ' + (cy.num != null ? cy.num : '') + (cats.length > 1 && c.name ? ' · ' + c.name : ''), st, en, open: !en, color: th.text, rgb: th.rgb });
             });
         }));
