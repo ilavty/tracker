@@ -2298,7 +2298,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
             pendingCSVData = { newItems: [], conflictItems: [] };
             
             for(let i=1; i<lines.length; i++) {
-                let c = rowP(lines[i]); if(c.length<2) continue; 
+                let c = rowP(lines[i]); if(c.length<2) continue; while(c.length<h.length) c.push(''); /* 뒤 칸이 빠진 줄: undefined가 있으면 클라우드 저장이 멈춤 */ 
                 let n = c[m.nm]; let y = parseInt(c[m.yr]); 
                 if(!n||isNaN(y)) continue;
                 
