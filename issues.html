@@ -427,9 +427,9 @@ body.hideans .paper .fill:not(.rv){color:transparent!important;background:none;c
 body.hideans .paper .fill:not(.rv) *{color:transparent!important}
 body.hideans .paper .fill.rv:not(.ox){color:var(--acc);font-weight:600}body.hideans .paper .fill.rv:not(.ox)::before,body.hideans .paper .fill.rv:not(.ox)::after{color:transparent}
 /* 답 가리기: O/X 문항은 가려져 있어도 【O / X】 표시, 열면 다른 답처럼 파란색 */
-.paper .fill.ox{font-weight:600}
+.paper .fill.ox{font-weight:600}.paper .fill.ox .oxex{font-weight:400}
 body.hideans .paper .fill.ox.rv{color:var(--acc)}
-@media screen{body.hideans .paper .fill.ox:not(.rv){font-size:0}body.hideans .paper .fill.ox:not(.rv)::before{content:'【 O / X 】';font-size:13px;font-weight:500;color:var(--acc)!important;margin-left:4px;white-space:nowrap}}
+@media screen{body.hideans .paper .fill.ox:not(.rv){font-size:0}body.hideans .paper .fill.ox:not(.rv)::before{content:'【 답 】';font-size:13px;font-weight:400;color:var(--ink)!important;margin-left:4px;white-space:nowrap}body.hideans .paper .fill.ox.isox:not(.rv)::before{content:'【 O / X 】'}}
 @media print{body.hideans .paper td.a .ai{height:auto!important;overflow:visible!important}body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
 .ftools{position:fixed;right:18px;bottom:96px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .ftools[hidden]{display:none}
@@ -935,6 +935,8 @@ const secDate = s => { let m = s.fd || autoFd(s); (s.items || []).forEach(it => 
 const lastFd = d => { let m = ''; d.parts.forEach(p => p.chapters.forEach(c => c.secs.forEach(s => { const x = secDate(s); if (x > m) m = x; }))); return m; };
 const OXSEL = {};
 const oxKey = a => { const m = String(a || '').trim().match(/^([OoXx○×])(?![A-Za-z가-힣0-9])/); return m ? ({ '○': 'O', '×': 'X' }[m[1]] || m[1].toUpperCase()) : ''; };
+// 'X (해설…)' → X만 굵게, 해설은 본문 굵기
+const oxAns = a => { const s = String(a).trim(); return oxKey(s) ? `${esc(s.charAt(0))}<span class="oxex">${esc(s.slice(1))}</span>` : esc(a); };
 const oxBtns = (it, a) => { const k = oxKey(a); return !k ? '' : `<span class="oxt" data-oxid="${it.id}" data-oxa="${k}"><span class="${OXSEL[it.id] && k === 'O' ? 'on' : ''}">O</span>/<span class="${OXSEL[it.id] && k === 'X' ? 'on' : ''}">X</span></span>`; };
 const oxCls = it => (it && it.a && !blanks(it.t).length) ? ' ox' : '';
 document.addEventListener('click', e => {
@@ -985,7 +987,7 @@ function qHtml(it, fill, noFront) {
   const tag = (!noFront && it.q ? `<div class="qfront">Q. ${esc(it.q)}</div>` : '') + (it.tag ? `<b class="tag">[${esc(it.tag)}]</b> ` : '');
   if (fill) {
     let h = hlHtml(it, a => `<span class="fill">${a}</span>`);
-    if (it.a && !blanks(it.t).length) h += ` <span class="fill ox">→ ${esc(it.a)}</span>`;
+    if (it.a && !blanks(it.t).length) h += ` <span class="fill ox${oxKey(it.a) ? ' isox' : ''}">→ ${oxAns(it.a)}</span>`;
     else if (it.a) h += ` <span class="fill ox">(${esc(it.a)})</span>`;
     return tag + h;
   }
