@@ -1034,6 +1034,13 @@ function penToggle() {
   if ($('#study').classList.contains('hidden')) renderMain();
   else document.querySelectorAll('#study .penbtn').forEach(b => { b.classList.toggle('pri', PEN); b.classList.toggle('ghost', !PEN); });
 }
+// 단축키 H → 형광펜 켜기/끄기 (한글 자판이어도 됨, 글칸에 쓰는 중에는 무시)
+const penKey = e => {
+  if (e.code !== 'KeyH' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || modalStack.length) return;
+  const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+  e.preventDefault(); penToggle();
+};
+document.addEventListener('keydown', penKey);
 function otherChip(c, opts) {
   const vk = UI.view.type === 'folder' && F(UI.view.id) ? fk(F(UI.view.id)) : null;
   const out = [];
@@ -2284,6 +2291,7 @@ function initData() {
 try {
   if (IN_FRAME) window.parent.document.addEventListener('keydown', e => {
     const fe = window.frameElement; if (!fe || !fe.offsetParent) return; // CARDS 탭이 안 보이면 무시
+    penKey(e);
     if (!studyActive && !modalStack.length) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key) && studyActive) e.preventDefault();
     keyEsc(e); keyStudy(e);

@@ -580,6 +580,10 @@ addb.onclick=()=>{if(!addT)return;const id='u-'+Date.now().toString(36);const k=
   if(e.target.closest('.pcl'))setOpen(false);});
  const place=()=>{const x=PS.x??(innerWidth-tb.offsetWidth-84),y=PS.y??(innerHeight-tb.offsetHeight-72);tb.style.left=Math.max(4,Math.min(innerWidth-tb.offsetWidth-4,x))+'px';tb.style.top=Math.max(4,Math.min(innerHeight-tb.offsetHeight-4,y))+'px';};
  const setOpen=o=>{document.body.classList.toggle('pen',o);PS.open=o;sv();pb.classList.toggle('on',o);if(o){place();hideBar();}};
+ // 단축키 H → 형광펜 켜기/끄기
+ const penKey=e=>{if(e.code!=='KeyH'||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault();setOpen(!document.body.classList.contains('pen'));};
+ addEventListener('keydown',penKey);
+ try{parent.document.addEventListener('keydown',e=>{const f=frameElement;if(f&&f.classList.contains('on')&&f.offsetParent!==undefined&&parent.document.hasFocus())penKey(e);});}catch(x){}
  pb.onclick=()=>setOpen(!document.body.classList.contains('pen'));
  const grip=tb.querySelector('.grip');let dx=0,dy=0,drag=false;
  const mv=e=>{if(!drag)return;const p=e.touches?e.touches[0]:e;PS.x=p.clientX-dx;PS.y=p.clientY-dy;place();e.preventDefault();};
