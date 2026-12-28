@@ -426,6 +426,10 @@ body.hideans .paper td.a:not(.rv) .ai{display:block;height:1.4em;overflow:hidden
 body.hideans .paper .fill:not(.rv){color:transparent!important;background:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 body.hideans .paper .fill:not(.rv) *{color:transparent!important}
 body.hideans .paper .fill.rv:not(.ox){color:var(--acc);font-weight:600}body.hideans .paper .fill.rv:not(.ox)::before,body.hideans .paper .fill.rv:not(.ox)::after{color:transparent}
+/* 답 가리기: O/X 문항은 가려져 있어도 【O / X】 표시, 열면 다른 답처럼 파란색 */
+.paper .fill.ox{font-weight:600}
+body.hideans .paper .fill.ox.rv{color:var(--acc)}
+@media screen{body.hideans .paper .fill.ox:not(.rv){font-size:0}body.hideans .paper .fill.ox:not(.rv)::before{content:'【 O / X 】';font-size:13px;font-weight:500;color:var(--acc)!important;margin-left:4px;white-space:nowrap}}
 @media print{body.hideans .paper td.a .ai{height:auto!important;overflow:visible!important}body.hideans .paper td.a{color:inherit!important;background:none!important}body.hideans .paper .fill:not(.rv),body.hideans .paper .fill:not(.rv) *{color:inherit!important;background:none!important}}
 .ftools{position:fixed;right:18px;bottom:96px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .ftools[hidden]{display:none}
