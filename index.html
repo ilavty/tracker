@@ -4386,10 +4386,11 @@ function pl_unmergeItem() {
         const wrap = document.getElementById('hl-quick-select'), r = wrap.getBoundingClientRect();
         let mains = pHighlighters.filter(x => x.m); if (!mains.length) mains = pHighlighters;
         const m = document.createElement('div'); m.id = 'pl-hl-menu';
-        m.style.cssText = `position:fixed; top:${r.bottom + 6}px; left:${r.left + r.width / 2}px; transform:translateX(-50%); z-index:3000; display:flex; flex-direction:column; align-items:center; gap:9px; padding:10px 7px; background:#fff; border:1px solid #000; border-radius:20px; box-shadow:0 4px 12px rgba(0,0,0,0.12);`;
+        m.style.cssText = `position:fixed; top:${r.bottom + 6}px; left:${r.left + r.width / 2}px; transform:translateX(-50%); z-index:3000; display:flex; flex-direction:row; align-items:center; gap:9px; padding:7px 10px; white-space:nowrap; background:#fff; border:1px solid #000; border-radius:20px; box-shadow:0 4px 12px rgba(0,0,0,0.12);`;
         m.innerHTML = mains.filter(h => h.c !== currentHl).map(h => `<div class="hl-circle" style="background:${h.c};" onclick="pl_setHl('${h.c}')"></div>`).join('');
         m.oncontextmenu = ev => { pl_closeHlMenu(); pl_openHlModal(ev); };
         document.body.appendChild(m);
+        const half = m.offsetWidth / 2; m.style.left = Math.max(half + 8, Math.min(window.innerWidth - half - 8, r.left + r.width / 2)) + 'px';   // 화면 밖으로 안 나가게
     }
     document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('#pl-hl-menu'))) pl_closeHlMenu(); });
     window.addEventListener('scroll', pl_closeHlMenu, true);
