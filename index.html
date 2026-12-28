@@ -788,7 +788,7 @@ document.addEventListener('DOMContentLoaded', () => { window.__bootDone = true; 
                 font-size: 0.75rem !important;
             }
             .pl-tag {
-                padding: 1px 4px 0px 4px !important; /* 패딩 축소 */
+                padding: 2px 4px 1px !important; /* 패딩 축소 */
                 font-size: 0.52rem !important; /* 딱 70% 크기로 폰트 축소 (기존 0.6rem) */
                 border-radius: 3px !important; /* 크기에 맞춰 둥글기 축소 */
                 flex-shrink: 0 !important; 
@@ -2691,9 +2691,10 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 
 .pl-tag {
     border-radius: 4px;
-    padding: 4px 6px 0px 6px; /* 위쪽 패딩을 4px로 늘리고, 아래를 0px로 줄여서 글자만 내림 */
+    padding: 3px 6px 2px; /* 글꼴이 살짝 위로 앉아서 위를 1px 더 줌 → 눈으로 가운데 */
+    line-height: 1.25;
     font-size: 0.65rem;
-    font-weight: 700;
+    font-weight: 500;
     color: #fff;
     white-space: nowrap;
     position: relative;
@@ -4428,13 +4429,13 @@ function pl_unmergeItem() {
         const chips = tags.map((t, i) => PL_LOG_HIDE.includes(t.id) ? '' : badge(t, i, 'pl_logOnly', PL_LOG_ONLY && PL_LOG_ONLY !== t.id, PL_LOG_ONLY === t.id)).join('');
         const menu = PL_LOG_MENU ? `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:14px; padding:8px 10px; border:1px solid #ddd; border-radius:10px;"><span style="font-size:0.72rem; color:#555; margin-right:4px;">LOG에 보일 과목</span>${tags.map((t, i) => { const off = PL_LOG_HIDE.includes(t.id); return `<label style="display:inline-flex; align-items:center; gap:3px; cursor:pointer; margin-right:6px;"><input type="checkbox" ${off ? '' : 'checked'} onchange="pl_logToggle(${i})"><span class="pl-tag" style="background:${t.color};">${pnEsc(t.name)}</span></label>`; }).join('')}</div>` : '';
         const cols = [...groups].filter(([id, g]) => g.n && !PL_LOG_HIDE.includes(id) && (!PL_LOG_ONLY || id === PL_LOG_ONLY)).map(([, g]) => g).map(g => `<div style="min-width:0;">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:6px; border-bottom:2px solid ${g.color};"><b style="font-size:0.9rem; color:var(--primary-blue);">${pnEsc(g.name)}</b><span style="font-size:0.7rem; color:#777;">${g.n}개</span></div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:6px; border-bottom:2px solid ${g.color};"><span style="font-size:0.9rem; font-weight:400; color:var(--primary-blue);">${pnEsc(g.name)}</span><span style="font-size:0.7rem; color:#777;">${g.n}개</span></div>
             ${[...g.days].map(([k, h]) => `<div style="display:flex; gap:8px; padding:7px 0; border-bottom:1px solid #eee;"><span style="width:34px; flex-shrink:0; font-size:0.72rem; color:#777;">${k}</span><div style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; font-size:0.82rem;">${h}</div></div>`).join('')}
         </div>`).join('');
         const ov = document.createElement('div'); ov.id = 'pl-log';
         ov.style.cssText = 'position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,0.25); display:flex; justify-content:center; align-items:flex-start; padding:60px 16px 16px; box-sizing:border-box;';
         ov.innerHTML = `<div style="width:100%; max-width:1100px; max-height:100%; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; background:#fff; border-radius:14px; padding:14px 18px 20px; box-shadow:0 10px 30px rgba(0,0,0,0.18);">
-            <div style="display:flex; align-items:flex-start; gap:8px; margin-bottom:12px;"><div style="flex:1; display:flex; flex-wrap:wrap; align-items:center; gap:6px;"><b style="font-size:0.9rem; color:var(--primary-blue); margin-right:6px;">${month}월 LOG</b>${chips}<button type="button" onclick="pl_logMenu()" aria-label="숨길 과목 설정" aria-expanded="${PL_LOG_MENU}" style="border:0; background:none; cursor:pointer; color:#555; font-size:1rem; padding:2px 8px;">⋯</button></div><button type="button" onclick="pl_closeLog()" aria-label="닫기" style="border:0; background:none; font-size:1.2rem; cursor:pointer; color:#777; padding:0 8px;">×</button></div>
+            <div style="display:flex; align-items:flex-start; gap:8px; margin-bottom:12px;"><div style="flex:1; display:flex; flex-wrap:wrap; align-items:center; gap:6px;"><span style="font-size:0.9rem; font-weight:400; letter-spacing:0.04em; color:var(--primary-blue); margin-right:6px;">${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][month - 1]}</span>${chips}<button type="button" onclick="pl_logMenu()" aria-label="숨길 과목 설정" aria-expanded="${PL_LOG_MENU}" style="border:0; background:none; cursor:pointer; color:#555; font-size:1rem; padding:2px 8px;">⋯</button></div><button type="button" onclick="pl_closeLog()" aria-label="닫기" style="border:0; background:none; font-size:1.2rem; cursor:pointer; color:#777; padding:0 8px;">×</button></div>
             ${menu}
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:18px; align-items:start; color:#000; ${PL_LOG_ONLY ? 'grid-template-columns:minmax(0, 560px);' : ''}">${cols || '<div style="color:#999; font-size:0.85rem;">보여줄 기록이 없어요.</div>'}</div></div>`;
         ov.onclick = e => { e.stopPropagation(); if (e.target === ov) pl_closeLog(); };
