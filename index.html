@@ -9,6 +9,9 @@ document.addEventListener('DOMContentLoaded', () => { window.__bootDone = true; 
 </script>
 
     <meta charset="UTF-8">
+    <!-- 탭이 다 붙고 글꼴이 올 때까지 윗줄을 잠깐 숨김 (덜 만들어진 TRACKER·CHRONO가 비치지 않게). 늦어도 4초 뒤엔 보임 -->
+    <style>html.booting header { visibility: hidden; }</style>
+    <script>(function () { var h = document.documentElement; h.classList.add('booting'); var done = function () { h.classList.remove('booting'); }; document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { var f = document.fonts ? document.fonts.ready : Promise.resolve(); Promise.race([f, new Promise(function (r) { setTimeout(r, 1200); })]).then(done, done); }, 0); }); setTimeout(done, 4000); })();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Final Notepad V75 (Ultimate Dashboard)</title>
     <!-- 새로고침 직후 SHELF가 기본 링크 모양(보라색)으로 잠깐 보이지 않게 먼저 적용 -->
