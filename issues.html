@@ -2508,6 +2508,18 @@ document.addEventListener('keydown', e => {
 });
 
 render();
+/* 단축키 H → 형광펜 켜기/끄기 (한글 자판이어도 됨, 글칸에 쓰는 중에는 무시) */
+(() => {
+  const key = e => {
+    if (e.code !== 'KeyH' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || editing) return;
+    if ($('#ov').classList.contains('open') || $('#quiz').classList.contains('open')) return;
+    const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+    e.preventDefault(); hlMode = !hlMode; if (hlMode) punch = false; renderKeep();
+  };
+  document.addEventListener('keydown', key);
+  try { if (window.parent !== window) window.parent.document.addEventListener('keydown', e => { const fe = window.frameElement; if (fe && fe.offsetParent) key(e); }); } catch (x) { }
+})();
+
 /* 위아래 넘기기: 다음/이전 문항으로 스크롤 */
 (() => {
 
