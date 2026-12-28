@@ -206,6 +206,7 @@ textarea.inp{resize:none;overflow:hidden;line-height:1.5}
 .mode:disabled{opacity:.4;pointer-events:none}
 .count{font-size:.85rem;color:var(--navy);font-weight:700}
 mark.pen{background:rgba(42,85,140,.17);color:inherit;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+body.penon #study .pz{-webkit-user-select:text;user-select:text;-webkit-touch-callout:none;cursor:text}body.penon #study mark.pen{cursor:pointer}
 body.penon .card .irow{-webkit-user-select:text;user-select:text;-webkit-touch-callout:none;cursor:text}body.penon .card mark.pen{cursor:pointer}
 pre.fmt{background:var(--soft);border-radius:8px;padding:10px 12px;font-family:'GmkC',monospace;font-size:.78rem;white-space:pre-wrap;color:var(--sub);margin-bottom:10px}
 .prev{border:1px solid var(--bd);border-radius:10px;padding:8px 12px;max-height:260px;overflow:auto;font-size:.82rem}
@@ -980,43 +981,59 @@ function penRanges(it, f) {
   arr(it.pen && it.pen[f]).forEach(r => { const i = text.slice(r.s, r.e) === r.t ? r.s : text.indexOf(r.t); if (r.t && i >= 0) out.push([i, i + r.t.length]); });
   return out.sort((a, b) => a[0] - b[0]).reduce((m, r) => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); return m; }, []);
 }
-function penHtml(it, f, q) {
+function penInner(it, f, q) {
   const text = it[f] || '', R = penRanges(it, f); if (!R.length) return hiQ(text, q);
   let h = '', at = 0; R.forEach(([a, b]) => { h += esc(text.slice(at, a)) + `<mark class="pen" data-s="${a}">${esc(text.slice(a, b))}</mark>`; at = b; });
   return h + esc(text.slice(at));
 }
+// 어느 화면이든(목록·플래시카드·학습) 같은 표시를 달아 두고 거기에 칠함
+const penHtml = (it, f, q) => `<span class="pz" data-pi="${esc(it.id)}" data-pf="${f}">${penInner(it, f, q)}</span>`;
+const penRefresh = (it, f) => document.querySelectorAll('.pz').forEach(el => { if (el.dataset.pi === it.id && el.dataset.pf === f) el.innerHTML = penInner(it, f); });
 function penStore(c, it, f, R) {
   it.pen = it.pen || {}; it.pen[f] = R.map(([a, b]) => ({ s: a, e: b, t: it[f].slice(a, b) }));
   c.u = Date.now();
 }
-const penFind = el => { const card = el.closest('.card'), row = el.closest('.irow[data-iid]'); const c = card && C(card.dataset.id), it = c && row && c.items.find(x => x.id === row.dataset.iid); return it ? { c, it, f: el.classList.contains('ilab') ? 'label' : 'text' } : null; };
+const penFind = el => { const id = el.dataset.pi; for (const c of S.cards) { const it = c.items.find(x => x.id === id); if (it) return { c, it, f: el.dataset.pf }; } return null; };
 function penApply() {
   const sel = getSelection(); if (!PEN || !sel.rangeCount || sel.isCollapsed) return;
-  const r = sel.getRangeAt(0); let hit = false;
-  document.querySelectorAll('#main .irow .ilab, #main .irow .itext').forEach(el => {
-    if (!r.intersectsNode(el)) return;
+  const r = sel.getRangeAt(0), todo = [];
+  document.querySelectorAll('.pz').forEach(el => {
+    if (!el.getClientRects().length || !r.intersectsNode(el)) return;
     const x = penFind(el); if (!x) return;
     const len = (node, off) => { const p = document.createRange(); p.selectNodeContents(el); p.setEnd(node, off); return p.toString().length; };
     let a = el.contains(r.startContainer) ? len(r.startContainer, r.startOffset) : 0;
     let b = el.contains(r.endContainer) ? len(r.endContainer, r.endOffset) : el.textContent.length;
     const t = x.it[x.f]; while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--;
-    if (b <= a) return;
-    const R = penRanges(x.it, x.f).concat([[a, b]]).sort((p, q) => p[0] - q[0]).reduce((m, v) => { const l = m[m.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); return m; }, []);
-    penStore(x.c, x.it, x.f, R); hit = true;
+    if (b > a) todo.push([x, a, b]);
   });
-  if (hit) { sel.removeAllRanges(); save(); renderMain(); }
+  if (!todo.length) return;
+  todo.forEach(([x, a, b]) => {
+    const R = penRanges(x.it, x.f).concat([[a, b]]).sort((p, q) => p[0] - q[0]).reduce((m, v) => { const l = m[m.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); return m; }, []);
+    penStore(x.c, x.it, x.f, R); penRefresh(x.it, x.f);
+  });
+  sel.removeAllRanges(); save();
 }
 let penTimer = null, penDown = false;
 document.addEventListener('mousedown', () => { penDown = true; });
 document.addEventListener('mouseup', () => { penDown = false; setTimeout(penApply, 0); });
 document.addEventListener('selectionchange', () => { clearTimeout(penTimer); if (PEN && !penDown) penTimer = setTimeout(penApply, 700); });
-// 칠한 곳을 누르면 지움
+// 칠한 곳을 누르면 지움. 형광펜을 켠 동안 글자를 누르거나 끈 것은 카드 뒤집기로 치지 않음
 document.addEventListener('click', e => {
-  const m = PEN && e.target.closest && e.target.closest('#main mark.pen'); if (!m || !getSelection().isCollapsed) return;
-  const x = penFind(m.parentElement); if (!x) return;
-  penStore(x.c, x.it, x.f, penRanges(x.it, x.f).filter(v => v[0] !== +m.dataset.s)); save(); renderMain();
-});
-function penToggle() { PEN = !PEN; getSelection().removeAllRanges(); document.body.classList.toggle('penon', PEN); renderMain(); }
+  if (!PEN || !e.target.closest) return;
+  const m = e.target.closest('mark.pen'), z = e.target.closest('#study .pz');
+  const dragged = !getSelection().isCollapsed && e.target.closest('#study .fc, #main .irow');
+  if (z && z.closest('.qx.hid')) return;   // 가려진 답은 눌러서 열기
+  if (dragged) { e.stopPropagation(); return; }
+  if (!m) { if (z) e.stopPropagation(); return; }
+  e.stopPropagation(); e.preventDefault();
+  const el = m.closest('.pz'), x = el && penFind(el); if (!x) return;
+  penStore(x.c, x.it, x.f, penRanges(x.it, x.f).filter(v => v[0] !== +m.dataset.s)); penRefresh(x.it, x.f); save();
+}, true);
+function penToggle() {
+  PEN = !PEN; getSelection().removeAllRanges(); document.body.classList.toggle('penon', PEN);
+  if ($('#study').classList.contains('hidden')) renderMain();
+  else document.querySelectorAll('#study .penbtn').forEach(b => { b.classList.toggle('pri', PEN); b.classList.toggle('ghost', !PEN); });
+}
 function otherChip(c, opts) {
   const vk = UI.view.type === 'folder' && F(UI.view.id) ? fk(F(UI.view.id)) : null;
   const out = [];
@@ -1745,7 +1762,7 @@ function endStudy() {
   renderAll(); scrollToTopOfApp();
 }
 function shead(name, right = '') {
-  return `<div class="shead"><button class="ibtn" onclick="endStudy()" title="나가기">✕</button><span class="mname">${name}</span><span class="sp"></span>${right}</div>`;
+  return `<div class="shead"><button class="ibtn" onclick="endStudy()" title="나가기">✕</button><span class="mname">${name}</span><span class="sp"></span><button class="btn sm penbtn ${PEN ? 'pri' : 'ghost'}" onclick="penToggle()">형광펜</button>${right}</div>`;
 }
 const isLong = s => String(s).length > 40 || String(s).includes('\n');
 // 질문/정답 표시
@@ -1903,7 +1920,7 @@ function flashDraw() {
   bindFcLongPress();
   const w = $('#fcwrite'); if (w && w.value) { w.style.height = 'auto'; w.style.height = w.scrollHeight + 'px'; }
 }
-function bindFcLongPress() { const el = $('#fcard'); if (el && !el._lpb) { el._lpb = 1; longPress(el, e => { window._lp = 1; studyCardMenu(e); }); } }
+function bindFcLongPress() { const el = $('#fcard'); if (el && !el._lpb) { el._lpb = 1; longPress(el, e => { if (PEN) return; window._lp = 1; studyCardMenu(e); }); } }
 function flashFlip() { if (modalStack.length) return; const el = $('#fcard'); el.classList.add('flip'); setTimeout(() => { SD.flip = !SD.flip; flashDraw(); const n = $('#fcard'); n.classList.add('flip'); requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove('flip'))); }, 120); }
 function flashMark(ok) {
   if (SD.flying) return;
@@ -2214,7 +2231,7 @@ function matchEnd() {
 }
 
 /* ---------------- keyboard ---------------- */
-document.getElementById('study').addEventListener('contextmenu', e => { if (e.target.closest('.fc,.qcard')) studyCardMenu(e); });
+document.getElementById('study').addEventListener('contextmenu', e => { if (!PEN && e.target.closest('.fc,.qcard')) studyCardMenu(e); });
 const keyStudy = e => {
   if (!studyActive || !SD || modalStack.length) return;
   const typing = e.target.closest('input,textarea');
