@@ -205,6 +205,8 @@ textarea.inp{resize:none;overflow:hidden;line-height:1.5}
 .mode span{font-size:.7rem;color:var(--grey)}
 .mode:disabled{opacity:.4;pointer-events:none}
 .count{font-size:.85rem;color:var(--navy);font-weight:700}
+mark.pen{background:rgba(42,85,140,.17);color:inherit;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+body.penon .card .irow{-webkit-user-select:text;user-select:text;-webkit-touch-callout:none;cursor:text}body.penon .card mark.pen{cursor:pointer}
 pre.fmt{background:var(--soft);border-radius:8px;padding:10px 12px;font-family:'GmkC',monospace;font-size:.78rem;white-space:pre-wrap;color:var(--sub);margin-bottom:10px}
 .prev{border:1px solid var(--bd);border-radius:10px;padding:8px 12px;max-height:260px;overflow:auto;font-size:.82rem}
 .bkcard{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px}
@@ -971,6 +973,50 @@ function matchSearch(c, q) {
 }
 function hiQ(s, q) { s = esc(s); if (!q) return s; const i = s.toLowerCase().indexOf(esc(q).toLowerCase()); if (i < 0) return s; return s.slice(0, i) + '<span class="hl">' + s.slice(i, i + esc(q).length) + '</span>' + s.slice(i + esc(q).length); }
 
+/* ---- 형광펜: 글은 그대로 두고 칠한 구간만 it.pen.{label,text} = [{s,e,t}] 에 저장 ---- */
+let PEN = false;
+function penRanges(it, f) {
+  const text = it[f] || '', out = [];
+  arr(it.pen && it.pen[f]).forEach(r => { const i = text.slice(r.s, r.e) === r.t ? r.s : text.indexOf(r.t); if (r.t && i >= 0) out.push([i, i + r.t.length]); });
+  return out.sort((a, b) => a[0] - b[0]).reduce((m, r) => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); return m; }, []);
+}
+function penHtml(it, f, q) {
+  const text = it[f] || '', R = penRanges(it, f); if (!R.length) return hiQ(text, q);
+  let h = '', at = 0; R.forEach(([a, b]) => { h += esc(text.slice(at, a)) + `<mark class="pen" data-s="${a}">${esc(text.slice(a, b))}</mark>`; at = b; });
+  return h + esc(text.slice(at));
+}
+function penStore(c, it, f, R) {
+  it.pen = it.pen || {}; it.pen[f] = R.map(([a, b]) => ({ s: a, e: b, t: it[f].slice(a, b) }));
+  c.u = Date.now();
+}
+const penFind = el => { const card = el.closest('.card'), row = el.closest('.irow[data-iid]'); const c = card && C(card.dataset.id), it = c && row && c.items.find(x => x.id === row.dataset.iid); return it ? { c, it, f: el.classList.contains('ilab') ? 'label' : 'text' } : null; };
+function penApply() {
+  const sel = getSelection(); if (!PEN || !sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0); let hit = false;
+  document.querySelectorAll('#main .irow .ilab, #main .irow .itext').forEach(el => {
+    if (!r.intersectsNode(el)) return;
+    const x = penFind(el); if (!x) return;
+    const len = (node, off) => { const p = document.createRange(); p.selectNodeContents(el); p.setEnd(node, off); return p.toString().length; };
+    let a = el.contains(r.startContainer) ? len(r.startContainer, r.startOffset) : 0;
+    let b = el.contains(r.endContainer) ? len(r.endContainer, r.endOffset) : el.textContent.length;
+    const t = x.it[x.f]; while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--;
+    if (b <= a) return;
+    const R = penRanges(x.it, x.f).concat([[a, b]]).sort((p, q) => p[0] - q[0]).reduce((m, v) => { const l = m[m.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); return m; }, []);
+    penStore(x.c, x.it, x.f, R); hit = true;
+  });
+  if (hit) { sel.removeAllRanges(); save(); renderMain(); }
+}
+let penTimer = null, penDown = false;
+document.addEventListener('mousedown', () => { penDown = true; });
+document.addEventListener('mouseup', () => { penDown = false; setTimeout(penApply, 0); });
+document.addEventListener('selectionchange', () => { clearTimeout(penTimer); if (PEN && !penDown) penTimer = setTimeout(penApply, 700); });
+// 칠한 곳을 누르면 지움
+document.addEventListener('click', e => {
+  const m = PEN && e.target.closest && e.target.closest('#main mark.pen'); if (!m || !getSelection().isCollapsed) return;
+  const x = penFind(m.parentElement); if (!x) return;
+  penStore(x.c, x.it, x.f, penRanges(x.it, x.f).filter(v => v[0] !== +m.dataset.s)); save(); renderMain();
+});
+function penToggle() { PEN = !PEN; getSelection().removeAllRanges(); document.body.classList.toggle('penon', PEN); renderMain(); }
 function otherChip(c, opts) {
   const vk = UI.view.type === 'folder' && F(UI.view.id) ? fk(F(UI.view.id)) : null;
   const out = [];
@@ -1093,8 +1139,8 @@ function cardHtml(c, opts = {}) {
     const s = st(it.id);
     return `<div class="irow ${it.label ? (it.stk ? 'stack' : ((it.label || '').length >= 14 && (it.text || '').length <= 12 ? 'wlab' : '')) : 'nolab'}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
-        ${it.label ? `<span class="ilab">${hiQ(it.label, q)}</span>` : ''}
-        <span class="itext">${hiQ(it.text, q)}</span>
+        ${it.label ? `<span class="ilab">${penHtml(it, 'label', q)}</span>` : ''}
+        <span class="itext">${penHtml(it, 'text', q)}</span>
         <span class="itags">${it.tags.slice().sort(ko).map(t => `<span class="tag" data-tagv="${esc(t)}">#${esc(t)}</span>`).join('')}</span>
         <span class="star ${s.star ? 'on' : ''}" onclick="toggleStar('${it.id}')">${s.star ? '★' : '☆'}</span>
       </div>`;
@@ -1231,6 +1277,7 @@ function renderMain() {
       <button class="btn pri" onclick="openStudySetup(_studyPre)">▶ 공부하기</button>
       <input class="search" id="searchBox" placeholder="검색" value="${esc(q)}">
       <button class="btn sm ${selMode ? 'pri' : 'ghost'}" onclick="selToggleMode()">☑ 선택</button>
+      <button class="btn sm ${PEN ? 'pri' : 'ghost'}" onclick="penToggle()">형광펜</button>
       ${UI.view.type === 'folder' ? `<button class="btn ghost sm" onclick="folderMenu(event,'${UI.view.id}')">메뉴</button>` : ''}
       ${sub}
     </div>
@@ -1278,9 +1325,10 @@ ${selBarHtml()}
     el.addEventListener('dragend', () => { DRAGI = null; DRAGC = null; document.querySelectorAll('.cdb,.cda,.dragging,.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dragging', 'dropt', 'dropb', 'dropa', 'cdb', 'cda')); });
     el.addEventListener('dragover', e => { if (DRAGC && !DRAGI) { if (DRAGC === el.dataset.id) return; e.preventDefault(); document.querySelectorAll('.cdb,.cda').forEach(x => x.classList.remove('cdb', 'cda')); const b = el.getBoundingClientRect(); el.classList.add(e.clientY < b.top + b.height / 2 ? 'cdb' : 'cda'); return; } if (!DRAGI) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; document.querySelectorAll('.dropt,.dropb,.dropa').forEach(x => x.classList.remove('dropt', 'dropb', 'dropa')); const r = e.target.closest('.irow[data-iid]'); if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(); r.classList.add(e.clientY < b.top + b.height / 2 ? 'dropb' : 'dropa'); } else el.classList.add('dropt'); });
     el.addEventListener('drop', e => { if (DRAGC && !DRAGI) { e.preventDefault(); e.stopPropagation(); const b = el.getBoundingClientRect(), up = e.clientY < b.top + b.height / 2, id = DRAGC; DRAGC = null; reorderCards(id, el.dataset.id, up); return; } if (!DRAGI) return; e.preventDefault(); e.stopPropagation(); const r = e.target.closest('.irow[data-iid]'); let before = null; if (r && !DRAGI.includes(r.dataset.iid)) { const b = r.getBoundingClientRect(), up = e.clientY < b.top + b.height / 2; before = up ? r.dataset.iid : ((r.nextElementSibling && r.nextElementSibling.dataset.iid) || null); } const ids = DRAGI.slice(); DRAGI = null; dropItems(ids, el.dataset.id, before); });
-    el.oncontextmenu = e => { if (e.target.closest('input,textarea')) return; const r = e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); };
-    longPress(el, e => { const r = e.target && e.target.closest && e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); });
+    el.oncontextmenu = e => { if (PEN || e.target.closest('input,textarea')) return; const r = e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); };
+    longPress(el, e => { if (PEN) return; const r = e.target && e.target.closest && e.target.closest('.irow[data-iid]'); cardMenu(e, el.dataset.id, r && r.dataset.iid); });
   });
+  if (PEN) main.querySelectorAll('.card').forEach(el => { el.draggable = false; });
   layoutCardHeads(); fixWrapLabels();
 }
 function secHtml(key, name, cs, forceOpen) {
@@ -1704,13 +1752,13 @@ const isLong = s => String(s).length > 40 || String(s).includes('\n');
 function qHtml(u, dir, split) {
   if (u.kind === 'item') {
     if (dir === 'fwd') return u.item.label
-      ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt ${isLong(u.item.label) ? 'long' : ''}">${esc(u.item.label)}</div>`
+      ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt ${isLong(u.item.label) ? 'long' : ''}">${penHtml(u.item, 'label')}</div>`
       : `<div class="qt">${esc(u.card.title)}</div>`;
-    return `<div class="qt ${isLong(u.item.text) ? 'long' : ''}">${esc(u.item.text)}</div>`;
+    return `<div class="qt ${isLong(u.item.text) ? 'long' : ''}">${penHtml(u.item, 'text')}</div>`;
   }
   if (dir === 'fwd') {
     // 전부 포함 + 플래시카드: 앞면에 제목과 파란 라벨을 같이 보여 주고, 각 줄의 내용은 따로따로 눌러서 열기
-    if (split && u.items.length) return `<div class="qt">${esc(u.card.title)}</div><div class="qlist qsplit">${u.items.map(i => `<div class="qi ${i.label ? '' : 'nolab'}">${i.label ? `<span class="ql">${esc(i.label)}</span>` : ''}<span class="qx hid" onclick="revealQ(event,this)">${esc(i.text)}</span></div>`).join('')}</div>`;
+    if (split && u.items.length) return `<div class="qt">${esc(u.card.title)}</div><div class="qlist qsplit">${u.items.map(i => `<div class="qi ${i.label ? '' : 'nolab'}">${i.label ? `<span class="ql">${penHtml(i, 'label')}</span>` : ''}<span class="qx hid" onclick="revealQ(event,this)">${penHtml(i, 'text')}</span></div>`).join('')}</div>`;
     return `<div class="qt">${esc(u.card.title)}</div>`;
   }
   return listHtml(u.items);
@@ -1718,13 +1766,13 @@ function qHtml(u, dir, split) {
 function revealQ(e, el) { e.stopPropagation(); window._lp = 0; el.classList.toggle('hid'); }
 function aHtml(u, dir) {
   if (u.kind === 'item') {
-    if (dir === 'fwd') return `<div class="qt ${isLong(u.item.text) ? 'long' : ''}">${esc(u.item.text)}</div>`;
-    return u.item.label ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt">${esc(u.item.label)}</div>` : `<div class="qt">${esc(u.card.title)}</div>`;
+    if (dir === 'fwd') return `<div class="qt ${isLong(u.item.text) ? 'long' : ''}">${penHtml(u.item, 'text')}</div>`;
+    return u.item.label ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt">${penHtml(u.item, 'label')}</div>` : `<div class="qt">${esc(u.card.title)}</div>`;
   }
   if (dir === 'fwd') return listHtml(u.items);
   return `<div class="qt">${esc(u.card.title)}</div>`;
 }
-function listHtml(items) { return `<div class="qlist">${items.map(i => `<div class="qi ${i.label ? '' : 'nolab'}">${i.label ? `<span class="ql">${esc(i.label)}</span>` : ''}<span class="qx">${esc(i.text)}</span></div>`).join('')}</div>`; }
+function listHtml(items) { return `<div class="qlist">${items.map(i => `<div class="qi ${i.label ? '' : 'nolab'}">${i.label ? `<span class="ql">${penHtml(i, 'label')}</span>` : ''}<span class="qx">${penHtml(i, 'text')}</span></div>`).join('')}</div>`; }
 const ansText = (u, dir) => dir === 'fwd' ? u.item.text : u.card.title;
 function grade(items, ok, level) {
   items.forEach(it => {
@@ -1805,8 +1853,8 @@ function viewDraw() {
   const st_ = $('#study'); const n = SD.units.length; const u = SD.units[SD.i]; const c = u.card;
   const rows = u.items.map(it => { const s = st(it.id); return `<div class="irow ${it.label ? '' : 'nolab'}">
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
-        ${it.label ? `<span class="ilab">${esc(it.label)}</span>` : ''}
-        <span class="itext">${esc(it.text)}</span><span></span>
+        ${it.label ? `<span class="ilab">${penHtml(it, 'label')}</span>` : ''}
+        <span class="itext">${penHtml(it, 'text')}</span><span></span>
         <span class="star ${s.star ? 'on' : ''}" onclick="event.stopPropagation();viewStar('${it.id}')">${s.star ? '★' : '☆'}</span>
       </div>`; }).join('');
   st_.innerHTML = shead('카드 보기', `<span class="scount">${SD.i + 1} / ${n}</span><button class="btn sm ${SD.hideMode === 'text' ? '' : 'ghost'}" onclick="viewHideMode('text')" title="스페이스: 가리기/보이기">글</button><button class="btn sm ${SD.hideMode === 'all' ? '' : 'ghost'}" onclick="viewHideMode('all')">전체</button><button class="btn sm ghost" onclick="viewShuffle()">섞기</button>`) +
