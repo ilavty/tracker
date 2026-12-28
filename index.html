@@ -4411,7 +4411,7 @@ function pl_unmergeItem() {
         const dates = Object.keys(pData).filter(k => Number(k.split('.')[0]) === month).sort((a, b) => Number(b.split('.')[1]) - Number(a.split('.')[1]));
         const groups = new Map(pTags.filter(Boolean).map(t => [t.id, { name: t.name, color: t.color, days: new Map(), n: 0 }]));
         const row = (x, sub) => { const t = pnTxt(x.text); return t ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%;">${sub ? '<span style="color:#999;">└</span>' : ''}<span style="padding:1px 4px; background:${x.hl ? '__HL__' : 'transparent'}; overflow-wrap:anywhere;">${pnEsc(t)}</span></div>` : ''; };
-        const note = (x, sub) => x.note ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%; margin-left:${sub ? 16 : 4}px; font-size:0.74rem; color:#777;"><span style="color:#aaa;">└</span><span style="white-space:pre-wrap; overflow-wrap:anywhere;">${pnEsc(x.note)}</span></div>` : '';
+        const note = (x, sub) => x.note ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%; margin-left:${sub ? 16 : 4}px; font-size:0.74rem; __NOTE__;"><span>└</span><span style="white-space:pre-wrap; overflow-wrap:anywhere;">${pnEsc(x.note)}</span></div>` : '';
         const line = (x, sub) => row(x, sub) + note(x, sub);
         dates.forEach(k => ((pData[k] && pData[k].items) || []).forEach(it => {
             if (!it) return;
@@ -4419,7 +4419,7 @@ function pl_unmergeItem() {
             if (!html) return;
             const id = it.tag || '';
             if (!groups.has(id)) groups.set(id, { name: id || '기타', color: '#999', days: new Map(), n: 0 });
-            const g = groups.get(id); g.days.set(k, (g.days.get(k) || '') + html.split('__HL__').join(`color-mix(in srgb, ${g.color} 28%, #fff)`)); g.n++;
+            const g = groups.get(id); g.days.set(k, (g.days.get(k) || '') + html.split('__NOTE__').join(pl_noteCol(g.color)).split('__HL__').join(`color-mix(in srgb, ${g.color} 28%, #fff)`)); g.n++;
         }));
         const tags = pTags.filter(Boolean);
         if (PL_LOG_ONLY && PL_LOG_HIDE.includes(PL_LOG_ONLY)) PL_LOG_ONLY = null;
