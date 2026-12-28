@@ -3053,7 +3053,8 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     // 이전 선택 과목 기억용 객체
     let pLastTags = plSafeJSON(PLANNER_LAST_TAGS, {});
 
-    let currentHl = pHighlighters.find(x => x.m)?.c || '#fff59d';
+    // 마지막으로 고른 형광펜은 새로고침해도 그대로
+    let currentHl = (() => { try { return localStorage.getItem('pl_cur_hl'); } catch (e) { return null; } })() || pHighlighters.find(x => x.m)?.c || '#fff59d';
     let isHlSelectMode = false;
     
     let currentContextDate = null;
@@ -4236,6 +4237,7 @@ function pl_unmergeItem() {
     // --- 형광펜 관리 모달 로직 ---
     function pl_setHl(color) {
         currentHl = color;
+        try { localStorage.setItem('pl_cur_hl', color); } catch (e) { }
         pl_renderHlQuick();
     }
 
