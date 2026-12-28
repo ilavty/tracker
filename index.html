@@ -4410,7 +4410,9 @@ function pl_unmergeItem() {
         const month = window.plViewMonth || Number(pl_getLogicalDateStr().split('.')[0]);
         const dates = Object.keys(pData).filter(k => Number(k.split('.')[0]) === month).sort((a, b) => Number(b.split('.')[1]) - Number(a.split('.')[1]));
         const groups = new Map(pTags.filter(Boolean).map(t => [t.id, { name: t.name, color: t.color, days: new Map(), n: 0 }]));
-        const line = (x, sub) => { const t = pnTxt(x.text); return t ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%;">${sub ? '<span style="color:#999;">└</span>' : ''}<span style="padding:1px 4px; background:${x.hl ? '__HL__' : 'transparent'}; overflow-wrap:anywhere;">${pnEsc(t)}</span></div>` : ''; };
+        const row = (x, sub) => { const t = pnTxt(x.text); return t ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%;">${sub ? '<span style="color:#999;">└</span>' : ''}<span style="padding:1px 4px; background:${x.hl ? '__HL__' : 'transparent'}; overflow-wrap:anywhere;">${pnEsc(t)}</span></div>` : ''; };
+        const note = (x, sub) => x.note ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%; margin-left:${sub ? 16 : 4}px; font-size:0.74rem; color:#777;"><span style="color:#aaa;">└</span><span style="white-space:pre-wrap; overflow-wrap:anywhere;">${pnEsc(x.note)}</span></div>` : '';
+        const line = (x, sub) => row(x, sub) + note(x, sub);
         dates.forEach(k => ((pData[k] && pData[k].items) || []).forEach(it => {
             if (!it) return;
             const html = line(it) + (it.subItems || []).filter(Boolean).map(x => line(x, true)).join('');
