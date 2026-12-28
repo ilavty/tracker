@@ -657,8 +657,9 @@ addb.onclick=()=>{if(!addT)return;const id='u-'+Date.now().toString(36);const k=
 })();
 <\/script>
 <style>
-.srbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:176px;z-index:42;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;display:grid;place-items:center;padding:0;color:var(--brown)}
+.srbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:220px;z-index:42;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;display:grid;place-items:center;padding:0;color:var(--brown)}
 .srbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:600px){body.side .srbtn{display:none}}
 .srbar{position:fixed;top:calc(56px + env(safe-area-inset-top));right:14px;z-index:43;display:none;align-items:center;gap:6px;padding:6px 8px;width:min(380px,calc(100vw - 28px));box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.12);font-family:var(--font)}
 .srbar.on{display:flex}
 .srbar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:4px 4px}
@@ -1041,7 +1042,7 @@ const src=k=>document.getElementById({s:'SRC_S',q:'SRC_Q',a:'SRC_A'}[k]).textCon
 /* 정리·조문 탭: 보이는 스크롤바 (드래그 가능) */
 function addSB(fr,pick){try{
   const d=fr.contentDocument,w=fr.contentWindow;if(!d||!d.body||d.getElementById('xsb'))return;
-  const st=d.createElement('style');st.textContent='#xsb{position:fixed;right:0;top:6px;bottom:6px;width:22px;z-index:99999;touch-action:none}#xsb.off{display:none}#xth{position:absolute;right:4px;width:8px;border-radius:6px;background:#b79b83;opacity:.7;touch-action:none}#xsb:hover #xth,#xsb.drag #xth{opacity:1;background:#7a5232}';
+  const st=d.createElement('style');st.textContent='#xsb{position:fixed;right:0;top:56px;bottom:6px;width:22px;z-index:99999;touch-action:none}#xsb.off{display:none}#xth{position:absolute;right:4px;width:8px;border-radius:6px;background:#b79b83;opacity:.7;touch-action:none}#xsb:hover #xth,#xsb.drag #xth{opacity:1;background:#7a5232}';
   d.head.appendChild(st);
   const B=d.createElement('div');B.id='xsb';const Th=d.createElement('div');Th.id='xth';B.appendChild(Th);d.body.appendChild(B);
   const M=()=>pick(d),ev=()=>M()===d.scrollingElement?w:M();
