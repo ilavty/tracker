@@ -180,6 +180,8 @@ body.edit .olpart .chh,body.edit .olsecs .sh{cursor:grab;-webkit-user-select:non
 .note{background:var(--beige);color:#4a4a4f;font-size:12.5px;line-height:1.6;padding:8px 11px;border-radius:5px;margin-bottom:7px;white-space:pre-wrap}
 table{width:100%;min-width:100%;border-collapse:collapse;table-layout:fixed;border-top:1px solid #9aa1a9}
 td{border-bottom:1px solid var(--line);padding:6px 7px;vertical-align:top}
+.clfrom{font-size:12px;color:var(--sub);padding:14px 2px 5px}
+.clpick{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--sub)}.clpick select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff;max-width:220px}
 td.n{color:var(--sub);font-weight:500;text-align:center;padding-left:0;padding-right:0;font-size:12px;padding-top:7px}
 td.q{text-align:left;word-break:keep-all;overflow-wrap:anywhere}
 .oxt{margin-left:10px;white-space:nowrap;cursor:pointer;user-select:none;padding:2px 6px;color:inherit}
@@ -995,7 +997,7 @@ function qHtml(it, fill, noFront) {
 }
 const ansOf = it => it.a || blanks(it.t).join(' / ');
 const cnt = c => c.secs.reduce((n, s) => n + visItems(s).length, 0);
-const showCh = c => editing || (yr === 'all' && !mkF && !kindF) || cnt(c) > 0 || (mkF && c.secs.some(showSec));
+const showCh = c => editing || (yr === 'all' && !mkF && !kindF) || cnt(c) > 0 || clRefs(c).length > 0 || (mkF && c.secs.some(showSec));
 const showSec = s => editing || (yr === 'all' && !mkF && !kindF) || visItems(s).length > 0 || (s.note && !s.items.length && (!mkF || (s.mk || '').includes(mkF)) && (!kindF || s.kind === kindF));
 const docCnt = d => d.parts.reduce((n, p) => n + p.chapters.reduce((m, c) => m + cnt(c), 0), 0);
 
@@ -1017,7 +1019,7 @@ function tocHtml(d, cls) {
   for (const p of d.parts) {
     const chs = p.chapters.filter(showCh); if (!chs.length) continue;
     h += `<div class="tp">${esc(p.title)}</div><div class="tcs">`;
-    for (const c of chs) { n++; h += `<div class="tc" data-go="${c.id}"><span class="tcn">${String(n).padStart(2, '0')}</span><span>${esc(c.title)}</span><span class="tcc">${cnt(c)}</span></div>`; }
+    for (const c of chs) { n++; h += `<div class="tc" data-go="${c.id}"><span class="tcn">${String(n).padStart(2, '0')}</span><span>${esc(c.title)}</span><span class="tcc">${cnt(c)}${(x => x ? ' +' + x : '')(clRefs(c).reduce((m, r) => m + r.items.length, 0))}</span></div>`; }
     h += '</div>';
   }
   return h;
@@ -1039,12 +1041,15 @@ function ec(id, rename = true) {
 }
 function renderMain() {
   const d = doc(); let n = 0, h = '';
-  const secBlock = (s, ol, pre) => {
+  const secBlock = (s, ol, pre, ref) => {
     let h = '';
-        const its = visItems(s);
+        const its = ref ? s.items : visItems(s);
     if (ol) { h += `<div class="sec ols"><div class="sh" data-anc="s-${s.id}"><span>${esc(s.title)}</span><small class="olcnt">${its.length}</small>${ec(s.id)}</div></div>`; return h; }
+    if (ref) h += `<div class="sec ref"><div class="clfrom">${secDate(s) ? fdLabel(secDate(s), false, true) + ' ' : ''}${esc(s.title)}에서</div>`;
+    else {
     h += `<div class="sec"><div class="sh" data-anc="s-${s.id}">${pre ? `<span class="shpre">${esc(pre)}</span>` : ''}<span>${esc(s.title)}</span>${s.kind ? `<span class="skind k-${s.kind}${editing ? ' ed' : ''}" data-skind="${s.id}">${KINDS.find(k => k[0] === s.kind)[1]}</span>` : (editing ? `<span class="skind ed none" data-skind="${s.id}">구분</span>` : '')}${secDate(s) ? `<span class="fdate${editing ? ' ed' : ''}" data-fdate="${s.id}">${fdLabel(secDate(s), false, true)}</span>` : (editing ? `<span class="fdate ed none" data-fdate="${s.id}">날짜</span>` : '')}${editing ? '' : `<button class="shedit" data-shedit="${s.id}" title="이 소제목 통째로 고치기">✎</button>`}${editing ? '' : `<button class="shmk${s.mk ? ' has' : ''}" data-shmk="${s.id}" title="Bookmark · Star · Clip this page">${s.mk ? MKS.filter(m => s.mk.includes(m[0])).map(m => mkIcon(m[0])).join('') : mkIcon('b', 'ghost')}</button>`}${ec(s.id)}</div>`;
     if (s.note) { const nh = hlHtmlT(s.note, s.nhl, s.nul, x => x); h += `<div class="note">${hlMode && !editing ? `<span class="hbed" data-hid="${s.id}" data-k="n">${nh}</span>` : nh}</div>`; }
+    }
     if (its.length) {
       h += `<table><colgroup><col class="cn"><col class="cq"><col class="ca">${editing ? '<col class="cc">' : ''}</colgroup>`;
       its.forEach((it, k) => {
@@ -1057,7 +1062,7 @@ function renderMain() {
       });
       h += `</table>`;
     }
-    h += `<button class="addrow" data-act="addItem" data-id="${s.id}">+ Add item</button></div>`;
+    h += ref ? `</div>` : `<button class="addrow" data-act="addItem" data-id="${s.id}">+ Add item</button></div>`;
     return h;
   };
   h += `<section class="print-only cover"><div class="ct">${esc(d.name)} · Issues</div><div class="cs">Compiled by chapter${yr === 'all' ? '' : ` · <span class="yrtag">${yrLabel(yr)}</span>`}</div><div class="toc">${tocHtml(d)}</div></section>`;
@@ -1088,6 +1093,7 @@ function renderMain() {
         if (!showSec(s)) continue;
         h += secBlock(s, ol);
       }
+      if (!editing) for (const r of clRefs(c)) h += secBlock(r, false, '', true);
       h += (olm ? `</div>` : '') + (ol ? `</section>` : `<button class="addrow" data-act="addSec" data-id="${c.id}">+ Add section</button></section>`);
     }
     if (editing && outline) h += `</div>`;
@@ -1566,6 +1572,25 @@ function chOptions(sel) {
   }
   return h;
 }
+// 분류: 문항은 원래 소제목에 그대로 두고, 고른 챕터에서도 같이 보이게 (it.cl = 챕터 id)
+function clGuess(name) {
+  const k = x => (x || '').replace(/[\s·・.,()\-–]/g, ''), n = k(name), all = doc().parts.flatMap(p => p.chapters);
+  const long = L => L.sort((a, b) => b[0] - a[0])[0]?.[1];
+  const hit = all.find(c => k(c.title) === n)
+    || long(all.filter(c => k(c.title).length > 1 && n.includes(k(c.title))).map(c => [k(c.title).length, c]))
+    || all.find(c => c.secs.some(x => k(x.title) === n));
+  if (hit) return hit.id;
+  const g = grams(n); let best = null, bs = 0;
+  for (const c of all) for (const t of [c.title, ...c.secs.map(x => x.title)]) { const cg = grams(k(t)); let sc = 0; g.forEach(x => cg.has(x) && sc++); const r = sc / Math.max(1, g.size); if (r > bs) { bs = r; best = c; } }
+  return bs >= 0.5 ? best.id : '__new__';
+}
+function clOptions(sel, name) {
+  let h = `<option value="">없음</option>` + (name ? `<option value="__new__"${sel === '__new__' ? ' selected' : ''}>＋ 새 챕터: ${esc(name)}</option>` : '');
+  for (const p of doc().parts) h += `<optgroup label="${esc(p.title)}">` + p.chapters.map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.title)}</option>`).join('') + `</optgroup>`;
+  return h;
+}
+// 이 챕터로 분류돼 온 문항들 (원래 소제목별로 묶음)
+const clRefs = c => doc().parts.flatMap(p => p.chapters).filter(x => x !== c).flatMap(x => x.secs).map(x => ({ ...x, items: visItems(x).filter(it => it.cl === c.id) })).filter(x => x.items.length);
 function secOptions(chId) {
   let h = `<option value="__new__">＋ As new section</option>`;
   if (chId !== '__new__') { const L = locate(chId); if (L) h += L.obj.secs.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join(''); }
@@ -1621,20 +1646,21 @@ function openImport() {
   dr.ondragover = e => { e.preventDefault(); dr.classList.add('over'); };
   dr.ondragleave = () => dr.classList.remove('over');
   dr.ondrop = e => { e.preventDefault(); dr.classList.remove('over'); const f = [...e.dataTransfer.files]; if (f.length) go(f); };
-  $('#impTextGo').onclick = () => { const t = $('#impText').value; if (!t.trim()) return; if (/^\s*#\s*\S/m.test(t) || /\[\[.+?\]\]/.test(t) || /\*\*.+?\*\*/.test(t) || /^\s*@(날짜|구분)/m.test(t)) { showSheets(parseMarked(t)); return; } const ss = toSheets([t.split(/\r?\n/)]); ss.forEach(s => s.theme ||= 'Pasted text'); showSheets(ss); };
+  $('#impTextGo').onclick = () => { const t = $('#impText').value; if (!t.trim()) return; if (/^\s*#\s*\S/m.test(t) || /\[\[.+?\]\]/.test(t) || /\*\*.+?\*\*/.test(t) || /^\s*@(날짜|구분|분류)/m.test(t)) { showSheets(parseMarked(t)); return; } const ss = toSheets([t.split(/\r?\n/)]); ss.forEach(s => s.theme ||= 'Pasted text'); showSheets(ss); };
 
   /* AI가 정리해 준 형식 붙여넣기:  # 소제목 / @날짜 2026-10-29 / @구분 진도|이슈 / > 안내 박스 / - 문장 [[정답]] / - 문장 => O */
   function parseMarked(text) {
-    const out = []; let cur = null, date = '', kind = '';
+    const out = []; let cur = null, date = '', kind = '', cls = '';
     const fdOf = v => { const m = v.match(/(\d{2,4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})/); if (!m) return ''; const y = m[1].length === 2 ? '20' + m[1] : m[1]; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; };
     for (const raw of text.split(/\r?\n/)) {
       let l = raw.trim(); if (!l) continue;
       if (/^```/.test(l) || /^확인\s*필요/.test(l)) continue;           // 코드블록 표시·확인필요 줄은 건너뛰기
       l = l.replace(/^\*\*(.+)\*\*$/, '$1');
       let m;
+      if ((m = l.match(/^@\s*분류\s*:?\s*(.*)$/))) { const v = m[1].trim(); cls = /^(없음|해제|-)?$/.test(v) ? '' : v; continue; }
       if ((m = l.match(/^@\s*날짜\s*:?\s*(.+)$/))) { date = fdOf(m[1]); if (cur && !cur.items.length && !cur.note) cur.fd = date; continue; }
       if ((m = l.match(/^@\s*구분\s*:?\s*(.+)$/))) { kind = /이슈/.test(m[1]) ? 'issue' : /진도/.test(m[1]) ? 'prog' : ''; if (cur && !cur.items.length && !cur.note) cur.kind = kind; continue; }
-      if ((m = l.match(/^#+\s*(.+)$/))) { cur = { theme: m[1].trim().replace(/^(오늘의\s*)?테마\s*[:：]?\s*/, ''), note: '', items: [], fd: date, kind }; out.push(cur); continue; }
+      if ((m = l.match(/^#+\s*(.+)$/))) { cls = ''; cur = { theme: m[1].trim().replace(/^(오늘의\s*)?테마\s*[:：]?\s*/, ''), note: '', items: [], fd: date, kind }; out.push(cur); continue; }
       if (cur && (l.replace(/\s/g, '') === cur.theme.replace(/\s/g, '') || /^(오늘의\s*)?테마\s*[:：]?/.test(l))) continue;   // 제목이 한 번 더 적힌 줄은 내용에 안 넣기
       if (!cur) { cur = { theme: 'Pasted text', note: '', items: [], fd: date, kind }; out.push(cur); }
       if ((m = l.match(/^>\s*(.*)$/))) { cur.note += (cur.note ? '\n' : '') + m[1]; continue; }
@@ -1643,7 +1669,7 @@ function openImport() {
         const ox = t.match(/^(.*?)\s*(?:=>|→)\s*(.+)$/); if (ox) { t = ox[1].trim(); a = ox[2].trim(); }
         t = t.replace(/【\s*】|《\s*》|\(\s*\)|\[\[\s*\]\]/g, '[[??]]');
         const bd = boldToUl(t); t = bd.t;
-        const o = a ? { t, a } : { t }; if (bd.ul.length) o.bd = bd.ul; cur.items.push(o); continue;
+        const o = a ? { t, a } : { t }; if (bd.ul.length) o.bd = bd.ul; if (cls) o.cl = cls; cur.items.push(o); continue;
       }
       if (cur.items.length) cur.items[cur.items.length - 1].t += ' ' + l; else cur.note += (cur.note ? ' ' : '') + l;
     }
@@ -1661,7 +1687,7 @@ function openImport() {
         <div class="imp-head imp-new"${g === '__new__' ? '' : ' hidden'}><span class="imp-k">새 챕터</span><label class="imp-sub"><small>파트</small><select class="imp-part">${doc().parts.map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}<option value="__newpart__">＋ 새 파트</option></select></label><label class="imp-sub imp-np" hidden><small>새 파트 이름</small><input class="imp-pname" value=""></label><label class="imp-sub grow"><small>챕터 이름</small><input class="imp-chname" value=""></label></div>
         ${s.note ? `<div class="imp-noterow"><label><input type="checkbox" class="imp-noteon" checked> Add as note box</label><textarea class="imp-note">${esc(s.note)}</textarea></div>` : ''}
         <div class="imp-bar"><label><input type="checkbox" class="imp-all" checked> Select all</label><span>${s.items.length} items</span></div>
-        ${s.items.map(it => `<div class="imp-it${it.t.includes('[[??]]') ? ' warn' : ''}" data-a="${esc(it.a || '')}"${it.bd ? ` data-bd="${esc(JSON.stringify(it.bd))}" data-ut="${esc(dispOf(it.t))}"` : ''}><input type="checkbox" class="imp-on" checked><div class="imp-body">${it.tag ? `<input class="imp-tag" value="${esc(it.tag)}" title="Tag">` : '<input class="imp-tag" value="" placeholder="Tag" title="Tag">'}<div class="bed sm" contenteditable="true" data-t="${esc(it.t)}"></div><div class="prev"></div></div></div>`).join('')}
+        ${s.items.map(it => `<div class="imp-it${it.t.includes('[[??]]') ? ' warn' : ''}" data-a="${esc(it.a || '')}"${it.bd ? ` data-bd="${esc(JSON.stringify(it.bd))}" data-ut="${esc(dispOf(it.t))}"` : ''}><input type="checkbox" class="imp-on" checked><div class="imp-body">${it.tag ? `<input class="imp-tag" value="${esc(it.tag)}" title="Tag">` : '<input class="imp-tag" value="" placeholder="Tag" title="Tag">'}<div class="bed sm" contenteditable="true" data-t="${esc(it.t)}"></div><div class="prev"></div>${it.cl ? `<label class="clpick"><span>분류</span><select class="imp-cl" data-name="${esc(it.cl)}">${clOptions(clGuess(it.cl), it.cl)}</select></label>` : ''}</div></div>`).join('')}
       </div>`;
       }).join('');
     out.querySelectorAll('.bed').forEach(ed => { setBed(ed, ed.dataset.t); initBed(ed, ed.nextElementSibling); });
@@ -1684,7 +1710,7 @@ function openImport() {
     out.querySelectorAll('.imp-sheet').forEach(sh => {
       const picked = [...sh.querySelectorAll('.imp-it')].filter(r => r.querySelector('.imp-on').checked);
       const fd = (sh.querySelector('.imp-fd') || {}).value || '', kd = (sh.querySelector('.imp-kind') || {}).value || '';
-      const items = picked.map(r => { const t = serBed(r.querySelector('.bed')); const tag = r.querySelector('.imp-tag').value.trim(); if (t.includes('[[??]]')) warn++; const a = r.dataset.a || ''; return t ? absorbA(Object.assign({ id: nid(), t, y: impY }, tag ? { tag } : {}, fd ? { fd } : {}, a ? { a } : {}, r.dataset.bd && dispOf(t) === r.dataset.ut ? { bd: JSON.parse(r.dataset.bd) } : {})) : null; }).filter(Boolean);
+      const clOf = new Map(); const items = picked.map(r => { const t = serBed(r.querySelector('.bed')); const tag = r.querySelector('.imp-tag').value.trim(); if (t.includes('[[??]]')) warn++; const a = r.dataset.a || ''; const sel = r.querySelector('.imp-cl'); const made = t ? absorbA(Object.assign({ id: nid(), t, y: impY }, tag ? { tag } : {}, fd ? { fd } : {}, a ? { a } : {}, r.dataset.bd && dispOf(t) === r.dataset.ut ? { bd: JSON.parse(r.dataset.bd) } : {})) : null; if (made && sel && sel.value) clOf.set(made, [sel.value, sel.dataset.name]); return made; }).filter(Boolean);
       const noteOn = sh.querySelector('.imp-noteon')?.checked, note = noteOn ? sh.querySelector('.imp-note').value.trim() : '';
       if (!items.length && !note) return;
       let chId = sh.querySelector('.imp-ch').value, chObj;
@@ -1701,6 +1727,15 @@ function openImport() {
       const secId = sh.querySelector('.imp-sec').value; let sec;
       if (secId === '__new__') { const st = sh.querySelector('.imp-title').value.trim() || 'More issues'; sec = chObj.secs.find(x => nk(x.title) === nk(st)); if (sec) { if (note) sec.note = sec.note ? sec.note + '\n' + note : note; } else { sec = { id: nid(), title: st, note, items: [] }; chObj.secs.push(sec); } }
       else { sec = locate(secId).obj; if (note) sec.note = sec.note ? sec.note + '\n' + note : note; }
+      clOf.forEach(([v, name], it) => {
+        let target = v;
+        if (v === '__new__') {
+          let c = doc().parts.flatMap(q => q.chapters).find(x => nk(x.title) === nk(name));
+          if (!c) { c = { id: nid(), title: name, secs: [] }; doc().parts.find(q => q.chapters.includes(chObj)).chapters.push(c); }
+          target = c.id;
+        }
+        if (target !== chObj.id) it.cl = target;
+      });
       sec.items.push(...items); items.forEach(it => newIds.add(it.id)); if (fd && (!sec.fd || fd > sec.fd)) sec.fd = fd; if (kd && !sec.kind) sec.kind = kd; n += items.length; firstCh ||= chObj.id;
     });
     if (!n) { toast('Select items to add'); return; }
@@ -1893,7 +1928,7 @@ function secEdit(id) {
   const cur = secDate(o) || '';
   const dd = doc(), allCh = dd.parts.flatMap(p => p.chapters.map(c => [c.id, `${p.title} · ${c.title}`])), curCh = (dd.parts.flatMap(p => p.chapters).find(c => c.secs === L.arr) || {}).id;
   const m = $('#mod'); m.classList.add('wide');
-  const row = (it, k) => `<div class="se-it" data-id="${it ? it.id : ''}"><span class="se-n">${k}</span><div class="se-body"><div class="bed sm" contenteditable="true"></div><label class="se-al"><span>정답</span><input class="se-a" value="${esc(seAns(it))}" data-v0="${esc(seAns(it))}"></label></div><button class="ib x se-del" type="button" title="이 문항 지우기">✕</button></div>`;
+  const row = (it, k) => `<div class="se-it" data-id="${it ? it.id : ''}"><span class="se-n">${k}</span><div class="se-body"><div class="bed sm" contenteditable="true"></div><label class="se-al"><span>정답</span><input class="se-a" value="${esc(seAns(it))}" data-v0="${esc(seAns(it))}"></label><label class="clpick"><span>분류</span><select class="se-cl">${clOptions((it && it.cl) || '')}</select></label></div><button class="ib x se-del" type="button" title="이 문항 지우기">✕</button></div>`;
   m.innerHTML = `<h2>소제목 편집</h2>
     <div class="se-head"><div class="fld"><label>소제목 이름</label><input class="se-title" value="${esc(o.title)}"></div><div class="fld"><label>파일 날짜</label><input type="date" class="se-fd" value="${esc(cur)}"></div><div class="fld"><label>구분</label><select class="se-kind">${[['prog', '진도'], ['issue', '이슈'], ['', '없음']].map(([v, l]) => `<option value="${v}"${(o.kind || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <div class="fld"><label>목차 (챕터)</label><select class="se-ch" style="width:100%">${allCh.map(([v, l]) => `<option value="${v}"${v === curCh ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
@@ -1925,6 +1960,7 @@ function secEdit(id) {
         const inp = el.querySelector('.se-a');
         if (blanks(it.t).length) { if (av !== (inp.dataset.v0 || '').trim() || (av && it.a === av)) it.t = fillBlanksFrom(it.t, av); delete it.a; }
         else if (av) it.a = av; else delete it.a;
+        const cv = el.querySelector('.se-cl').value; if (cv) it.cl = cv; else delete it.cl;
         keep.push(it);
       });
       o.items.forEach(it => { if (!keep.includes(it)) tomb(it); });
