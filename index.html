@@ -2692,9 +2692,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     cursor: pointer;
 }
 
-@font-face { font-family: 'PaperlogyTag'; font-weight: 600; src: url('fonts/Paperlogy-6SemiBold.ttf') format('truetype'), url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2'); font-display: swap; }
 .pl-tag {
-    font-family: 'PaperlogyTag', 'Gmarket Sans', sans-serif;
     border-radius: 4px;
     padding: 3px 6px 2px; /* 글꼴이 살짝 위로 앉아서 위를 1px 더 줌 → 눈으로 가운데 */
     line-height: 1.25;
@@ -2704,6 +2702,11 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     white-space: nowrap;
     position: relative;
     z-index: 2;
+}
+/* 과목 박스 세로 가운데: 글꼴의 위아래 여백을 잘라내고(대문자 윗선~밑선) 위아래를 똑같이 줌 */
+@supports (text-box: trim-both cap alphabetic) {
+    .pl-tag { text-box: trim-both cap alphabetic; padding: 5.5px 6px; }
+    @media (max-width: 850px) { .pl-tag { padding: 4px 4px !important; } }
 }
 
     
