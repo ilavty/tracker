@@ -4397,7 +4397,22 @@ function pl_unmergeItem() {
 
     // --- LOG: 보고 있는 달의 기록을 과목별로 전부 ---
     function pl_closeLog() { const v = document.getElementById('pl-log'); if (v) v.remove(); }
+    // LOG에서 숨긴 과목 (기기끼리 동기화). 저장한 적 없으면 연도암기만 숨김
+    let PL_LOG_HIDE = (() => { try { const v = JSON.parse(localStorage.getItem('pl_log_hide')); return Array.isArray(v) ? v : ['연도암기']; } catch (e) { return ['연도암기']; } })();
+    let plLogSynced = false;
+    function pl_logSync() {
+        const r = !plLogSynced && pnRef('_loghide'); if (!r) return; plLogSynced = true;
+        r.on('value', sn => { let v = null; try { v = JSON.parse(sn.val()); } catch (e) { } if (!Array.isArray(v)) return; PL_LOG_HIDE = v; try { localStorage.setItem('pl_log_hide', JSON.stringify(v)); } catch (e) { } if (document.getElementById('pl-log')) pl_openLog(); });
+    }
+    function pl_logToggle(i) {
+        const id = (pTags.filter(Boolean)[i] || {}).id; if (!id) return;
+        PL_LOG_HIDE = PL_LOG_HIDE.includes(id) ? PL_LOG_HIDE.filter(x => x !== id) : [...PL_LOG_HIDE, id];
+        try { localStorage.setItem('pl_log_hide', JSON.stringify(PL_LOG_HIDE)); } catch (e) { }
+        const r = pnRef('_loghide'); if (r) r.set(JSON.stringify(PL_LOG_HIDE));
+        pl_openLog();
+    }
     function pl_openLog() {
+        const prev = document.querySelector('#pl-log > div'), top = prev ? prev.scrollTop : 0;
         pl_closeLog();
         const month = window.plViewMonth || Number(pl_getLogicalDateStr().split('.')[0]);
         const dates = Object.keys(pData).filter(k => Number(k.split('.')[0]) === month).sort((a, b) => Number(b.split('.')[1]) - Number(a.split('.')[1]));
@@ -4411,7 +4426,8 @@ function pl_unmergeItem() {
             if (!groups.has(id)) groups.set(id, { name: id || '기타', color: '#999', days: new Map(), n: 0 });
             const g = groups.get(id); g.days.set(k, (g.days.get(k) || '') + html); g.n++;
         }));
-        const cols = [...groups.values()].filter(g => g.n).map(g => `<div style="min-width:0;">
+        const chips = pTags.filter(Boolean).map((t, i) => { const off = PL_LOG_HIDE.includes(t.id); return `<button type="button" onclick="pl_logToggle(${i})" aria-pressed="${!off}" style="border:0; background:none; padding:3px 0; cursor:pointer; opacity:${off ? 0.3 : 1};"><span class="pl-tag" style="background:${t.color}; ${off ? 'text-decoration:line-through;' : ''}">${pnEsc(t.name)}</span></button>`; }).join('');
+        const cols = [...groups].filter(([id, g]) => g.n && !PL_LOG_HIDE.includes(id)).map(([, g]) => g).map(g => `<div style="min-width:0;">
             <div style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:6px; border-bottom:2px solid ${g.color};"><b style="font-size:0.9rem;">${pnEsc(g.name)}</b><span style="font-size:0.7rem; color:#777;">${g.n}개</span></div>
             ${[...g.days].map(([k, h]) => `<div style="display:flex; gap:8px; padding:7px 0; border-bottom:1px solid #eee;"><span style="width:34px; flex-shrink:0; font-size:0.72rem; color:#777;">${k}</span><div style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; font-size:0.82rem;">${h}</div></div>`).join('')}
         </div>`).join('');
@@ -4419,9 +4435,12 @@ function pl_unmergeItem() {
         ov.style.cssText = 'position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,0.25); display:flex; justify-content:center; align-items:flex-start; padding:60px 16px 16px; box-sizing:border-box;';
         ov.innerHTML = `<div style="width:100%; max-width:1100px; max-height:100%; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; background:#fff; border-radius:14px; padding:14px 18px 20px; box-shadow:0 10px 30px rgba(0,0,0,0.18);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><b style="font-size:0.85rem; color:var(--primary-blue);">${month}월 LOG</b><button type="button" onclick="pl_closeLog()" aria-label="닫기" style="border:0; background:none; font-size:1.2rem; cursor:pointer; color:#777; padding:4px 8px;">×</button></div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:18px; align-items:start;">${cols || '<div style="color:#999; font-size:0.85rem;">이 달에는 기록이 없어요.</div>'}</div></div>`;
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:14px;">${chips}<span style="font-size:0.68rem; color:#999; margin-left:4px;">눌러서 숨기기/보이기</span></div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:18px; align-items:start;">${cols || '<div style="color:#999; font-size:0.85rem;">보여줄 기록이 없어요.</div>'}</div></div>`;
         ov.onclick = e => { e.stopPropagation(); if (e.target === ov) pl_closeLog(); };
         document.getElementById('planner-view').appendChild(ov);
+        ov.firstElementChild.scrollTop = top;
+        pl_logSync();
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { pl_closeLog(); pl_closeHlMenu(); } });
 
