@@ -2942,6 +2942,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         
         <div id="memo-emoji-bar" style="display:flex; gap:10px; padding: 4px 15px; border: 1px solid var(--primary-blue); border-radius: 20px; background: rgba(255,255,255,0.8); align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: 34px;">
             </div>
+        <button id="pl-log-btn" onclick="pl_openLog()" title="과목별 모아보기" class="action-btn" style="padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;">LOG</button>
         <div id="pl-month-nav" style="margin-left:auto; display:flex; align-items:center; gap:2px; font-size:0.72rem; color:#9a9a9a; user-select:none;">
             <span id="rm-toggle" onclick="toggleRoadmap()" title="로드맵" style="cursor:pointer; padding:4px 8px; margin-right:6px; letter-spacing:.02em;">ROADMAP</span>
             <span onclick="pl_shiftMonth(-1)" style="cursor:pointer; padding:4px 6px;">‹</span>
@@ -4370,18 +4371,58 @@ function pl_unmergeItem() {
         document.getElementById('pl-hl-modal').style.display = 'none';
     }
 
+    // 형광펜 퀵바: 지금 고른 색 하나만, 누르면 아래로 나머지 색
     function pl_renderHlQuick() {
         const wrap = document.getElementById('hl-quick-select');
         if(!wrap) return;
-        // slice(0,3) 코드를 삭제하여 선택한 개수만큼 모두 렌더링
-        let mains = pHighlighters.filter(x => x.m);
-        if(mains.length === 0) mains = pHighlighters;
-        wrap.innerHTML = mains.map(h => `
-            <div class="hl-circle ${currentHl === h.c ? 'active' : ''}" 
-                 style="background:${h.c};" 
-                 onclick="pl_setHl('${h.c}')"></div>
-        `).join('');
+        pl_closeHlMenu();
+        const cur = currentHl || (pHighlighters.find(x => x.m) || pHighlighters[0] || {}).c;
+        wrap.innerHTML = `<div class="hl-circle" style="background:${cur};" onclick="pl_toggleHlMenu(event)"></div>`;
     }
+    function pl_closeHlMenu() { const m = document.getElementById('pl-hl-menu'); if (m) m.remove(); }
+    function pl_toggleHlMenu(e) {
+        e.stopPropagation();
+        if (document.getElementById('pl-hl-menu')) return pl_closeHlMenu();
+        const wrap = document.getElementById('hl-quick-select'), r = wrap.getBoundingClientRect();
+        let mains = pHighlighters.filter(x => x.m); if (!mains.length) mains = pHighlighters;
+        const m = document.createElement('div'); m.id = 'pl-hl-menu';
+        m.style.cssText = `position:fixed; top:${r.bottom + 6}px; left:${r.left + r.width / 2}px; transform:translateX(-50%); z-index:3000; display:flex; flex-direction:column; align-items:center; gap:9px; padding:10px 7px; background:#fff; border:1px solid #000; border-radius:20px; box-shadow:0 4px 12px rgba(0,0,0,0.12);`;
+        m.innerHTML = mains.filter(h => h.c !== currentHl).map(h => `<div class="hl-circle" style="background:${h.c};" onclick="pl_setHl('${h.c}')"></div>`).join('');
+        m.oncontextmenu = ev => { pl_closeHlMenu(); pl_openHlModal(ev); };
+        document.body.appendChild(m);
+    }
+    document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('#pl-hl-menu'))) pl_closeHlMenu(); });
+    window.addEventListener('scroll', pl_closeHlMenu, true);
+
+    // --- LOG: 보고 있는 달의 기록을 과목별로 전부 ---
+    function pl_closeLog() { const v = document.getElementById('pl-log'); if (v) v.remove(); }
+    function pl_openLog() {
+        pl_closeLog();
+        const month = window.plViewMonth || Number(pl_getLogicalDateStr().split('.')[0]);
+        const dates = Object.keys(pData).filter(k => Number(k.split('.')[0]) === month).sort((a, b) => Number(b.split('.')[1]) - Number(a.split('.')[1]));
+        const groups = new Map(pTags.filter(Boolean).map(t => [t.id, { name: t.name, color: t.color, days: new Map(), n: 0 }]));
+        const line = (x, sub) => { const t = pnTxt(x.text); return t ? `<div style="display:flex; gap:4px; align-items:baseline; max-width:100%;">${sub ? '<span style="color:#999;">└</span>' : ''}<span style="padding:1px 4px; background:${x.hl || 'transparent'}; overflow-wrap:anywhere;">${pnEsc(t)}</span></div>` : ''; };
+        dates.forEach(k => ((pData[k] && pData[k].items) || []).forEach(it => {
+            if (!it) return;
+            const html = line(it) + (it.subItems || []).filter(Boolean).map(x => line(x, true)).join('');
+            if (!html) return;
+            const id = it.tag || '';
+            if (!groups.has(id)) groups.set(id, { name: id || '기타', color: '#999', days: new Map(), n: 0 });
+            const g = groups.get(id); g.days.set(k, (g.days.get(k) || '') + html); g.n++;
+        }));
+        const cols = [...groups.values()].filter(g => g.n).map(g => `<div style="min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; padding-bottom:6px; border-bottom:2px solid ${g.color};"><b style="font-size:0.9rem;">${pnEsc(g.name)}</b><span style="font-size:0.7rem; color:#777;">${g.n}개</span></div>
+            ${[...g.days].map(([k, h]) => `<div style="display:flex; gap:8px; padding:7px 0; border-bottom:1px solid #eee;"><span style="width:34px; flex-shrink:0; font-size:0.72rem; color:#777;">${k}</span><div style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; font-size:0.82rem;">${h}</div></div>`).join('')}
+        </div>`).join('');
+        const ov = document.createElement('div'); ov.id = 'pl-log';
+        ov.style.cssText = 'position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,0.25); display:flex; justify-content:center; align-items:flex-start; padding:60px 16px 16px; box-sizing:border-box;';
+        ov.innerHTML = `<div style="width:100%; max-width:1100px; max-height:100%; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; background:#fff; border-radius:14px; padding:14px 18px 20px; box-shadow:0 10px 30px rgba(0,0,0,0.18);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;"><b style="font-size:0.85rem; color:var(--primary-blue);">${month}월 LOG</b><button type="button" onclick="pl_closeLog()" aria-label="닫기" style="border:0; background:none; font-size:1.2rem; cursor:pointer; color:#777; padding:4px 8px;">×</button></div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:18px; align-items:start;">${cols || '<div style="color:#999; font-size:0.85rem;">이 달에는 기록이 없어요.</div>'}</div></div>`;
+        ov.onclick = e => { e.stopPropagation(); if (e.target === ov) pl_closeLog(); };
+        document.getElementById('planner-view').appendChild(ov);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { pl_closeLog(); pl_closeHlMenu(); } });
 
     // --- 기존 설정 모달 ---
     function pl_openSubjectOnlyModal() { 
