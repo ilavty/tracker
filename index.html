@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => { window.__bootDone = true; 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Final Notepad V75 (Ultimate Dashboard)</title>
+    <!-- 새로고침 직후 SHELF가 기본 링크 모양(보라색)으로 잠깐 보이지 않게 먼저 적용 -->
+    <style>a.db-link { color: #a8a8ad; text-decoration: none; font-family: 'Montserrat', sans-serif; font-size: 0.85rem; font-weight: 800; white-space: nowrap; } @media (max-width: 850px) { a.db-link { font-size: 0.65rem; } }</style>
 
     <link rel="apple-touch-icon" href="icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2835,7 +2837,8 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 .pl-menu-item:hover { background: var(--light-blue); }
 .pl-menu-item.delete { color: #d32f2f; }
 
-.pl-tag-row { display: grid; grid-template-columns: 18px 2fr 1fr 30px; gap: 10px; align-items: center; margin-bottom: 10px; }
+.pl-tag-row > input { min-width: 0; width: 100%; }
+.pl-tag-row { display: grid; grid-template-columns: 18px minmax(0,1fr) 44px 24px; gap: 10px; align-items: center; margin-bottom: 10px; }
 .pl-bg-wrap { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
 
 .tag-color-in, .bg-color-in, .hl-color-in {
@@ -2981,7 +2984,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 <div id="pl-subject-modal" class="pl-modal-overlay" onclick="this.style.display='none'">
     <div class="pl-modal-content" onclick="event.stopPropagation()">
         <div id="pl-subject-section" style="margin-bottom: 0;">
-            <div style="display:grid; grid-template-columns: 18px 2fr 1fr 30px; gap:10px; font-size:0.75rem; font-weight:700; color:var(--primary-blue); margin-bottom:10px; text-align:center; border-bottom: 1px solid var(--primary-blue); padding-bottom: 5px;">
+            <div style="display:grid; grid-template-columns: 18px minmax(0,1fr) 44px 24px; gap:10px; font-size:0.75rem; font-weight:700; color:var(--primary-blue); margin-bottom:10px; text-align:center; border-bottom: 1px solid var(--primary-blue); padding-bottom: 5px;">
                 <div></div><div>TAG NAME</div><div>COLOR</div><div>DEL</div>
             </div>
             <div id="pl-tag-list"></div>
