@@ -25,6 +25,12 @@
 "group": "Ⅱ 국가"
 },
 {
+"id": "vccr",
+"title": "영사관계에 관한 비엔나협약",
+"file": "treaty_data/vccr.json",
+"group": "Ⅱ 국가"
+},
+{
 "id": "asr",
 "title": "국가책임 초안(ILC 2001)",
 "file": "treaty_data/asr.json",
