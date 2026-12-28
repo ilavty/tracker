@@ -8,7 +8,8 @@
 <link href="https://cdn.jsdelivr.net/gh/fonts-archive/GmarketSans/GmarketSans.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500&display=swap" rel="stylesheet">
-<style>@font-face{font-family:'RIDIBatang';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/RIDIBatang.woff') format('woff');font-weight:normal;font-display:swap}</style>
+<style>@font-face{font-family:'RIDIBatang';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/RIDIBatang.woff') format('woff');font-weight:normal;font-display:swap}.tlys{white-space:nowrap;font-weight:400;letter-spacing:1px}.tly{display:inline-block;position:relative;margin-right:5px}.tly.f::after{content:'';position:absolute;left:-2px;right:-1px;top:50%;border-top:1.2px solid currentColor}
+</style>
 <style>
 :root{--ink:#1a1a1a;--sky:#8cc8ec;--sky2:#e8f4fb;--skyd:#2a7fb8;--brown:#7a5a43;--bg:#f6f4f1;--paper:#fff;--line:#e4ded7;--bk:#e6e6e6;--red:#d9534f;--fs:17px;--ls:0em;--lh:2.15}
 *{box-sizing:border-box;scrollbar-width:none}
@@ -276,7 +277,9 @@ $('#ntpop').addEventListener('click',e=>{const b=e.target.closest('[data-nb]');i
   if(a==='edit'){ntMode(true);return}if(a==='close'){closeNote(false);return}if(a==='del')$('#ntpop textarea').value='';closeNote(true)});
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)});
 document.addEventListener('touchstart',e=>{if(!e.target.closest('#ntpop')&&!e.target.closest('.nt,.no,.at'))closeNote(true)},{passive:true});
-function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').textContent=n?n+'회독':''}
+// 회독 수를 //// 로 세고, 다섯 번째는 가운데 줄
+function tally(n){let h='';for(let k=n;k>0;k-=5)h+=`<span class="tly${k>=5?' f':''}">${'/'.repeat(Math.min(k,4))}</span>`;return `<span class="tlys" title="${n}회독" aria-label="${n}회독">${h}</span>`}
+function updTbar(){if(!T)return;$('#tName').textContent=T.title;const st=STARS[T.id]||0;$('#tStars').innerHTML=[1,2,3].map(i=>`<span data-ts="${i}">${i<=st?'★':'☆'}</span>`).join('');const n=(READS[T.id]||[]).length;$('#tRd').innerHTML=n?tally(n):''}
 $('#tName').addEventListener('click',()=>$('#bTp').click());
 $('#tStars').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b)return;const v=+b.dataset.ts;STARS[T.id]=(STARS[T.id]===v?0:v);saveStars();render(true);fillTreaties()});
 function krParse(k){
@@ -373,7 +376,7 @@ function segHtml(segs,pkey,occ){
 }
 function buildTp(){
   const gs=[];INDEX.forEach(x=>{let g=gs.find(y=>y.n===(x.group||''));if(!g){g={n:x.group||'',l:[]};gs.push(g)}g.l.push(x)});
-  $('#tpage').innerHTML=gs.map(g=>`<h4>${esc(g.n)}</h4><div class="g">${g.l.map(x=>{const st=STARS[x.id]||0,rd=(READS[x.id]||[]).length;return `<a data-tp="${x.id}" class="${x.id===T.id?'m':''}"><b>${esc(x.title)}</b>${st?`<span class="st">${'★'.repeat(st)}</span>`:''}${rd?`<small> ${rd}회독</small>`:''}</a>`}).join('')}</div>`).join('');
+  $('#tpage').innerHTML=gs.map(g=>`<h4>${esc(g.n)}</h4><div class="g">${g.l.map(x=>{const st=STARS[x.id]||0,rd=(READS[x.id]||[]).length;return `<a data-tp="${x.id}" class="${x.id===T.id?'m':''}"><b>${esc(x.title)}</b>${st?`<span class="st">${'★'.repeat(st)}</span>`:''}${rd?' '+tally(rd):''}</a>`}).join('')}</div>`).join('');
 }
 $('#bTp').addEventListener('click',()=>{const on=!document.body.classList.contains('tp');document.body.classList.toggle('tp',on);$('#bTp').classList.toggle('on',on);if(on){buildTp();$('#tpage').scrollTop=0}});
 $('#tpage').addEventListener('click',e=>{const a=e.target.closest('[data-tp]');if(!a)return;document.body.classList.remove('tp');$('#bTp').classList.remove('on');$('#selTreaty').value=a.dataset.tp;openTreaty(a.dataset.tp)});
