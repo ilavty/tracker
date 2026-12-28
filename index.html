@@ -2835,7 +2835,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 .pl-menu-item:hover { background: var(--light-blue); }
 .pl-menu-item.delete { color: #d32f2f; }
 
-.pl-tag-row { display: grid; grid-template-columns: 2fr 1fr 30px; gap: 10px; align-items: center; margin-bottom: 10px; }
+.pl-tag-row { display: grid; grid-template-columns: 18px 2fr 1fr 30px; gap: 10px; align-items: center; margin-bottom: 10px; }
 .pl-bg-wrap { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
 
 .tag-color-in, .bg-color-in, .hl-color-in {
@@ -2937,7 +2937,6 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     
     <div class="pl-top-dashboard" style="display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 15px; flex-wrap: wrap;">
         <button onclick="pl_openSubjectOnlyModal()" class="action-btn" style="padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;">SUBJECT</button>
-        <button onclick="pl_openColorOnlyModal()" class="action-btn" style="padding: 6px 14px; font-size: 0.8rem; white-space: nowrap;">COLORS</button>
         <div id="hl-quick-select" title="우클릭 시 형광펜 편집" style="display:flex; justify-content:space-evenly; align-items:center; padding: 4px 10px; border:1px solid #000; border-radius:20px; background:#fff; height: 34px; box-sizing: border-box;" oncontextmenu="pl_openHlModal(event)"></div>
         
         <div id="memo-emoji-bar" style="display:flex; gap:10px; padding: 4px 15px; border: 1px solid var(--primary-blue); border-radius: 20px; background: rgba(255,255,255,0.8); align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); height: 34px;">
@@ -2964,7 +2963,6 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     </div>
 
 <div id="pl-card-menu" class="pl-menu" onmouseleave="this.style.display='none'">
-    <div id="pl-color-swatches" style="padding: 8px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; border-bottom: 1px solid var(--light-blue);"></div>
     <div class="pl-menu-item" id="pl-unlock-btn" onclick="pl_toggleUnlock()" style="display:none">수정</div>
     <div class="pl-menu-item" onclick="pl_toggleEditMode()">할 일 추가/수정</div>
     <div class="pl-menu-item" onclick="pl_openCommentModal()">코멘트 추가</div>
@@ -2982,22 +2980,13 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
 
 <div id="pl-subject-modal" class="pl-modal-overlay" onclick="this.style.display='none'">
     <div class="pl-modal-content" onclick="event.stopPropagation()">
-        <div id="pl-subject-section" style="margin-bottom: 30px;">
-            <div style="display:grid; grid-template-columns: 2fr 1fr 30px; gap:10px; font-size:0.75rem; font-weight:700; color:var(--primary-blue); margin-bottom:10px; text-align:center; border-bottom: 1px solid var(--primary-blue); padding-bottom: 5px;">
-                <div>TAG NAME</div><div>COLOR</div><div>DEL</div>
+        <div id="pl-subject-section" style="margin-bottom: 0;">
+            <div style="display:grid; grid-template-columns: 18px 2fr 1fr 30px; gap:10px; font-size:0.75rem; font-weight:700; color:var(--primary-blue); margin-bottom:10px; text-align:center; border-bottom: 1px solid var(--primary-blue); padding-bottom: 5px;">
+                <div></div><div>TAG NAME</div><div>COLOR</div><div>DEL</div>
             </div>
             <div id="pl-tag-list"></div>
             <div style="text-align:center; margin-top:10px;">
                 <span style="font-size: 0.8rem; font-weight:700; color:var(--grey-text); cursor:pointer;" onclick="pl_addTagRow()">+ Add Subject</span>
-            </div>
-        </div>
-        <div id="pl-color-section" style="margin-bottom: 20px;">
-            <div style="font-size:0.75rem; font-weight:700; color:var(--primary-blue); margin-bottom:15px; text-align:center; border-bottom: 1px solid var(--primary-blue); padding-bottom: 5px;">
-                BACKGROUND PRESETS <span style="font-size:0.6rem; color:#888;">(우클릭 시 삭제)</span>
-            </div>
-            <div id="pl-bg-list" class="pl-bg-wrap"></div>
-            <div style="text-align:center; margin-top:10px;">
-                <span style="font-size: 0.8rem; font-weight:700; color:var(--grey-text); cursor:pointer;" onclick="pl_addBgRow()">+ Add Color</span>
             </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:25px;">
@@ -3927,7 +3916,7 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         let todayStr = pl_getLogicalDateStr(); 
         let [tm, td] = todayStr.split('.').map(Number);
         
-        if (!pData[todayStr]) pData[todayStr] = { bgColor: pBgColors[0] || '#e8f1f9', studyTime: "", items: [] };
+        if (!pData[todayStr]) pData[todayStr] = { bgColor: '#ffffff', studyTime: "", items: [] };
         
         if (window.plViewMonth == null) window.plViewMonth = tm;
         pl_updateMonthNav();
@@ -4087,7 +4076,6 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
         if(e.cancelable) e.preventDefault(); e.stopPropagation(); 
         currentContextDate = dateStr; 
         { const ub = document.getElementById('pl-unlock-btn'); const c = document.getElementById('card-' + dateStr); const past = c && (c.classList.contains('pl-locked') || c.classList.contains('pl-unlocked')); if(ub){ ub.style.display = past ? '' : 'none'; ub.textContent = plUnlock.has(dateStr) ? '수정 끝 (다시 잠금)' : '수정'; } }
-        let swatches = document.getElementById('pl-color-swatches'); swatches.innerHTML = pBgColors.map(c => `<div style="width:20px; height:20px; background:${c}; border-radius:50%; cursor:pointer; border:1px solid #ccc;" onclick="pl_changeColor('${c}')"></div>`).join(''); 
         let menu = document.getElementById('pl-card-menu'); menu.style.display = 'flex'; 
         let px = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : window.innerWidth / 2);
         let py = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : window.innerHeight / 2);
@@ -4095,7 +4083,6 @@ html.plc-fs-on,html.plc-fs-on body{overflow:hidden}
     }
     function pl_isLocked(dateStr) { const c = document.getElementById('card-' + dateStr); return !!(c && c.classList.contains('pl-locked')); }
     function pl_toggleUnlock() { const d = currentContextDate; if(!d) return; if(plUnlock.has(d)) plUnlock.delete(d); else plUnlock.add(d); document.getElementById('pl-card-menu').style.display = 'none'; pl_renderPlanner(); }
-    function pl_changeColor(color) { if (!currentContextDate) return; pData[currentContextDate].bgColor = color; pl_savePlanner(); pl_renderPlanner(); document.getElementById('pl-card-menu').style.display = 'none'; }
     function pl_editCardDate() { if (!currentContextDate) return; let newDate = prompt("수정할 날짜 (예: 7.20):", currentContextDate); if (newDate && newDate.trim() !== "" && newDate !== currentContextDate) { if (pData[newDate]) { alert("이미 존재하는 날짜입니다."); return; } pData[newDate] = pData[currentContextDate]; delete pData[currentContextDate]; pl_savePlanner(); pl_renderPlanner(); } document.getElementById('pl-card-menu').style.display = 'none'; }
     function pl_deleteCard() { if (!currentContextDate) return; if (confirm(`${currentContextDate} 일정을 완전히 삭제하시겠습니까?`)) { delete pData[currentContextDate]; pl_savePlanner(); pl_renderPlanner(); } document.getElementById('pl-card-menu').style.display = 'none'; }
     function pl_toggleEditMode() { let c = document.getElementById('card-' + currentContextDate); if(c) c.classList.toggle('edit-mode'); document.getElementById('pl-card-menu').style.display='none'; }
@@ -4448,33 +4435,13 @@ function pl_unmergeItem() {
     function pl_openSubjectOnlyModal() { 
         pl_renderSubjectRows(); 
         document.getElementById('pl-subject-section').style.display = 'block';
-        document.getElementById('pl-color-section').style.display = 'none';
         document.getElementById('pl-subject-modal').style.display = 'flex'; 
     }
     
-    function pl_openColorOnlyModal() { 
-        pl_renderBgRows(); 
-        document.getElementById('pl-subject-section').style.display = 'none';
-        document.getElementById('pl-color-section').style.display = 'block';
-        document.getElementById('pl-subject-modal').style.display = 'flex'; 
-    }
-
-    function pl_renderSubjectRows() { const list = document.getElementById('pl-tag-list'); list.innerHTML = ''; pTags.forEach((t, i) => { list.insertAdjacentHTML('beforeend', pl_getTagRowHTML(t, i)); }); }
-    function pl_getTagRowHTML(t, idx) { return `<div class="pl-tag-row" id="tag-row-${idx}"><input type="text" class="chrono-input-text tag-name-in" value="${t.name}" style="border:1px solid #ccc; border-radius:4px; padding:6px; font-weight:700; text-align:center;"><input type="color" class="tag-color-in" value="${t.color}"><button class="pl-del-btn" onclick="document.getElementById('tag-row-${idx}').remove()">X</button></div>`; }
+    function pl_renderSubjectRows() { const list = document.getElementById('pl-tag-list'); list.innerHTML = ''; pTags.forEach((t, i) => { list.insertAdjacentHTML('beforeend', pl_getTagRowHTML(t, i)); }); if (window.Sortable && !Sortable.get(list)) Sortable.create(list, { handle: '.pl-drag', animation: 150 }); }
+    function pl_getTagRowHTML(t, idx) { return `<div class="pl-tag-row" id="tag-row-${idx}"><span class="pl-drag" title="끌어서 순서 변경" style="cursor:grab; touch-action:none; user-select:none; color:#aaa; text-align:center; font-size:1rem;">≡</span><input type="text" class="chrono-input-text tag-name-in" value="${t.name}" style="border:1px solid #ccc; border-radius:4px; padding:6px; font-weight:400; text-align:center;"><input type="color" class="tag-color-in" value="${t.color}"><button class="pl-del-btn" onclick="document.getElementById('tag-row-${idx}').remove()">X</button></div>`; }
     function pl_addTagRow() { document.getElementById('pl-tag-list').insertAdjacentHTML('beforeend', pl_getTagRowHTML({name:'', color:'#5a97eb'}, Date.now())); }
     
-    function pl_renderBgRows() { 
-        const list = document.getElementById('pl-bg-list'); 
-        list.innerHTML = pBgColors.map((c, i) => `
-            <div oncontextmenu="pl_removeBg(${i}, event)">
-                <input type="color" class="bg-color-in" value="${c}" onchange="pl_updateBg(${i}, this.value)">
-            </div>
-        `).join(''); 
-    }
-    function pl_addBgRow() { pBgColors.push('#ffffff'); pl_renderBgRows(); }
-    function pl_removeBg(idx, e) { e.preventDefault(); if(confirm('해당 색상을 프리셋에서 삭제하시겠습니까?')) { pBgColors.splice(idx, 1); pl_renderBgRows(); } }
-    function pl_updateBg(idx, val) { pBgColors[idx] = val; }
-
     function pl_saveSubjectTags() { 
         let newTags = []; 
         document.querySelectorAll('.pl-tag-row').forEach(row => { 
@@ -4483,7 +4450,6 @@ function pl_unmergeItem() {
             if (n) newTags.push({ id: n, name: n, color: c }); 
         }); 
         if (newTags.length > 0) pTags = newTags;
-        if (pBgColors.length === 0) pBgColors = ['#ffffff']; 
         
         pl_savePlanner(); pl_renderPlanner(); 
         document.getElementById('pl-subject-modal').style.display = 'none'; 
