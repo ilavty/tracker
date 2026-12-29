@@ -133,9 +133,9 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 #doc{position:relative}
 #inksvg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:5}#inksvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:740px){body.inkfix #doc{max-width:700px}}
-body.inkon:not(.inkhand) #doc,body.inkon:not(.inkhand) #main{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.inkon:not(.inkhand):not(.inkwo) #doc,body.inkon:not(.inkhand):not(.inkwo) #main{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #inkbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;box-shadow:0 6px 24px rgba(60,40,20,.16);white-space:nowrap}
-body.inkon #inkbar{display:flex}#inkbar{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#inkGrip{display:flex;padding:4px 2px;color:#b3aaa0}body.tp #inkbar{display:none}
+body.inkon #inkbar{display:flex}#inkbar{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#inkGrip{display:flex;padding:4px 2px;color:#b3aaa0}body.tp #inkbar,body.inkwo #inkbar{display:none}
 #inkbar button{border:0;background:none;cursor:pointer;font-size:.82rem;padding:5px 8px;border-radius:999px}
 #inkbar button.c{width:24px;height:24px;padding:0;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}#inkbar button.c.on{box-shadow:0 0 0 2px var(--c)}
 #inkEr.on,#inkHand.on{background:var(--ink);color:#fff}#inkHand,#inkEr,#inkUndo{display:flex;padding:4px 6px!important}#inkW{width:96px;accent-color:var(--brown)}#inkDot{width:12px;display:flex;justify-content:center}#inkDot i{display:block;border-radius:50%}
@@ -797,7 +797,7 @@ $('#vPrint').addEventListener('click',()=>{
   const M=$('#main'),D=$('#doc'),NS='http://www.w3.org/2000/svg';
   const SMOOTH=.35; // 작을수록 보정이 셈(대신 선이 조금 늦게 따라옴)
   let hand=false; // 손 모드: 필기를 잠깐 멈추고 펜슬·마우스로 누르기
-  const drawing=()=>on&&!hand;
+  const drawing=()=>on&&!hand&&!wrongOnly; // 오답 모아보기에서는 글 배치가 달라 필기를 숨기고 안 그림
   const setHand=v=>{hand=v;$('#inkHand').classList.toggle('on',v);document.body.classList.toggle('inkhand',v)};
   let on=false,erase=false,color='#d9534f',width=2.4,id=null,data={t:0,s:[]},undo=[],cur=null,ref=null,cb=null,pushT=null;
   try{width=+localStorage.getItem('treaty:inkw')||2.4}catch(e){}
@@ -827,7 +827,8 @@ $('#vPrint').addEventListener('click',()=>{
   function draw(){
     if(!T)return;if(T.id!==id)load(T.id);
     document.body.classList.toggle('inkfix',on||data.s.length>0);
-    const v=svg();v.textContent='';const m=blocks();
+    document.body.classList.toggle('inkwo',wrongOnly);
+    const v=svg();v.textContent='';if(wrongOnly)return;const m=blocks();
     data.s.forEach(st=>{const pts=place(st,m);if(pts)v.appendChild(path(st,pts))});
   }
   window.inkDraw=draw;
