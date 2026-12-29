@@ -951,7 +951,7 @@ function getWikiImages(city, cb){
       }).slice(0,8);
       if(!imgs.length){cb([]);return;}
       var titles=imgs.map(function(im){return im.title;}).join('|');
-      fetch('https://en.wikipedia.org/w/api.php?action=query&titles='+encodeURIComponent(titles)+'&prop=imageinfo&iiprop=url&format=json&origin=*')
+      fetch('https://en.wikipedia.org/w/api.php?action=query&titles='+encodeURIComponent(titles)+'&prop=imageinfo&iiprop=url&iiurlwidth=960&format=json&origin=*')
         .then(function(r){return r.json();})
         .then(function(d){
           var urls=[];
@@ -959,7 +959,7 @@ function getWikiImages(city, cb){
           for(var k in ps){
             var ii=ps[k].imageinfo;
             if(ii&&ii[0]&&ii[0].url){
-              var u=ii[0].url;
+              var u=ii[0].thumburl||ii[0].url; // 원본(수천 px)은 메모리를 많이 먹어서 960px 축소본 사용
               if(u.match(/\.(jpg|jpeg|png|webp)/i)&&!u.match(/flag|logo|icon|symbol|map/i))
                 urls.push(u);
             }
