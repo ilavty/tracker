@@ -135,7 +135,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
 @media (min-width:740px){body.inkfix #doc{max-width:700px}}
 body.inkon #doc,body.inkon #main{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #inkbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;box-shadow:0 6px 24px rgba(60,40,20,.16);white-space:nowrap}
-body.inkon #inkbar{display:flex}body.tp #inkbar{display:none}
+body.inkon #inkbar{display:flex}#inkbar{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#inkGrip{display:flex;padding:4px 2px;color:#b3aaa0}body.tp #inkbar{display:none}
 #inkbar button{border:0;background:none;cursor:pointer;font-size:.82rem;padding:5px 8px;border-radius:999px}
 #inkbar button.c{width:24px;height:24px;padding:0;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}#inkbar button.c.on{box-shadow:0 0 0 2px var(--c)}
 #inkEr.on{background:var(--ink);color:#fff}#inkW{width:96px;accent-color:var(--brown)}#inkDot{width:12px;display:flex;justify-content:center}#inkDot i{display:block;border-radius:50%}
@@ -175,6 +175,7 @@ body.inkon #inkbar{display:flex}body.tp #inkbar{display:none}
 </div>
 </div>
 <div id="inkbar">
+  <span id="inkGrip" title="끌어서 옮기기 · 두 번 누르면 제자리" aria-label="도구 옮기기"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="7" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="7" cy="13" r="1.3"/></svg></span>
   <button data-c="#d9534f" class="c on" style="--c:#d9534f" aria-label="빨강"></button>
   <button data-c="#2a558c" class="c" style="--c:#2a558c" aria-label="파랑"></button>
   <button data-c="#1a1a1a" class="c" style="--c:#1a1a1a" aria-label="검정"></button>
@@ -870,7 +871,21 @@ $('#vPrint').addEventListener('click',()=>{
   const W=$('#inkW'),dot=()=>{const i=$('#inkDot i');i.style.width=i.style.height=Math.max(2,width*1.4)+'px';i.style.background=color};
   W.value=width;dot();
   W.addEventListener('input',()=>{width=+W.value;erase=false;$('#inkEr').classList.remove('on');dot();try{localStorage.setItem('treaty:inkw',width)}catch(e){}});
-  $('#bInk').addEventListener('click',()=>{on=!on;$('#bInk').classList.toggle('on',on);document.body.classList.toggle('inkon',on);draw()});
+  // 도구 막대 옮기기: 손잡이나 빈 자리를 끌기. 위치는 이 기기에 기억
+  const bar=$('#inkbar');let at=null,drag=null;try{at=JSON.parse(localStorage.getItem('treaty:inkpos')||'null')}catch(e){}
+  function placeBar(){if(!on||!at){bar.style.left=bar.style.top=bar.style.bottom=bar.style.transform='';return}
+    bar.style.transform='none';bar.style.bottom='auto';bar.style.left='0';bar.style.top='0';
+    const x=Math.max(4,Math.min(innerWidth-bar.offsetWidth-4,at[0])),y=Math.max(4,Math.min(innerHeight-bar.offsetHeight-4,at[1]));
+    bar.style.left=x+'px';bar.style.top=y+'px'}
+  const keep=()=>{try{at?localStorage.setItem('treaty:inkpos',JSON.stringify(at)):localStorage.removeItem('treaty:inkpos')}catch(e){}};
+  let tapT=0;
+  bar.addEventListener('pointerdown',e=>{if(drag||e.target.closest('button,input'))return;e.preventDefault();
+    if(e.target.closest('#inkGrip')){if(Date.now()-tapT<350){tapT=0;at=null;keep();placeBar();return}tapT=Date.now()}const r=bar.getBoundingClientRect();
+    drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};try{bar.setPointerCapture(e.pointerId)}catch(_){}});
+  bar.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;at=[e.clientX-drag.dx,e.clientY-drag.dy];placeBar()});
+  const drop=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;keep()};bar.addEventListener('pointerup',drop);bar.addEventListener('pointercancel',drop);
+  addEventListener('resize',placeBar);
+  $('#bInk').addEventListener('click',()=>{on=!on;$('#bInk').classList.toggle('on',on);document.body.classList.toggle('inkon',on);placeBar();draw()});
   $('#inkbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.c){color=b.dataset.c;erase=false;$$('#inkbar .c').forEach(x=>x.classList.toggle('on',x===b));$('#inkEr').classList.remove('on');dot()}
     else if(b.id==='inkEr'){erase=!erase;b.classList.toggle('on',erase)}
