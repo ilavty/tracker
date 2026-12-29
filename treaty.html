@@ -130,6 +130,16 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   #main{padding:12px 8px 110px}
   header{gap:6px;padding:7px 8px}
 }
+#doc{position:relative}
+#inksvg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:5}#inksvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:740px){body.inkfix #doc{max-width:700px}}
+body.inkon #doc,body.inkon #main{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#inkbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;box-shadow:0 6px 24px rgba(60,40,20,.16);white-space:nowrap}
+body.inkon #inkbar{display:flex}body.tp #inkbar{display:none}
+#inkbar button{border:0;background:none;cursor:pointer;font-size:.82rem;padding:5px 8px;border-radius:999px}
+#inkbar button.c{width:24px;height:24px;padding:0;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}#inkbar button.c.on{box-shadow:0 0 0 2px var(--c)}
+#inkEr.on{background:var(--ink);color:#fff}#inkW{width:96px;accent-color:var(--brown)}#inkDot{width:12px;display:flex;justify-content:center}#inkDot i{display:block;border-radius:50%}
+@media (max-width:480px){#inkbar{gap:4px;padding:6px 8px}#inkW{width:64px}}
 </style>
 </head>
 <body class="notoc">
@@ -145,6 +155,7 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <button class="btn on" id="bUlPen" title="풀 때 드래그하면 밑줄">밑줄</button>
   <div class="seg" id="segOX"><button id="bAll" title="정답 모두 보기/가리기">O</button><button id="bRed" title="틀린 빈칸만 가리고, 나머지는 보이게" aria-label="틀린 빈칸만 가리기"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="display:block"><path d="M8 2.2 14.3 13.3H1.7Z"/></svg></button></div>
   <button class="btn" id="bWrong" title="오답 모아보기">오답</button>
+  <button class="btn" id="bInk" title="애플펜슬 필기">펜</button>
   <span class="sp"></span>
   <span class="stat" id="stat"></span>
   <button class="btn" id="bTy" title="자간·행간">자간/행간</button><button class="btn" id="bMinus">A−</button><button class="btn" id="bPlus">A+</button>
@@ -162,6 +173,13 @@ body.focus header{display:none}#fsx{display:none;position:fixed;top:8px;right:8p
   <div id="tpage"></div>
   <div id="sbar"><div id="sthumb"></div></div>
 </div>
+</div>
+<div id="inkbar">
+  <button data-c="#d9534f" class="c on" style="--c:#d9534f" aria-label="빨강"></button>
+  <button data-c="#2a558c" class="c" style="--c:#2a558c" aria-label="파랑"></button>
+  <button data-c="#1a1a1a" class="c" style="--c:#1a1a1a" aria-label="검정"></button>
+  <input type="range" id="inkW" min="0.8" max="8" step="0.2" aria-label="굵기"><span id="inkDot"><i></i></span>
+  <button id="inkEr">지우개</button><button id="inkUndo">되돌리기</button>
 </div>
 <div id="fab"><button id="bMake">빈칸 만들기</button></div>
 <div id="prev"><div class="pbar"><button class="btn" id="vBack">← 설정</button><span class="sp"></span><button class="btn" id="vClose">닫기</button><button class="btn" id="vSave" style="display:none">PDF 파일 저장</button><button class="btn sky" id="vGn">굿노트용 PDF 만들기</button><button class="btn on" id="vPrint">인쇄 / PDF 저장</button></div><iframe id="pf"></iframe></div>
@@ -351,6 +369,7 @@ function render(keepScroll){
   if(!html)html=`<div class="empty">${wrongOnly?'틀린 표시한 빈칸이 없어요':'내용이 없어요'}</div>`;
   updTbar();try{if(T)localStorage.setItem(skey(),JSON.stringify([...shown]))}catch(e){}
   $('#doc').innerHTML=(chFilter==='all'||chFilter==='서문'?frontHtml():'')+html;
+  if(window.inkDraw)window.inkDraw();
   {const bs=document.querySelectorAll('#doc .bk');$('#bAll').classList.toggle('on',bs.length>0&&[...bs].every(b=>shown.has(b.dataset.k)))}
   // 통계(전체 기준)
   const occ2={};let tot=0,sh=0,wr=0;
@@ -769,6 +788,89 @@ $('#vPrint').addEventListener('click',()=>{
     await openTreaty(id);
     if(innerWidth>760)document.body.classList.remove('notoc');
   }catch(e){$('#doc').innerHTML='<div class="empty">불러오지 못했어요</div>';console.error(e)}
+})();
+</script>
+<script>
+/* ---------- 펜 필기: 펜슬은 그리기, 손가락은 스크롤. 획은 조항(블록)에 붙여 저장 ---------- */
+(()=>{
+  const M=$('#main'),D=$('#doc'),NS='http://www.w3.org/2000/svg';
+  let on=false,erase=false,color='#d9534f',width=2.4,id=null,data={t:0,s:[]},undo=[],cur=null,ref=null,cb=null,pushT=null;
+  try{width=+localStorage.getItem('treaty:inkw')||2.4}catch(e){}
+  const lkey=i=>'treaty:ink:'+i;
+  const push=(i,d)=>{if(fdb)try{fdb.ref('treaty/ink_'+i).set({t:d.t,j:JSON.stringify(d.s)})}catch(e){}};
+  function save(){data.t=Date.now();try{localStorage.setItem(lkey(id),JSON.stringify(data))}catch(e){}
+    clearTimeout(pushT);const i=id,d=data;pushT=setTimeout(()=>push(i,d),800)}
+  function load(i){
+    id=i;undo=[];cur=null;try{data=JSON.parse(localStorage.getItem(lkey(i))||'null')||{t:0,s:[]}}catch(e){data={t:0,s:[]}}
+    if(!fdb)return;
+    try{if(ref&&cb)ref.off('value',cb);ref=fdb.ref('treaty/ink_'+i);
+      cb=sn=>{const v=sn.val();if(id!==i)return;
+        if(!v){if(data.t)push(i,data);return}
+        if(v.t>data.t){data={t:v.t,s:JSON.parse(v.j||'[]')};undo=[];try{localStorage.setItem(lkey(i),JSON.stringify(data))}catch(e){};draw()}
+        else if(v.t<data.t)push(i,data)};
+      ref.on('value',cb)}catch(e){}
+  }
+  const keyOf=el=>el.classList.contains('art')?'a'+el.dataset.n:el.classList.contains('pre')?'pre':el.classList.contains('front')?'front':el.classList.contains('ch')?el.id:el.classList.contains('sec')?'s:'+el.textContent:null;
+  const blocks=()=>{const m=new Map();[...D.children].forEach(el=>{const k=keyOf(el);if(k&&!m.has(k))m.set(k,el)});return m};
+  const pathD=a=>{if(a.length<2)return'';let d=`M${a[0][0]} ${a[0][1]}`;if(a.length===2)return d+`L${a[1][0]} ${a[1][1]}`;
+    for(let i=1;i<a.length-1;i++)d+=`Q${a[i][0]} ${a[i][1]} ${(a[i][0]+a[i+1][0])/2} ${(a[i][1]+a[i+1][1])/2}`;const l=a[a.length-1];return d+`L${l[0]} ${l[1]}`};
+  // 저장된 획의 화면(문서 안) 좌표. 폭이 달라지면 비율로 맞춤
+  function place(st,m){const el=m.get(st.k);if(!el||!el.offsetParent)return null;const r=el.offsetWidth/st.bw,x=el.offsetLeft,y=el.offsetTop,fd=el.classList.contains('fd');
+    if(fd)return null;return st.p.map(q=>[+(x+q[0]*r).toFixed(1),+(y+q[1]*r).toFixed(1)])}
+  function svg(){let v=D.querySelector('#inksvg');if(!v){v=document.createElementNS(NS,'svg');v.id='inksvg';D.appendChild(v)}return v}
+  function path(st,pts){const p=document.createElementNS(NS,'path');p.setAttribute('d',pathD(pts));p.setAttribute('stroke',st.c);p.setAttribute('stroke-width',st.z);return p}
+  function draw(){
+    if(!T)return;if(T.id!==id)load(T.id);
+    document.body.classList.toggle('inkfix',on||data.s.length>0);
+    const v=svg();v.textContent='';const m=blocks();
+    data.s.forEach(st=>{const pts=place(st,m);if(pts)v.appendChild(path(st,pts))});
+  }
+  window.inkDraw=draw;
+  try{new ResizeObserver(()=>{if(!cur)draw()}).observe(D)}catch(e){}
+
+  const pos=e=>{const r=D.getBoundingClientRect();return[+(e.clientX-r.left-D.clientLeft).toFixed(1),+(e.clientY-r.top-D.clientTop).toFixed(1)]};
+  function blockAt(y){let best=null,dist=1e9;blocks().forEach((el,k)=>{const t=el.offsetTop,b=t+el.offsetHeight,d=y<t?t-y:y>b?y-b:0;if(d<dist){dist=d;best=[k,el]}});return best}
+  function eraseAt(p){const m=blocks(),R=10;const hit=data.s.filter(st=>{const a=place(st,m);if(!a)return false;
+      return a.some((q,i)=>{const n=a[i+1]||q,dx=n[0]-q[0],dy=n[1]-q[1],t=Math.max(0,Math.min(1,((p[0]-q[0])*dx+(p[1]-q[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-q[0]-t*dx,p[1]-q[1]-t*dy)<R+st.z/2})});
+    if(hit.length){data.s=data.s.filter(s=>!hit.includes(s));cur.gone.push(...hit);draw()}}
+  const mine=e=>on&&(e.pointerType==='pen'||e.pointerType==='mouse'&&e.button<=0)&&M.contains(e.target)&&!e.target.closest('input,textarea,select,#inkbar');
+  const stop=e=>{e.preventDefault();e.stopPropagation()};
+  addEventListener('pointerdown',e=>{
+    if(!mine(e)||cur)return;stop(e);try{M.setPointerCapture(e.pointerId)}catch(_){}
+    const p=pos(e);
+    if(erase){cur={pid:e.pointerId,gone:[]};eraseAt(p);return}
+    const at=blockAt(p[1]);if(!at)return;const pts=[p,[p[0]+.1,p[1]+.1]],st={c:color,z:width};const el=path(st,pts);svg().appendChild(el);
+    cur={pid:e.pointerId,pts,st,el,k:at[0],box:at[1]};
+  },true);
+  addEventListener('pointermove',e=>{
+    if(!cur||e.pointerId!==cur.pid)return;stop(e);
+    const list=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];(list.length?list:[e]).forEach(ev=>{const p=pos(ev);
+      if(cur.gone){eraseAt(p);return}
+      const l=cur.pts[cur.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>=1.2)cur.pts.push(p)});
+    if(cur.el)cur.el.setAttribute('d',pathD(cur.pts));
+  },true);
+  const end=e=>{
+    if(!cur||e.pointerId!==cur.pid)return;stop(e);const c=cur;cur=null;
+    if(c.gone){if(c.gone.length){undo.push({back:c.gone});save()}return}
+    const x=c.box.offsetLeft,y=c.box.offsetTop,st={k:c.k,bw:c.box.offsetWidth,c:c.st.c,z:c.st.z,p:c.pts.map(q=>[+(q[0]-x).toFixed(1),+(q[1]-y).toFixed(1)])};
+    data.s.push(st);undo.push({added:st});save();
+  };
+  addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
+  // 아이패드: 펜슬 터치는 스크롤·선택을 막고, 손가락은 그대로 둠
+  ['touchstart','touchmove','touchend'].forEach(n=>addEventListener(n,e=>{if(on&&M.contains(e.target)&&[...e.changedTouches].some(t=>t.touchType==='stylus'))stop(e)},{capture:true,passive:false}));
+  // 펜 모드에서 마우스로 그린 뒤의 클릭은 빈칸을 열지 않게
+  let lastType='';addEventListener('pointerdown',e=>{lastType=e.pointerType},true);
+  ['mousedown','mouseup','click'].forEach(n=>M.addEventListener(n,e=>{if(on&&lastType!=='touch'&&!e.target.closest('input,textarea,select'))stop(e)},true));
+
+  const W=$('#inkW'),dot=()=>{const i=$('#inkDot i');i.style.width=i.style.height=Math.max(2,width*1.4)+'px';i.style.background=color};
+  W.value=width;dot();
+  W.addEventListener('input',()=>{width=+W.value;erase=false;$('#inkEr').classList.remove('on');dot();try{localStorage.setItem('treaty:inkw',width)}catch(e){}});
+  $('#bInk').addEventListener('click',()=>{on=!on;$('#bInk').classList.toggle('on',on);document.body.classList.toggle('inkon',on);draw()});
+  $('#inkbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.c){color=b.dataset.c;erase=false;$$('#inkbar .c').forEach(x=>x.classList.toggle('on',x===b));$('#inkEr').classList.remove('on');dot()}
+    else if(b.id==='inkEr'){erase=!erase;b.classList.toggle('on',erase)}
+    else{const u=undo.pop();if(!u)return;if(u.added)data.s=data.s.filter(s=>s!==u.added);else data.s.push(...u.back);save();draw()}});
+  draw();
 })();
 </script>
 </body>
