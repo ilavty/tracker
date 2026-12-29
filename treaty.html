@@ -786,7 +786,6 @@ $('#vPrint').addEventListener('click',()=>{
       fdb.ref('treaty_reads').on('value',sn=>{const v=sn.val();const nv={};if(v)Object.keys(v).forEach(k=>{nv[k]=Array.isArray(v[k])?v[k]:Object.values(v[k])});if(v&&JSON.stringify(nv)!==JSON.stringify(READS)){READS=nv;try{localStorage.setItem('treaty:reads',JSON.stringify(READS))}catch(e){};const c=$('#selTreaty').value;fillTreaties();$('#selTreaty').value=c;if(T&&document.querySelector('.reads'))render(true)}else if(!v&&Object.keys(READS).length)saveReads()});
     }catch(e){}
     await openTreaty(id);
-    if(innerWidth>760)document.body.classList.remove('notoc');
   }catch(e){$('#doc').innerHTML='<div class="empty">불러오지 못했어요</div>';console.error(e)}
 })();
 </script>
@@ -794,6 +793,7 @@ $('#vPrint').addEventListener('click',()=>{
 /* ---------- 펜 필기: 펜슬은 그리기, 손가락은 스크롤. 획은 조항(블록)에 붙여 저장 ---------- */
 (()=>{
   const M=$('#main'),D=$('#doc'),NS='http://www.w3.org/2000/svg';
+  const SMOOTH=.35; // 작을수록 보정이 셈(대신 선이 조금 늦게 따라옴)
   let on=false,erase=false,color='#d9534f',width=2.4,id=null,data={t:0,s:[]},undo=[],cur=null,ref=null,cb=null,pushT=null;
   try{width=+localStorage.getItem('treaty:inkw')||2.4}catch(e){}
   const lkey=i=>'treaty:ink:'+i;
@@ -840,18 +840,23 @@ $('#vPrint').addEventListener('click',()=>{
     const p=pos(e);
     if(erase){cur={pid:e.pointerId,gone:[]};eraseAt(p);return}
     const at=blockAt(p[1]);if(!at)return;const pts=[p,[p[0]+.1,p[1]+.1]],st={c:color,z:width};const el=path(st,pts);svg().appendChild(el);
-    cur={pid:e.pointerId,pts,st,el,k:at[0],box:at[1]};
+    cur={pid:e.pointerId,pts,st,el,k:at[0],box:at[1],f:[p[0],p[1]],raw:p};
   },true);
   addEventListener('pointermove',e=>{
     if(!cur||e.pointerId!==cur.pid)return;stop(e);
     const list=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];(list.length?list:[e]).forEach(ev=>{const p=pos(ev);
       if(cur.gone){eraseAt(p);return}
-      const l=cur.pts[cur.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>=1.2)cur.pts.push(p)});
+      // 손떨림 보정: 펜 위치를 바로 따라가지 않고 조금씩 당겨가서 잔떨림을 걸러냄
+      cur.raw=p;const f=cur.f;f[0]+=(p[0]-f[0])*SMOOTH;f[1]+=(p[1]-f[1])*SMOOTH;const q=[+f[0].toFixed(1),+f[1].toFixed(1)];
+      const l=cur.pts[cur.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=1.2)cur.pts.push(q)});
     if(cur.el)cur.el.setAttribute('d',pathD(cur.pts));
   },true);
   const end=e=>{
     if(!cur||e.pointerId!==cur.pid)return;stop(e);const c=cur;cur=null;
     if(c.gone){if(c.gone.length){undo.push({back:c.gone});save()}return}
+    // 보정 때문에 덜 따라온 끝부분을 펜 뗀 자리까지 이어줌
+    const tail=c.pts[c.pts.length-1];if(Math.hypot(c.raw[0]-tail[0],c.raw[1]-tail[1])>=1.2)c.pts.push(c.raw);
+    c.el.setAttribute('d',pathD(c.pts));
     const x=c.box.offsetLeft,y=c.box.offsetTop,st={k:c.k,bw:c.box.offsetWidth,c:c.st.c,z:c.st.z,p:c.pts.map(q=>[+(q[0]-x).toFixed(1),+(q[1]-y).toFixed(1)])};
     data.s.push(st);undo.push({added:st});save();
   };
