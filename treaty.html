@@ -795,7 +795,7 @@ $('#vPrint').addEventListener('click',()=>{
 /* ---------- 펜 필기: 펜슬은 그리기, 손가락은 스크롤. 획은 조항(블록)에 붙여 저장 ---------- */
 (()=>{
   const M=$('#main'),D=$('#doc'),NS='http://www.w3.org/2000/svg';
-  const SMOOTH=.35; // 작을수록 보정이 셈(대신 선이 조금 늦게 따라옴)
+  const SMOOTH=.4; // 작을수록 보정이 셈(대신 선이 조금 늦게 따라옴)
   let hand=false; // 손 모드: 필기를 잠깐 멈추고 펜슬·마우스로 누르기
   const drawing=()=>on&&!hand&&!wrongOnly; // 오답 모아보기에서는 글 배치가 달라 필기를 숨기고 안 그림
   const setHand=v=>{hand=v;$('#inkHand').classList.toggle('on',v);document.body.classList.toggle('inkhand',v)};
@@ -850,7 +850,8 @@ $('#vPrint').addEventListener('click',()=>{
   },true);
   addEventListener('pointermove',e=>{
     if(!cur||e.pointerId!==cur.pid)return;stop(e);
-    const list=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];(list.length?list:[e]).forEach(ev=>{const p=pos(ev);
+    // getCoalescedEvents는 안 씀: 아이패드 사파리에서 좌표가 뒤섞여 선이 두 겹(눈 모양)으로 그려짐
+    [e].forEach(ev=>{const p=pos(ev);
       if(cur.gone){eraseAt(p);return}
       // 손떨림 보정: 펜 위치를 바로 따라가지 않고 조금씩 당겨가서 잔떨림을 걸러냄
       cur.raw=p;const f=cur.f;f[0]+=(p[0]-f[0])*SMOOTH;f[1]+=(p[1]-f[1])*SMOOTH;const q=[+f[0].toFixed(1),+f[1].toFixed(1)];
