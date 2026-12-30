@@ -495,17 +495,30 @@ async function fontFix(page,id){
         tu.forEach((u,code)=>{if(u==null||u==='')return;let ch=null;try{ch=full.get(gKey(f.getGlyph(code)));}catch(e){}if(ch)m.set(u,ch);});
         if(m.size)res=m;}}}catch(e){}
   fixCache.set(id,res);return res;}
+/* PDF가 실제로 찍는 글자 폭(1000 = 1글자크기)을 글꼴별로 모음 → 글자 위치를 어림잡지 않게 */
+async function glyphWidths(page){
+  const W=new Map();
+  try{const ol=await page.getOperatorList(),O=pdfjsLib.OPS;let f=null;
+    for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];
+      if(fn===O.setFont){f=a[0];if(!W.has(f))W.set(f,new Map());}
+      else if(fn===O.showText&&f){const m=W.get(f);for(const g of a[0]){if(!g||typeof g!=='object'||!g.unicode||!(g.width>0))continue;
+        const u=Array.from(g.unicode);if(u.length===1)m.set(u[0],g.width);}}}
+  }catch(e){}
+  return W;}
 async function extractChars(page,vp){
   const tc=await page.getTextContent();const out=[];
   const need=new Set();for(const it of tc.items){if(!it.str||!it.str.trim())continue;const tx=pdfjsLib.Util.transform(vp.transform,it.transform);const fh=Math.hypot(tx[2],tx[3])||10;if(looksBroken(it,Math.hypot(it.transform[2],it.transform[3])||fh))need.add(it.fontName);}
   const fixes={};for(const id of need){const m=await fontFix(page,id);if(m)fixes[id]=m;}
+  const gw=await glyphWidths(page);
+  for(const [id,m] of Object.entries(fixes)){const g=gw.get(id);if(g)for(const [u,w] of [...g]){const c=m.get(u);if(c)g.set(c,w);}}
   for(const it of tc.items){
     if(fixes[it.fontName]){const m=fixes[it.fontName];it.str=Array.from(it.str).map(c=>m.get(c)||c).join('');}
     if(!it.str||!it.str.trim())continue;
     const tx=pdfjsLib.Util.transform(vp.transform,it.transform);
     const fh=Math.hypot(tx[2],tx[3])||10;
-    const arr=Array.from(it.str);const ws=arr.map(cw);const sum=ws.reduce((a,b)=>a+b,0)||1;
-    let W=(it.width||0)*vp.scale;if(!W)W=sum/100*fh;
+    const arr=Array.from(it.str);const g=gw.get(it.fontName);
+    const ws=g&&g.size?arr.map(c=>g.get(c)||(/\s/.test(c)?g.get(' ')||250:cw(c)*10)):arr.map(cw);const sum=ws.reduce((a,b)=>a+b,0)||1;
+    let W=(it.width||0)*vp.scale;if(!W)W=sum/(g&&g.size?1000:100)*fh;
     let x=tx[4];const base=tx[5];
     arr.forEach((ch,k)=>{const w=W*ws[k]/sum;out.push({c:ch,x0:x,x1:x+w,top:base-fh*.88,bot:base+fh*.2,cy:base-fh*.35,fh});x+=w;});
   }
