@@ -72,7 +72,7 @@ body.notoc #toc{display:none}
 .front{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.82em;line-height:1.75;background:#fbf9f6}.front b{font-weight:500;color:var(--brown)}.reads{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.reads .rd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 6px 2px 10px;background:#fff}.reads .rd i{cursor:pointer;font-style:normal;color:#8a8279;padding:0 4px}.reads .rd i:hover{color:var(--brown)}.reads .rd u{text-decoration:none;color:#b3aaa0}.reads input[type=date]{border:0;background:transparent;font:inherit;color:inherit;padding:0;width:8.2em}.reads i{font-style:normal;cursor:pointer;color:#b3aaa0;padding:0 4px}.front .row2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.stars span{cursor:pointer;color:#d8cfc4;font-size:1.25em;padding:0 2px}.stars span.on{color:#e9a93b}.nbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:.95em;cursor:pointer;font-weight:400}.nbtn.on{background:var(--ink);color:#fff}.note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);white-space:pre-wrap;word-break:keep-all;display:none}.note.on{display:block}.warn{color:#b0603a}
 .at small{font-weight:500;color:#b3aaa0;margin-left:6px;font-size:1.1em}
 .p{padding-left:0;text-indent:0;margin:0}
-.p.l1{padding-left:1.6em}
+.p.l1{padding-left:1.6em}.p.l2{padding-left:3.2em}.p.l3{padding-left:4.8em}
 .p .no{display:inline-block;min-width:1.5em;font-weight:500;color:#8a8279}
 .pre{margin:0 0 .6em;text-align:justify;word-break:keep-all}
 .p,.pre{word-break:keep-all;overflow-wrap:anywhere}
@@ -330,6 +330,8 @@ function plainOf(text){return text.replace(BLK,'$1').replace(/\{\{(.*?)\}\}/g,'$
 const ux=(s,h)=>s.u?`<u>${h}</u>`:h;
 const sx=s=>s.u?`<u>${esc(s.s)}</u>`:esc(s.s);
 function paraText(key,def){return ST.edits[key]!=null?ST.edits[key]:def}
+// 조 안에서 실제로 쓰인 단계 순서대로 들여쓰기 (중간 단계가 없으면 당겨서)
+function depthOf(b){const L=[...new Set([0,...b.paras.map(p=>p.lv||0)])].sort((x,y)=>x-y);return p=>L.indexOf(p.lv||0)}
 function allParas(){ // [{key,art,pi,def,no,lv}] 흐름 순서
   const out=[];T.blocks.forEach(b=>{if(b.t==='pre')out.push({key:'pre.0',blk:b,def:b.text,pre:1});else if(b.t==='art')b.paras.forEach((p,i)=>out.push({key:b.n+'.'+i,blk:b,pi:i,def:p.text,no:p.no,lv:p.lv}))});return out}
 
@@ -355,13 +357,14 @@ function render(keepScroll){
       if(!inCh(cur))return;
       let inner='',has=false,nb=0;
       const ctx=new Set();if(wrongOnly)b.paras.forEach((p,i)=>{if(!woKeep.has(b.n+'.'+i))return;let lv=p.lv||0;for(let j=i-1;j>=0&&lv>0;j--){const l2=b.paras[j].lv||0;if(l2<lv){ctx.add(j);lv=l2}}});
+      const dp=depthOf(b);
       b.paras.forEach((p,i)=>{
         const key=b.n+'.'+i,txt=paraText(key,p.text),segs=parseSegs(txt);
         const keys=[];segs.forEach(s=>{if(s.b){nb++;total++}});
         const isCtx=wrongOnly&&!woKeep.has(key)&&ctx.has(i);
         if(wrongOnly&&!woKeep.has(key)&&!isCtx)return;
         has=true;
-        inner+=`<p class="p l${p.lv}${wrongOnly&&mode!=='edit'&&!isCtx?' wo':''}${isCtx?' cx':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'&&!isCtx?'<span class="ok"><svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
+        inner+=`<p class="p l${dp(p)}${wrongOnly&&mode!=='edit'&&!isCtx?' wo':''}${isCtx?' cx':''}" data-k="${key}">${p.no?`<span class="no" data-nt="${key}">${esc(p.no)}</span>`:''}${segHtml(segs,key,occ)}${wrongOnly&&mode!=='edit'&&!isCtx?'<span class="ok"><svg viewBox="0 0 16 16" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>':''}${(ST.notes||{})[key]?ntH(key):''}</p>`;
       });
       if(wrongOnly&&!has)return;
       flush();
@@ -660,22 +663,22 @@ function buildPrint(fmtB,range,pt,preview){
       return}
     if(b.t!=='art')return;
     if(!(range==='all'||range===cur))return;
-    let n=0,left='',right='',al=[];
+    let n=0,left='',right='',al=[];const dp=depthOf(b);
     b.paras.forEach((p,i)=>{
       const segs=parseSegs(paraText(b.n+'.'+i,p.text));
       const no=p.no?`<span class="no">${esc(p.no)}</span>`:'';
       const a0=al.length;
       const bl=segs.map(s=>{if(!s.b)return sx(s);al.push(s.s);return ux(s,blankHtml(s.s,fmtB?'':cn(n++)))}).join('');
       const or=segs.map(s=>s.b?ux(s,`<span class="ab"><i>[</i>${esc(s.s)}<i>]</i></span>`):sx(s)).join('');
-      left+=`<p class="l${p.lv}">${no}${or}</p>`;right+=`<p class="l${p.lv}">${no}${bl}</p>`;
-      if(!fmtB)addItem(`<div class="art${i?' k':''}">${i===0?`<div class="at">${esc(LAB(b))}</div>`:''}<p class="l${p.lv}">${no}${bl}</p></div>`,'a'+b.n,LAB(b),al.slice(a0).map((a,j)=>cn(a0+j)+' '+esc(a)));
+      left+=`<p class="l${dp(p)}">${no}${or}</p>`;right+=`<p class="l${dp(p)}">${no}${bl}</p>`;
+      if(!fmtB)addItem(`<div class="art${i?' k':''}">${i===0?`<div class="at">${esc(LAB(b))}</div>`:''}<p class="l${dp(p)}">${no}${bl}</p></div>`,'a'+b.n,LAB(b),al.slice(a0).map((a,j)=>cn(a0+j)+' '+esc(a)));
     });
     if(fmtB)body+=`<div class="art"><div class="at">${esc(LAB(b))}</div><div class="two"><div class="c1">${left}</div><div class="c2">${right}</div></div></div>`;
 
   });
   const css=`@page{size:A4;margin:14mm 13mm}*{box-sizing:border-box}body{font-family:'Paperlogy','GmarketSans',sans-serif;color:#111;font-size:${pt}pt;line-height:2.05;margin:0}
   h1{font-size:15pt;margin:0 0 8px;font-weight:600}.ch{font-weight:600;font-size:1em;margin:12px 0 5px;padding:1px 12px;background:#1a1a1a;color:#fff;border-radius:7px;break-after:avoid;line-height:1.8;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sec{font-weight:500;color:#7a5a43;margin:8px 0 0;break-after:avoid}
-  .art{margin:5px 0 0}.art.k{margin-top:0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}.no{display:inline-block;min-width:1.4em;font-weight:500}
+  .art{margin:5px 0 0}.art.k{margin-top:0}.two .art,.art .two{break-inside:avoid}p{break-inside:avoid}.at{font-weight:600;color:#7a5a43;font-size:.95em;break-after:avoid}p{margin:0;word-break:keep-all;overflow-wrap:anywhere}p.l1{padding-left:1.4em}p.l2{padding-left:2.8em}p.l3{padding-left:4.2em}.no{display:inline-block;min-width:1.4em;font-weight:500}
   .pb{display:inline-block;border-bottom:1.2px solid #111;margin:0 2px;text-align:left;line-height:1.5;vertical-align:baseline}.pb sup{font-size:.6em;color:#7a5a43;font-weight:700;vertical-align:top}
   .two{display:flex;gap:14px}.two .c1{flex:1;padding-right:12px;border-right:1px dashed #bbb}.two .c1 .ab{font-weight:500}.two .c1 .ab i{font-style:normal;font-weight:800;margin:0 1px}.two .c2{flex:1}
   .page{width:184mm;height:268mm;overflow:hidden;break-after:page}.page:last-child{break-after:auto}.in{height:100%;display:flex;flex-direction:column}
