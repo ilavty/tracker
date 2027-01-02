@@ -135,12 +135,10 @@ button{cursor:pointer;border:none;background:none}
 .thead{display:grid;gap:8px;padding:2px 2px 6px;border-bottom:1px solid var(--bd)}.th{color:var(--sub);font-size:.82rem;word-break:keep-all}
 .irow.tbl .itext{word-break:keep-all;overflow-wrap:anywhere}.irow.tbl .itags{grid-column:2/-2;grid-row:2;flex-direction:row;justify-content:flex-start}.irow.tbl .itags:empty{display:none}.irow.tbl .star{grid-column:-2/-1}
 .irow.irow.tbl.hasbox{grid-template-columns:18px 10px minmax(0,.7fr) repeat(var(--n),minmax(0,1fr)) 20px}
-.stbl .qx.cpop{animation:cellGlow .7s ease-out var(--d,0ms) both}.stbl .qx.cpop .pz{animation:cellIn .38s cubic-bezier(.2,.9,.3,1.35) var(--d,0ms) both}
+.stbl .qx.cpop .pz{animation:barIn .3s ease-out var(--d,0ms) both}
 .stbl .qx.back-in::after{animation:barIn .3s ease-out var(--d,0ms) both}
-@keyframes cellIn{from{opacity:0;transform:translateY(10px) scale(.94);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes cellGlow{0%,15%{background-color:#e6efff}100%{background-color:#fff}}
 @keyframes barIn{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.stbl .qx.cpop,.stbl .qx.cpop .pz,.stbl .qx.back-in::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.stbl .qx.cpop .pz,.stbl .qx.back-in::after{animation:none}}
 .stbl{width:100%;max-width:720px;margin:18px auto 0;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff;font-size:.95rem;text-align:center}
 .stbl .sr{display:grid;border-top:1px solid var(--bd)}.stbl .sr:first-child{border-top:none}
 .stbl .sr>span{display:flex;align-items:center;justify-content:center;padding:14px 12px;border-left:1px solid var(--bd);word-break:keep-all;overflow-wrap:anywhere;line-height:1.55;min-width:0}.stbl .sr>span:first-child{border-left:none;background:#f7f9fc}
@@ -1857,7 +1855,7 @@ function qHtml(u, dir, split) {
   return listHtml(u.items);
 }
 function revealQ(e, el) { e.stopPropagation(); window._lp = 0; setCell(el, el.classList.contains('hid'), 0); }
-// 표 칸 열기/가리기 (열 때 살짝 떠오르는 효과, delay로 차례차례)
+// 표 칸 열기/가리기 (열 때도 가릴 때도 가운데에서 펴지는 효과, delay로 차례차례)
 function setCell(el, open, delay) {
   el.classList.toggle('hid', !open); el.classList.remove('cpop', 'back-in');
   if (!el.closest('.stbl')) return;
