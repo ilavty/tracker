@@ -131,6 +131,11 @@ button{cursor:pointer;border:none;background:none}
 .cpath{font-size:.72rem;color:var(--grey)}
 .chead .sp{flex:1}
 .cbody{display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--bd);padding-left:16px}
+.irow.irow.tbl,.thead{grid-template-columns:10px minmax(0,.7fr) repeat(var(--n),minmax(0,1fr)) 20px}
+.thead{display:grid;gap:8px;padding:2px 2px 6px;border-bottom:1px solid var(--bd)}.th{color:var(--sub);font-size:.82rem;word-break:keep-all}
+.irow.tbl .itext{word-break:keep-all;overflow-wrap:anywhere}.irow.tbl .itags{grid-column:2/-2;grid-row:2;flex-direction:row;justify-content:flex-start}.irow.tbl .itags:empty{display:none}.irow.tbl .star{grid-column:-2/-1}
+.irow.irow.tbl.hasbox{grid-template-columns:18px 10px minmax(0,.7fr) repeat(var(--n),minmax(0,1fr)) 20px}
+.stbl{width:100%;text-align:left;font-size:.92rem}.stbl .sr{display:grid;gap:8px;padding:6px 0;border-top:1px dashed var(--bd);align-items:stretch}.stbl .sr.head{border-top:none;border-bottom:1px solid var(--bd)}.stbl .ql{font-weight:600;color:var(--navy);font-size:.85rem;word-break:keep-all;overflow-wrap:anywhere}.stbl .qx{word-break:keep-all;overflow-wrap:anywhere;min-height:1.7em}.stbl .qx.hid mark{color:transparent}
 .irow{display:grid;grid-template-columns:10px fit-content(55%) minmax(0,1fr) auto 20px;gap:8px;align-items:baseline;padding:5px 2px;border-top:1px dashed var(--soft)}
 .irow:first-child{border-top:none}
 .irow.nolab{grid-template-columns:10px 1fr auto 20px}
@@ -981,14 +986,15 @@ function penRanges(it, f) {
   arr(it.pen && it.pen[f]).forEach(r => { const i = text.slice(r.s, r.e) === r.t ? r.s : text.indexOf(r.t); if (r.t && i >= 0) out.push([i, i + r.t.length]); });
   return out.sort((a, b) => a[0] - b[0]).reduce((m, r) => { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); return m; }, []);
 }
-function penInner(it, f, q) {
-  const text = it[f] || '', R = penRanges(it, f); if (!R.length) return hiQ(text, q);
-  let h = '', at = 0; R.forEach(([a, b]) => { h += esc(text.slice(at, a)) + `<mark class="pen" data-s="${a}">${esc(text.slice(a, b))}</mark>`; at = b; });
-  return h + esc(text.slice(at));
+function penInner(it, f, q, from, to) {
+  const full = it[f] || '', s0 = from || 0, e0 = to == null ? full.length : to;
+  const R = penRanges(it, f).filter(([a, b]) => b > s0 && a < e0); if (!R.length) return hiQ(full.slice(s0, e0), q);
+  let h = '', at = s0; R.forEach(([a, b]) => { const x = Math.max(a, s0), y = Math.min(b, e0); h += esc(full.slice(at, x)) + `<mark class="pen" data-s="${a}">${esc(full.slice(x, y))}</mark>`; at = y; });
+  return h + esc(full.slice(at, e0));
 }
 // 어느 화면이든(목록·플래시카드·학습) 같은 표시를 달아 두고 거기에 칠함
-const penHtml = (it, f, q) => `<span class="pz" data-pi="${esc(it.id)}" data-pf="${f}">${penInner(it, f, q)}</span>`;
-const penRefresh = (it, f) => document.querySelectorAll('.pz').forEach(el => { if (el.dataset.pi === it.id && el.dataset.pf === f) el.innerHTML = penInner(it, f); });
+const penHtml = (it, f, q, from, to) => `<span class="pz" data-pi="${esc(it.id)}" data-pf="${f}"${from == null ? '' : ` data-a="${from}" data-b="${to}"`}>${penInner(it, f, q, from, to)}</span>`;
+const penRefresh = (it, f) => document.querySelectorAll('.pz').forEach(el => { if (el.dataset.pi === it.id && el.dataset.pf === f) el.innerHTML = penInner(it, f, '', +el.dataset.a || 0, el.dataset.b == null ? null : +el.dataset.b); });
 function penStore(c, it, f, R) {
   it.pen = it.pen || {}; it.pen[f] = R.map(([a, b]) => ({ s: a, e: b, t: it[f].slice(a, b) }));
   c.u = Date.now();
@@ -1001,8 +1007,9 @@ function penApply() {
     if (!el.getClientRects().length || !r.intersectsNode(el)) return;
     const x = penFind(el); if (!x) return;
     const len = (node, off) => { const p = document.createRange(); p.selectNodeContents(el); p.setEnd(node, off); return p.toString().length; };
-    let a = el.contains(r.startContainer) ? len(r.startContainer, r.startOffset) : 0;
-    let b = el.contains(r.endContainer) ? len(r.endContainer, r.endOffset) : el.textContent.length;
+    const off = +el.dataset.a || 0;
+    let a = off + (el.contains(r.startContainer) ? len(r.startContainer, r.startOffset) : 0);
+    let b = off + (el.contains(r.endContainer) ? len(r.endContainer, r.endOffset) : el.textContent.length);
     const t = x.it[x.f]; while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--;
     if (b > a) todo.push([x, a, b]);
   });
@@ -1149,9 +1156,38 @@ function selMergeCards() {
   });
 }
 function selDelete() { if (!SEL.size || !confirm(`${SEL.size}장을 지울까?`)) return; const now = Date.now(); [...SEL].forEach(id => { const c = C(id); if (!c) return; S.deleted[id] = now; c.items.forEach(it => delete S.stats[it.id]); }); S.cards = S.cards.filter(c => !SEL.has(c.id)); SEL.clear(); save(); renderAll(); }
+/* 표 카드: 모든 줄이 라벨을 갖고, 내용이 "항목 - 값" 줄들로 같은 항목을 가지면 표로 보여 줌 */
+function cellsOf(it) {
+  const out = []; let at = 0;
+  for (const line of String(it.text || '').split('\n')) {
+    const start = at; at += line.length + 1; if (!line.trim()) continue;
+    const m = line.match(/^(\s*)([^:：]{1,20}?)(\s+[-–—]\s*|\s*[:：]\s*)(\S.*?)\s*$/); if (!m) return null;
+    const a = start + m[1].length + m[2].length + m[3].length;
+    out.push({ key: m[2].trim(), a, b: a + m[4].length });
+  }
+  return out.length >= 2 && new Set(out.map(x => x.key)).size === out.length ? out : null;
+}
+function tableOf(c) {
+  if (!c || c.items.length < 2) return null;
+  let cols = null; const rows = new Map();
+  for (const it of c.items) {
+    const cs = it.label && cellsOf(it); if (!cs) return null;
+    if (!cols) cols = cs.map(x => x.key); else if (cs.length !== cols.length || !cols.every(k => cs.some(x => x.key === k))) return null;
+    rows.set(it.id, cols.map(k => cs.find(x => x.key === k)));
+  }
+  return { cols, rows };
+}
+const tblCols = n => `--n:${n}`;
+const tblHead = t => `<div class="thead" style="${tblCols(t.cols.length)}"><span></span><span></span>${t.cols.map(k => `<span class="th">${esc(k)}</span>`).join('')}<span></span></div>`;
+// 플래시카드용 표. hide면 내용 칸을 비워 두고 눌러서 확인
+function studyTable(t, items, hide) {
+  const cols = `grid-template-columns:minmax(0,.7fr) repeat(${t.cols.length},minmax(0,1fr))`;
+  return `<div class="stbl"><div class="sr head" style="${cols}"><span></span>${t.cols.map(k => `<span class="th">${esc(k)}</span>`).join('')}</div>${items.map(it => `<div class="sr" style="${cols}"><span class="ql">${penHtml(it, 'label')}</span>${t.rows.get(it.id).map(x => `<span class="qx${hide ? ' tap hid' : ''}"${hide ? ' onclick="revealQ(event,this)"' : ''}>${penHtml(it, 'text', '', x.a, x.b)}</span>`).join('')}</div>`).join('')}</div>`;
+}
 function cardHtml(c, opts = {}) {
   const q = UI.search;
   const items = opts.itemFilter ? c.items.filter(opts.itemFilter) : c.items;
+  const tbl = tableOf(c);
   return `<div class="card" data-id="${c.id}" draggable="true">
     <div class="chead">
       <span class="ctitle" onclick="openCardEditor('${c.id}')">${hiQ(c.title || '(제목 없음)', q)}</span>
@@ -1159,8 +1195,15 @@ function cardHtml(c, opts = {}) {
       ${otherChip(c, opts)}
       <span class="sp"></span>
     </div>
-    <div class="cbody">${items.map(it => {
+    <div class="cbody">${tbl ? tblHead(tbl) : ''}${items.map(it => {
     const s = st(it.id);
+    if (tbl) return `<div class="irow tbl" style="${tblCols(tbl.cols.length)}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
+        <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
+        <span class="ilab">${penHtml(it, 'label', q)}</span>
+        ${tbl.rows.get(it.id).map(x => `<span class="itext">${penHtml(it, 'text', q, x.a, x.b)}</span>`).join('')}
+        <span class="itags">${it.tags.slice().sort(ko).map(t => `<span class="tag" data-tagv="${esc(t)}">#${esc(t)}</span>`).join('')}</span>
+        <span class="star ${s.star ? 'on' : ''}" onclick="toggleStar('${it.id}')">${s.star ? '★' : '☆'}</span>
+      </div>`;
     return `<div class="irow ${it.label ? (it.stk ? 'stack' : ((it.label || '').length >= 14 && (it.text || '').length <= 12 ? 'wlab' : '')) : 'nolab'}" data-iid="${it.id}"${selMode ? ' draggable="true"' : ''}>
         <span class="dot lv${s.lv || 0}" data-tip="${LV_NAME[s.lv || 0]} · 맞음 ${s.c || 0} / 틀림 ${s.w || 0}"></span>
         ${it.label ? `<span class="ilab">${penHtml(it, 'label', q)}</span>` : ''}
@@ -1513,6 +1556,16 @@ function parseBulk(text, mode) {
     });
     return cards;
   }
+  // 탭으로 나뉜 표(첫 줄 = 열 제목, 첫 칸 = 분류)는 "- 분류 $$ 항목 - 값" 줄로 바꿔서 읽음
+  for (let i = 0; i < lines.length; i++) {
+    const n = lines[i].split('\t').length; if (n < 3) continue;
+    let j = i; while (j + 1 < lines.length && lines[j + 1].split('\t').length === n) j++;
+    if (j - i < 2) { i = j; continue; }
+    const hd = lines[i].split('\t').slice(1).map(x => x.trim());
+    const out = [];
+    lines.slice(i + 1, j + 1).forEach(r => { const c = r.split('\t').map(x => x.trim()); hd.forEach((h, k) => out.push((k ? '  ' : `- ${c[0]} $$ `) + `${h} - ${c[k + 1] || '없음'}`)); });
+    lines.splice(i, j - i + 1, ...out); i += out.length - 1;
+  }
   let cur = null, last = null;
   const bullet = /^\s*(?:[-–—•·*▪◦]\s*|\d+[.)]\s+)(?=\S)/;
   lines.forEach(raw => {
@@ -1774,6 +1827,8 @@ function shead(name, right = '') {
 const isLong = s => String(s).length > 40 || String(s).includes('\n');
 // 질문/정답 표시
 function qHtml(u, dir, split) {
+  const tbl = split && dir === 'fwd' && tableOf(u.card);
+  if (tbl && u.items.length) return `<div class="qt">${esc(u.card.title)}</div>${studyTable(tbl, u.items, true)}`;
   if (u.kind === 'item') {
     if (dir === 'fwd') return u.item.label
       ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt ${isLong(u.item.label) ? 'long' : ''}">${penHtml(u.item, 'label')}</div>`
@@ -1789,6 +1844,8 @@ function qHtml(u, dir, split) {
 }
 function revealQ(e, el) { e.stopPropagation(); window._lp = 0; el.classList.toggle('hid'); }
 function aHtml(u, dir) {
+  const tbl = dir === 'fwd' && tableOf(u.card);
+  if (tbl) return `<div class="qctx">${esc(u.card.title)}</div>${studyTable(tbl, u.items, false)}`;
   if (u.kind === 'item') {
     if (dir === 'fwd') return `<div class="qt ${isLong(u.item.text) ? 'long' : ''}">${penHtml(u.item, 'text')}</div>`;
     return u.item.label ? `<div class="qctx">${esc(u.card.title)}</div><div class="qt">${penHtml(u.item, 'label')}</div>` : `<div class="qt">${esc(u.card.title)}</div>`;
