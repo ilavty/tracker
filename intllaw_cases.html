@@ -232,7 +232,8 @@ window.makeCloud=function(path,key,getState,applyState){
 #ilc .dly .dc{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
 #ilc .dly .dc b{display:block;font-size:15px;font-weight:400}
 #ilc .dly .btn.pri,#ilc .dly .chip[aria-pressed="true"]{background:var(--brown);border-color:var(--brown);color:var(--paper)}
-#ilc .dly h3{font-weight:500}
+#ilc .dly h3{font-weight:500;display:flex;align-items:center;gap:9px}
+#ilc .dly .dre{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%}
 #ilc .dly .dnm{flex:1;min-width:0}
 #ilc .dly .dck{flex:0 0 24px;width:24px;height:24px;padding:0;border-radius:50%;border:1.5px solid var(--rule);background:transparent;color:var(--paper);font:inherit;font-size:13px;line-height:1;cursor:pointer}
 #ilc .dly .dck[aria-pressed="true"]{background:var(--brown);border-color:var(--brown)}
@@ -683,7 +684,7 @@ root.addEventListener("click",e=>{
   if(t.closest("[data-dly]")){const k=t.closest("[data-dly]").dataset.dly;
     if(k==="n"){dailyN(+t.closest("[data-dly]").dataset.v);return}
     if(k==="redraw"){dailyDraw(true);openDaily();return}
-    if(k==="chk"){toggleDone(t.closest("[data-dly]").dataset.id);return}
+    if(k==="chk"){toggleDone();return}
     if(k==="study"){const cid=t.closest("[data-dly]").dataset.id;BLK.cov=true;BLK.edt=false;show(cid);DLYBACK=true;return}
     if(k==="quiz"){dailyQuiz();return}}
   const a=t.closest("[data-act]");if(!a)return;
@@ -856,38 +857,44 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 /* 오늘의 판례: 새벽 5시 기준 하루, N개 랜덤(안 뽑힌 것 우선), 그 판례들만 퀴즈 */
 function dayKey(){const d=new Date(Date.now()-5*36e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dailyElig(){return all().filter(r=>r.note&&r.note.items&&r.note.items.some(x=>x[0]!=="img"))}
-function dailyN(n){const D=store.daily||(store.daily={d:"",ids:[],n:3});D.n=Math.max(1,Math.min(8,n));dailyDraw(true);openDaily()}
+// 개수를 바꿔도 뽑힌 판례는 그대로(늘리면 뒤에 더 뽑음). 새로 섞는 건 "다시 뽑기"만
+function dailyN(n){dailyDraw(false);store.daily.n=Math.max(1,Math.min(8,n));dailyDraw(false);save();openDaily()}
 function dailyDraw(force){
   const D=store.daily||(store.daily={d:"",ids:[],n:3});const key=dayKey();
-  if(!force&&D.d===key&&D.ids&&D.ids.length&&D.ids.every(i=>find(i)))return D;
+  const same=!force&&D.d===key&&D.ids&&D.ids.length&&D.ids.every(i=>find(i));
+  const keep=same?D.ids:[],need=D.n-keep.length;
+  if(need<=0)return D;
   const el=dailyElig().map(r=>r.id);let hist=(store.dailyHist||[]).filter(i=>el.includes(i));
-  let pool=el.filter(i=>!hist.includes(i)&&!(D.ids||[]).includes(i));
-  if(pool.length<D.n){hist=[];pool=el.filter(i=>!(D.ids||[]).includes(i));if(pool.length<D.n)pool=el.slice()}
-  const pick=shuffle(pool).slice(0,D.n);
-  D.d=key;D.ids=pick;store.dailyHist=hist.concat(pick);save();return D;
+  const skip=force?(D.ids||[]):keep;
+  let pool=el.filter(i=>!hist.includes(i)&&!skip.includes(i));
+  if(pool.length<need){hist=[];pool=el.filter(i=>!skip.includes(i));if(pool.length<need)pool=el.filter(i=>!keep.includes(i))}
+  const pick=shuffle(pool).slice(0,need);
+  if(!pick.length)return D;
+  D.d=key;D.ids=keep.concat(pick);store.dailyHist=hist.concat(pick);save();return D;
 }
-/* 체크한 판례 → PLANNER 달력에 ✓ 표시 (planner_deco_v1/_case/날짜/판례) */
+const dailyCases=()=>{const D=dailyDraw(false);return D.ids.slice(0,D.n).map(find).filter(Boolean)};
+/* "오늘 판례 공부했다" 체크 → PLANNER 달력에 ✓ 판례 (planner_deco_v1/_case/날짜) */
 const CASEKEY='pl_case';
 function doneMap(){try{return JSON.parse(localStorage.getItem(CASEKEY))||{}}catch(e){return {}}}
 const doneRef=()=>{try{return firebase.database().ref('planner_deco_v1/_case')}catch(e){return null}};
 try{const r=doneRef();if(r)r.on('value',s=>{try{localStorage.setItem(CASEKEY,JSON.stringify(s.val()||{}))}catch(e){}if(!modal.hidden&&modal.querySelector('.md>.dly'))openDaily()})}catch(e){}
-function toggleDone(id){
-  const day=dayKey(),M=doneMap(),d=M[day]||(M[day]={}),v=d[id]?null:find(id).name;
-  if(v)d[id]=v;else{delete d[id];if(!Object.keys(d).length)delete M[day]}
+function toggleDone(){
+  const day=dayKey(),M=doneMap(),v=M[day]?null:{daily:'판례'};
+  if(v)M[day]=v;else delete M[day];
   try{localStorage.setItem(CASEKEY,JSON.stringify(M))}catch(e){}
-  const r=doneRef();if(r)r.child(day+'/'+id).set(v).catch(()=>{});
+  const r=doneRef();if(r)r.child(day).set(v).catch(()=>{});
   openDaily();
 }
 function openDaily(){
-  const D=dailyDraw(false),cs=D.ids.map(find).filter(Boolean),bl=store.bl||{};
+  const cs=dailyCases(),D=store.daily,bl=store.bl||{},ok=!!doneMap()[dayKey()];
   if(!cs.length){openM('<div class="dly"><h3>오늘의 판례</h3><div class="empty">노트가 있는 판례가 없어요</div></div>');return}
-  openM(`<div class="dly"><h3>오늘의 판례 <span style="font-size:13px;color:var(--muted)">${D.d.slice(5).replace("-",".")}</span></h3>
-    <div class="dn"><span style="font-size:13px;color:var(--muted)">개수</span>${[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-dly="n" data-v="${n}" aria-pressed="${D.n===n}">${n}</button>`).join("")}<button type="button" class="btn" data-dly="redraw">다시 뽑기</button></div>
-    ${cs.map(r=>{const nb=Object.values(bl[r.id]||{}).reduce((a,x)=>a+x.length,0);const ok=!!(doneMap()[dayKey()]||{})[r.id];return `<div class="dc"><button type="button" class="dck" data-dly="chk" data-id="${r.id}" aria-pressed="${ok}" aria-label="${ok?'달력에서 빼기':'달력에 추가'}">${ok?'✓':''}</button><div class="dnm"><b>${esc(r.name)}</b><span>${esc(r.court)} · ${esc(r.year)}${nb?` · 빈칸 ${nb}`:""}</span></div><button type="button" class="btn pri" data-dly="study" data-id="${r.id}">공부</button></div>`}).join("")}
+  openM(`<div class="dly"><h3><button type="button" class="dck" data-dly="chk" aria-pressed="${ok}" aria-label="${ok?'공부 표시 지우기':'오늘 판례 공부함 표시'}">${ok?'✓':''}</button>오늘의 판례 <span style="font-size:13px;color:var(--muted)">${D.d.slice(5).replace("-",".")}</span></h3>
+    <div class="dn"><span style="font-size:13px;color:var(--muted)">개수</span>${[1,2,3,4,5].map(n=>`<button type="button" class="chip" data-dly="n" data-v="${n}" aria-pressed="${D.n===n}">${n}</button>`).join("")}<button type="button" class="btn dre" data-dly="redraw" aria-label="다시 뽑기" title="다시 뽑기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
+    ${cs.map(r=>{const nb=Object.values(bl[r.id]||{}).reduce((a,x)=>a+x.length,0);return `<div class="dc"><div class="dnm"><b>${esc(r.name)}</b><span>${esc(r.court)} · ${esc(r.year)}${nb?` · 빈칸 ${nb}`:""}</span></div><button type="button" class="btn pri" data-dly="study" data-id="${r.id}">공부</button></div>`}).join("")}
     <div class="mdacts"><button type="button" class="btn pri" data-dly="quiz">이 판례들로 퀴즈</button></div></div>`);
 }
 function dailyQuiz(){
-  const D=dailyDraw(false),cs=D.ids.map(find).filter(Boolean);const list=shuffle(genQuiz(cs));
+  const cs=dailyCases();const list=shuffle(genQuiz(cs));
   closeM();if(!QZ.on)toggleQuiz();
   if(!list.length){qzRoot.innerHTML='<div class="qset"><div class="empty">이 판례들로 만들 수 있는 문제가 아직 없어요</div><div class="qgo"><button type="button" class="btn" data-qa="home">← 설정</button></div></div>';return}
   qzStart(list);
