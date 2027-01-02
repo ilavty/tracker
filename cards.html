@@ -135,7 +135,12 @@ button{cursor:pointer;border:none;background:none}
 .thead{display:grid;gap:8px;padding:2px 2px 6px;border-bottom:1px solid var(--bd)}.th{color:var(--sub);font-size:.82rem;word-break:keep-all}
 .irow.tbl .itext{word-break:keep-all;overflow-wrap:anywhere}.irow.tbl .itags{grid-column:2/-2;grid-row:2;flex-direction:row;justify-content:flex-start}.irow.tbl .itags:empty{display:none}.irow.tbl .star{grid-column:-2/-1}
 .irow.irow.tbl.hasbox{grid-template-columns:18px 10px minmax(0,.7fr) repeat(var(--n),minmax(0,1fr)) 20px}
-.stbl{width:100%;text-align:left;font-size:.92rem}.stbl .sr{display:grid;gap:8px;padding:6px 0;border-top:1px dashed var(--bd);align-items:stretch}.stbl .sr.head{border-top:none;border-bottom:1px solid var(--bd)}.stbl .ql{font-weight:600;color:var(--navy);font-size:.85rem;word-break:keep-all;overflow-wrap:anywhere}.stbl .qx{word-break:keep-all;overflow-wrap:anywhere;min-height:1.7em}.stbl .qx.hid mark{color:transparent}
+.stbl{width:100%;max-width:720px;margin:18px auto 0;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff;font-size:.95rem;text-align:center}
+.stbl .sr{display:grid;border-top:1px solid var(--bd)}.stbl .sr:first-child{border-top:none}
+.stbl .sr>span{display:flex;align-items:center;justify-content:center;padding:14px 12px;border-left:1px solid var(--bd);word-break:keep-all;overflow-wrap:anywhere;line-height:1.55;min-width:0}.stbl .sr>span:first-child{border-left:none;background:#f7f9fc}
+.stbl .sr.head>span{background:#f7f9fc;padding:9px 12px;font-size:.84rem;font-weight:500;color:var(--sub)}
+.stbl .ql{color:var(--navy);font-size:.86rem;font-weight:500}.stbl .sr .qx{min-height:56px}.stbl .pz{display:block;min-width:0}
+.stbl .sr .qx.hid{position:relative;background:#fff;border-radius:0}.stbl .sr .qx.hid::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:6px;margin:-3px 0 0 -22px;border-radius:3px;background:#dfe4ec}.stbl .sr .qx.hid:hover{background:#f4f7fc}.stbl .qx.hid mark{color:transparent;background:transparent}
 .irow{display:grid;grid-template-columns:10px fit-content(55%) minmax(0,1fr) auto 20px;gap:8px;align-items:baseline;padding:5px 2px;border-top:1px dashed var(--soft)}
 .irow:first-child{border-top:none}
 .irow.nolab{grid-template-columns:10px 1fr auto 20px}
