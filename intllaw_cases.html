@@ -383,7 +383,9 @@ function noteHTML(n,bk){
 }
 const modal=$("#ilc-modal");
 function openM(html){modal.innerHTML=`<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}<button type="button" class="x" data-close="1" aria-label="닫기">×</button></div></div>`;modal.hidden=false;document.body.style.overflow="hidden"}
-function closeM(){const md=modal.querySelector(".md");if(md&&md._closeSub)md._closeSub();modal.hidden=true;modal.innerHTML="";document.body.style.overflow=""}
+let DLYBACK=false; // 오늘의 판례에서 "공부"로 들어갔으면 닫을 때 그 창으로 돌아감
+function userClose(){const back=DLYBACK;closeM();if(back)openDaily()}
+function closeM(){DLYBACK=false;const md=modal.querySelector(".md");if(md&&md._closeSub)md._closeSub();modal.hidden=true;modal.innerHTML="";document.body.style.overflow=""}
 const BLK={cov:false,edt:false,col:false,pen:"r"};
 function show(id,keep){
   const r=find(id);if(!r)return;COLMAP=(store.col||{})[id]||null;
@@ -643,7 +645,7 @@ function form(r){
 }
 root.addEventListener("click",e=>{
   const t=e.target;
-  if(t.closest("[data-close]")&&(t.dataset.close||t.closest(".x"))){closeM();return}
+  if(t.closest("[data-close]")&&(t.dataset.close||t.closest(".x"))){userClose();return}
   const nm=t.closest(".nm");if(nm){show(nm.dataset.id);return}
   const ch=t.closest("#ilc-chips .chip");if(ch){active=ch.dataset.k;drawChips();render();return}
   const kc=t.closest("#ilc-kws [data-kw]");if(kc){const k=kc.dataset.kw;kwSel.has(k)?kwSel.delete(k):kwSel.add(k);drawKw();render();return}
@@ -678,7 +680,7 @@ root.addEventListener("click",e=>{
   if(t.closest("[data-dly]")){const k=t.closest("[data-dly]").dataset.dly;
     if(k==="n"){dailyN(+t.closest("[data-dly]").dataset.v);return}
     if(k==="redraw"){dailyDraw(true);openDaily();return}
-    if(k==="study"){const cid=t.closest("[data-dly]").dataset.id;BLK.cov=true;BLK.edt=false;show(cid);return}
+    if(k==="study"){const cid=t.closest("[data-dly]").dataset.id;BLK.cov=true;BLK.edt=false;show(cid);DLYBACK=true;return}
     if(k==="quiz"){dailyQuiz();return}}
   const a=t.closest("[data-act]");if(!a)return;
   const act=a.dataset.act,id=a.dataset.id;
@@ -709,7 +711,7 @@ $("#ilc-file").addEventListener("change",e=>{
   rd.onload=()=>{try{const s=JSON.parse(rd.result);if(s.added&&s.edits){store=s;save();drawChips();drawKw();render()}}catch(err){}e.target.value=""};
   rd.readAsText(file);
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden){const md=modal.querySelector(".md");if(md&&md._closeSub&&md._closeSub())return;closeM()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden){const md=modal.querySelector(".md");if(md&&md._closeSub&&md._closeSub())return;userClose()}});
 /* ===== 퀴즈 문제 생성 (노트 기반) ===== */
 const QY=["적극","p","o","인정","위반","위법","可","有","있음","가능","합법","충족","적법","해당"];
 const QN=["소극","n","x","부정","기각","불가","무","無","없음","위반x","위반아님","위법x","위법아님","불가능","불허","관련없음","관련x","상관없음"];
